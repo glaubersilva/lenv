@@ -434,6 +434,7 @@ end-to-end tests (`tests/e2e.php`), except the legacy versions for existing apps
 | Service | Address |
 |---|---|
 | Site | `https://<name>.lndo.site` |
+| Admin user | Email `admin@lndo.site`, password `admin`, created and verified by `lando laravel-install` (not by `lando laravel-setup`: an existing app keeps its own users). The login page, `/login`, comes with a starter kit; `php-react` and `spa` also have `test@example.com`, password `password` |
 | Vite | `http://localhost:<vite port>` (5173 by default, while `lando composer run dev` runs) |
 | Mailpit | `http://mail.<name>.lndo.site` |
 | Reverb | `wss://reverb.<name>.lndo.site` (with Reverb, while `lando reverb` runs) |

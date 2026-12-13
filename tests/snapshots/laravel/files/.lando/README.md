@@ -13,6 +13,7 @@ project root.
 | Vite          | http://localhost:5173                  | While `lando composer run dev` runs |
 | Mailpit       | http://mail.fx-laravel.lndo.site | Every email the app sends |
 | Reverb        | wss://reverb.fx-laravel.lndo.site | Only with Reverb, while `lando reverb` runs |
+| Admin user    | https://fx-laravel.lndo.site/login | Email `admin@lndo.site`, password `admin`, created by `lando laravel-install`. The login page comes with a starter kit; `php-react` and `spa` also have `test@example.com`, password `password` |
 | Database tool | http://db.fx-laravel.lndo.site   | Adminer: server `database`, database `laravel`; on PostgreSQL user `postgres`, password `lenv`; on MySQL/MariaDB user `laravel`, password `laravel`. pgAdmin opens without a login; phpMyAdmin signs in by itself |
 | PHP info      | https://fx-laravel.lndo.site/lenv-phpinfo.php | `public/lenv-phpinfo.php`, copied from `.lando/` by `lando laravel-install` and `lando laravel-setup`. Answers only inside Lando |
 | Xdebug info   | https://fx-laravel.lndo.site/lenv-xdebuginfo.php | `public/lenv-xdebuginfo.php`, the same way |

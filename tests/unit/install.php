@@ -307,3 +307,23 @@ test('install: in the Laravel scripts, every address in a Lenv message goes thro
         }
     }
 });
+
+test('install: laravel-install creates the admin user, admin@lndo.site / admin, verified, after the migrations, and says so', function () {
+    [, $exit, $output, $calls] = run_laravel_install(['--ui=blade', '--pest', '--no-boost']);
+
+    assert_same(0, $exit, $output);
+    assert_contains('php artisan tinker --execute=', $calls);
+    assert_contains('admin@lndo.site', $calls);
+    assert_contains("Hash::make(\"admin\")", $calls);
+    assert_contains('email_verified_at', $calls);
+    assert_true(strpos($calls, 'php artisan migrate') < strpos($calls, 'admin@lndo.site'), "the user comes after the migrations:\n{$calls}");
+    assert_contains('admin@lndo.site', $output);
+});
+
+test('install: the project README gives the admin user\'s login and password', function () {
+    [, $dir] = new_laravel();
+
+    $readme = file_get_contents($dir . '/.lando/README.md');
+    assert_contains('admin@lndo.site', $readme);
+    assert_contains('`admin`', $readme);
+});

@@ -170,6 +170,15 @@ php artisan config:clear --quiet
 php artisan migrate --force
 copy_diagnostic_pages
 
+# The admin user, like WordPress's admin / admin. Laravel logs in with the email, so the login is
+# admin@lndo.site. It is verified, so a starter kit's email verification lets it in.
+ADMIN=""
+if php artisan tinker --execute='$user = App\Models\User::firstOrNew(["email" => "admin@lndo.site"]); $user->forceFill(["name" => "Admin", "password" => Illuminate\Support\Facades\Hash::make("admin"), "email_verified_at" => now()])->save();'; then
+  ADMIN="yes"
+else
+  lenv_note "Could not create the admin user (admin@lndo.site, password admin): see the error above."
+fi
+
 # Laravel Boost (AI guidelines, skills and its MCP server), unless --no-boost. In a terminal,
 # boost:install asks which agents to set up; without one, it takes the agents it finds in the app.
 if [ -n "$BOOST" ]; then
@@ -194,6 +203,9 @@ fi
 
 echo ""
 lenv_ok "Laravel is installed: $(lenv_url https://fx-laravel.lndo.site)"
+if [ -n "$ADMIN" ]; then
+  lenv_say "Admin user: admin@lndo.site, password: admin"
+fi
 case "$UI" in
   php-react)
     lenv_say "Example screen: $(lenv_url https://fx-laravel.lndo.site/example)"
