@@ -185,6 +185,24 @@ function print_address_changes(string $before, string $after): void
     echo "\n";
 }
 
+/**
+ * Where lenv keeps its own README in every project (with .lando/docs/ next to it).
+ */
+const LENV_README = '.lando/README.md';
+
+/**
+ * The project folder as the IDE sees it: a Windows path on WSL2, the Linux path elsewhere.
+ * Filled into the Xdebug guide (__PROJECT_IDE_PATH__).
+ */
+function ide_project_path(string $projectDir): string
+{
+    if (!is_wsl()) {
+        return $projectDir;
+    }
+
+    return trim(shell_exec('wslpath -w ' . escapeshellarg($projectDir)) ?? $projectDir);
+}
+
 function print_project_status(array $project): void
 {
     $env = load_environment($project['type']);
@@ -194,6 +212,9 @@ function print_project_status(array $project): void
     $row('Path', $project['dir']);
     $row('Type', $env['label']);
     $row('App name', $project['name']);
+    if (is_file($project['dir'] . '/' . LENV_README)) {
+        $row('README', LENV_README);
+    }
     foreach (project_urls($env, $project) as $label => $url) {
         $row($label, $url);
     }

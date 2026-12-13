@@ -1,0 +1,83 @@
+# fx-laravel — Local Laravel Environment
+
+Laravel PHP development environment for **fx-laravel**, created by
+[lenv](https://github.com/glaubersilva/lenv) on Lando's `laravel` recipe. This file and
+`.lando/docs/` belong to lenv: `lenv rebuild` rewrites them. Your app's own README stays in the
+project root.
+
+## URLs
+
+| Service       | URL                                    | Notes |
+|---------------|----------------------------------------|-------|
+| Site          | https://fx-laravel.lndo.site     | Served by the webserver from `public/` |
+| Vite          | http://localhost:5173                  | While `lando composer run dev` runs |
+| Mailpit       | http://mail.fx-laravel.lndo.site | Every email the app sends |
+| Database tool | http://db.fx-laravel.lndo.site   | Adminer: system PostgreSQL, server `database`, user `postgres`, password `lenv`, database `laravel`. pgAdmin opens without a login |
+
+## First time setup
+
+**1. Start the environment:**
+
+```bash
+lando start
+```
+
+**2. Create the Laravel app:**
+
+```bash
+lando laravel-install --react --pest --npm
+```
+
+Every option goes to the official Laravel installer: the starter kit (`--react`, `--vue`,
+`--svelte`, `--livewire`), the tests (`--pest` or `--phpunit`), `--boost` or `--no-boost`, and
+`--npm` to install and build the front end. Without options the installer asks its own
+questions. lenv only passes the database, which belongs to the environment.
+
+The command creates the app in a temporary folder, moves it here, points `.env` at Lando (the
+`database` service, Mailpit on `mail:1025`, `APP_URL`) and runs the migrations.
+
+**3. Work on the app:**
+
+```bash
+lando composer run dev
+```
+
+It starts Vite (the page reloads when a file changes), the queue worker and the logs. The site
+opens without it too, from the last `npm run build`.
+
+## Day to day
+
+| What | Command |
+|---|---|
+| Artisan | `lando artisan ...` (e.g. `lando artisan migrate`, `lando artisan tinker`) |
+| Tests | `lando artisan test` |
+| Composer | `lando composer ...` |
+| npm / npx / node | `lando npm ...`, `lando npx ...`, `lando node ...` |
+| Database console | `lando psql -d laravel` (`lando psql` alone opens another, empty database) |
+| Xdebug at runtime | `lenv xdebug on` / `lenv xdebug off` |
+| Project settings | `lenv status`, `lenv update` (PHP, database tool, Xdebug), then `lando rebuild -y` |
+
+## Database
+
+| Field | Value |
+|---|---|
+| Host (inside the containers) | `database` |
+| Port | `5432` |
+| Database | `laravel` |
+| User | `postgres` |
+| Password | empty (the Lando Postgres trusts every connection from the environment) |
+
+From a desktop tool (DBeaver, PhpStorm), use the port `lando info` shows; it changes between
+starts.
+
+## Known limits
+
+- Port 5173 is one per machine: two Laravel apps running Vite at the same time collide.
+- `LARAVEL_SAIL=1` is set in the container so the Vite dev server listens outside it and
+  advertises `http://localhost:5173`. Only `artisan serve` reads it in the app, and Lando does
+  not use that.
+
+## Guides
+
+- [docs/troubleshooting.md](docs/troubleshooting.md) — Lando and Docker issues (`lando start`, proxy, WSL2)
+- [docs/xdebug.md](docs/xdebug.md) — Xdebug setup for PhpStorm, VS Code and WSL2

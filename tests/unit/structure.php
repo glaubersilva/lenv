@@ -81,8 +81,8 @@ foreach (array_keys(fixture_cases()) as $fixture) {
     test("structure: lenv rebuild on the old-format {$fixture} project writes what lenv new writes today", function () use ($fixture) {
         $cwd = scratch_dir();
         $dir = legacy_project($cwd, $fixture);
-        // What rebuild does not touch: README.md (kept by default), the diagnostic pages, and
-        // docs/xdebug.md, which rebuild writes without the IDE path (fixed later).
+        // What rebuild does not write: the diagnostic pages. .lando/docs/xdebug.md holds each
+        // folder's own path.
         $result = run_lenv(['rebuild', 'legacy.lndo.site', '--yes'], $cwd);
 
         assert_same(0, $result['exit'], $result['output']);
@@ -96,7 +96,7 @@ foreach (array_keys(fixture_cases()) as $fixture) {
         }
         run_lenv($args, $fresh);
 
-        foreach (['.lando.yml', '.lando/php.ini', '.lando/ensure-db-creds.sh', 'docs/environment.md', 'docs/troubleshooting.md'] as $file) {
+        foreach (['.lando.yml', '.lando/php.ini', '.lando/ensure-db-creds.sh', '.lando/README.md', '.lando/docs/environment.md', '.lando/docs/troubleshooting.md'] as $file) {
             assert_same(file_get_contents($fresh . '/fresh/' . $file), file_get_contents($dir . '/' . $file), $file);
         }
     });
@@ -157,7 +157,8 @@ test('structure: with a second environment folder, lenv new asks the type first,
     $result = run_lenv_copy($copy, ['new'], $cwd, "sample\nsmp\n\nblue\ny\n");
 
     assert_same(0, $result['exit'], $result['output']);
-    assert_contains('Options: wordpress (WordPress), sample (Sample)', $result['output']);
+    assert_contains('Options: wordpress (WordPress), ', $result['output']);
+    assert_contains('sample (Sample)', $result['output']);
     assert_contains('Project type [wordpress]:', $result['output']);
     assert_contains('lando sample-install', $result['output']);
     assert_contains("# lenv-type: sample\n# lenv-colour: blue\n", file_get_contents($cwd . '/smp.lndo.site/.lando.yml'));

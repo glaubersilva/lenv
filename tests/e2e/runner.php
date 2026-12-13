@@ -23,6 +23,7 @@ final class E2eContext
     public string $folder;
     public string $dir;
     public string $log;
+    public ?string $installerArgs = null;
 
     public function __construct(public string $workspace, public array $case, public array $spec, int $index, string $logDir)
     {
@@ -45,7 +46,9 @@ function e2e_steps(array $case): array
         return ['create', 'start', 'install', 'old-urls', 'rebuild', 'site', 'email', 'db-tool', 'gone', 'files', 'update', 'destroy'];
     }
 
-    return ['create', 'start', 'install', 'site', 'email', 'db-tool', 'status', 'xdebug', 'update', 'destroy'];
+    $extra = array_keys(e2e_spec($case['type'])['extra_steps'] ?? []);
+
+    return array_merge(['create', 'start', 'install', 'site', 'email', 'db-tool'], $extra, ['status', 'xdebug', 'update', 'destroy']);
 }
 
 function e2e_main(array $argv): int
@@ -83,8 +86,9 @@ function e2e_main(array $argv): int
     $seen    = [];
     foreach ($cases as $i => $case) {
         $ctx = new E2eContext($workspace, $case, e2e_spec($case['type']), $i + 1, $logDir);
+        $ctx->installerArgs = $flags['installer-args'] ?? null;
         // Xdebug and "change an option" run once per webserver of each environment.
-        $groupKey = $case['type'] . '/' . ($case['webserver'] ?? 'migration');
+        $groupKey = $case['type'] . '/' . ($case['webserver'] ?? '-');
         $once     = !isset($seen[$groupKey]);
         $seen[$groupKey] = true;
 
@@ -123,6 +127,8 @@ function e2e_parse_args(array $argv): array
             $set = $arg;
         } elseif ($arg === '--list') {
             $flags['list'] = true;
+        } elseif (str_starts_with($arg, '--installer-args=')) {
+            $flags['installer-args'] = substr($arg, strlen('--installer-args='));
         } elseif (preg_match('/^--([a-z-]+)=(.*)$/', $arg, $m)) {
             $filter[$m[1]] = $m[2];
         } else {
@@ -301,6 +307,29 @@ function e2e_exec(E2eContext $ctx, string $command, string $cwd, int $timeout = 
     return [$exit, $output];
 }
 
+/**
+ * Start a long-running command (e.g. the Vite dev server) with its output in the case log.
+ */
+function e2e_background(E2eContext $ctx, string $command, string $cwd)
+{
+    file_put_contents($ctx->log, "\n\$ (cd {$cwd}) {$command} &\n", FILE_APPEND);
+
+    return proc_open(
+        'exec ' . $command,
+        [0 => ['file', '/dev/null', 'r'], 1 => ['file', $ctx->log, 'a'], 2 => ['file', $ctx->log, 'a']],
+        $pipes,
+        $cwd
+    );
+}
+
+function e2e_stop_background($process): void
+{
+    if (is_resource($process)) {
+        proc_terminate($process);
+        proc_close($process);
+    }
+}
+
 function e2e_must(E2eContext $ctx, string $command, string $cwd, int $timeout = 600): string
 {
     [$exit, $output] = e2e_exec($ctx, $command, $cwd, $timeout);
@@ -369,6 +398,7 @@ function e2e_run_case(E2eContext $ctx, bool $once): array
         'site'    => fn () => ($ctx->spec['check_site'])($ctx),
         'email'   => fn () => e2e_step_email($ctx),
         'db-tool' => fn () => e2e_step_db_tool($ctx),
+    ] + array_map(fn ($step) => fn () => $step($ctx), $ctx->spec['extra_steps'] ?? []) + [
         'status'  => fn () => e2e_step_status($ctx),
         'xdebug'  => $once ? fn () => e2e_step_xdebug($ctx) : null,
         'update'  => $once ? fn () => e2e_step_update($ctx) : null,
@@ -522,6 +552,19 @@ function e2e_check_db_tool(E2eContext $ctx, array $tool): void
             fn () => adminer_login($url, $tool['driver'], $tool['user'], $tool['password'], $tool['database'], $tool['expect']),
             "Adminer at {$url} to log in as {$tool['user']} and show {$tool['expect']} in {$tool['database']}"
         );
+        return;
+    }
+
+    if ($tool['tool'] === 'pgadmin') {
+        // Desktop mode: no login. The page opens, and pgAdmin's own database holds the server
+        // imported from .lando/pgadmin-servers.json for the desktop user.
+        e2e_wait(180, fn () => http_request($url . '/', ['follow' => true, 'cookies' => http_cookie_jar()])['status'] === 200, "pgAdmin at {$url} to open");
+        $query = 'import sqlite3; c = sqlite3.connect("/var/lib/pgadmin/pgadmin4.db"); '
+            . 'print(c.execute("select s.name, u.email from server s join user u on s.user_id = u.id").fetchall())';
+        $servers = e2e_lando($ctx, 'ssh -s pgadmin --user root -c ' . escapeshellarg('/venv/bin/python3 -c ' . escapeshellarg($query)), 120);
+        if (!str_contains($servers, "('{$tool['server_name']}', 'pgadmin4@pgadmin.org')")) {
+            throw new E2eFailure("pgAdmin opens, but {$tool['server_name']} is not registered for the desktop user: " . trim($servers));
+        }
         return;
     }
 

@@ -97,3 +97,4 @@ function adminer_login(string $url, string $driver, string $user, string $passwo
         && !str_contains($page['body'], 'name="auth[password]"')
         && str_contains($page['body'], $expect);
 }
+

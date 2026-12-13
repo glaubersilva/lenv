@@ -22,8 +22,11 @@ return [
         ['migrate-from' => 'apache', 'expect-db-tool' => 'phpmyadmin', 'update-to' => 'adminer'],
     ],
 
+    // What the older lenv wrote in the project root: lenv rebuild must leave it untouched.
+    'migration_kept_files' => ['README.md', 'docs/environment.md', 'docs/troubleshooting.md', 'docs/xdebug.md'],
+
     'expected_files' => fn (E2eContext $ctx) => array_merge(
-        ['.lando.yml', '.lando/php.ini', '.lando/xdebug-on.sh', 'README.md', 'docs/troubleshooting.md', 'lenv-phpinfo.php'],
+        ['.lando.yml', '.lando/php.ini', '.lando/xdebug-on.sh', '.lando/README.md', '.lando/docs/troubleshooting.md', 'lenv-phpinfo.php'],
         $ctx->case['webserver'] === 'frankenphp' ? ['docker/frankenphp/Dockerfile'] : []
     ),
 

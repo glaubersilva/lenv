@@ -62,7 +62,7 @@ test('options: lenv new rejects an unknown project type', function () {
 test('options: an answer given as an option is not asked again', function () {
     $cwd = scratch_dir();
     // Only the folder, the database tool, the Xdebug question and the confirmation are left to the terminal.
-    $result = run_lenv(['new', '--name=mixed', '--php=8.1', '--database=mariadb:10.6', '--webserver=nginx'], $cwd, "\n\n\ny\n");
+    $result = run_lenv(['new', '--type=wordpress', '--name=mixed', '--php=8.1', '--database=mariadb:10.6', '--webserver=nginx'], $cwd, "\n\n\ny\n");
 
     assert_same(0, $result['exit'], $result['output']);
     assert_not_contains('PHP version [8.3]:', $result['output']);

@@ -136,6 +136,12 @@ function project_files(array $env, array $values, array $groups): array
     foreach ($groups as $group) {
         if ($group === 'lando') {
             $entries[] = ['dest' => '.lando.yml', 'lando' => true];
+            // Files a shared service needs next to the .lando.yml (e.g. pgAdmin's servers file).
+            foreach (project_services($env, $values) as $service) {
+                foreach ($service['files'] ?? [] as $entry) {
+                    $entries[] = $entry;
+                }
+            }
         }
         foreach ($all[$group] ?? [] as $entry) {
             $entries[] = $entry;

@@ -1,0 +1,64 @@
+name: __PROJECT_NAME__
+recipe: laravel
+
+config:
+  webroot: public
+  php: '8.3'
+  via: apache
+  database: postgres:16
+  xdebug: off
+
+proxy:
+  appserver:
+    - __PROJECT_NAME__.lndo.site
+  # lenv-fragments: proxy
+
+services:
+  appserver:
+    # The recipe has no Node. The Vite dev server runs in the PHP container, because the
+    # Laravel Vite plugin calls PHP (Wayfinder generates the route types).
+    build_as_root:
+      - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+      - apt-get install -y nodejs
+    overrides:
+      environment:
+        # The Laravel Vite plugin listens outside the container and advertises
+        # http://localhost:5173 when it sees this variable.
+        LARAVEL_SAIL: '1'
+        # Must match the server name configured in PhpStorm (Settings > PHP > Servers)
+        PHP_IDE_CONFIG: "serverName=__PROJECT_NAME__"
+        # GitHub token for Composer private packages — set GITHUB_TOKEN in your shell profile
+        GITHUB_TOKEN: ${GITHUB_TOKEN}
+      ports:
+        - '5173:5173'
+      volumes:
+        - ./.lando/php.ini:/usr/local/etc/php/conf.d/zzzz-lando-xdebug.ini
+
+  # lenv-fragments: services
+
+tooling:
+  npm:
+    service: appserver
+  npx:
+    service: appserver
+  node:
+    service: appserver
+
+  # Run once after the first `lando start`. Options go to the Laravel installer, e.g.
+  # lando laravel-install --react --pest --npm --no-boost
+  laravel-install:
+    service: appserver
+    description: Create the Laravel app in the project folder
+    cmd: /bin/sh /app/.lando/laravel-install.sh
+
+  xdebug-on:
+    service: appserver
+    description: Enable Xdebug without rebuild.
+    cmd: /bin/sh /app/.lando/xdebug-on.sh
+    user: root
+
+  xdebug-off:
+    service: appserver
+    description: Disable Xdebug without rebuild.
+    cmd: /bin/sh /app/.lando/xdebug-off.sh
+    user: root

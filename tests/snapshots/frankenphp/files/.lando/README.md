@@ -1,6 +1,8 @@
 # fx-frankenphp — Local Environment
 
-Isolated WordPress development environment for **fx-frankenphp**.
+Isolated WordPress development environment for **fx-frankenphp**, created by
+[lenv](https://github.com/glaubersilva/lenv). This file and `.lando/docs/` belong to lenv:
+`lenv rebuild` rewrites them. The project root is yours.
 
 ## Requirements
 
@@ -25,7 +27,7 @@ Docker Desktop → Settings → Resources → WSL Integration → enable Ubuntu.
 
 ## Documentation
 
-Extended guides are in `docs/` — check that folder for the most up-to-date references:
+Extended guides are in `.lando/docs/` (next to this file) — check that folder for the most up-to-date references:
 
 - [docs/troubleshooting.md](docs/troubleshooting.md) — Lando and Docker issues (`lando start`, proxy, WSL2)
 - [docs/xdebug.md](docs/xdebug.md) — Xdebug setup for PhpStorm, VS Code and WSL2

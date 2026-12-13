@@ -39,7 +39,7 @@ foreach (environment_names() as $type) {
         $needed = array_unique(array_merge(...array_map('pairs_of', $all)));
         $have   = array_unique(array_merge(...array_map('pairs_of', $pairs)));
         assert_same([], array_values(array_diff($needed, $have)));
-        assert_true(count($pairs) < count($all), 'pairs should be smaller than all');
+        assert_true(count($pairs) <= count($all), 'pairs should not be bigger than all');
     });
 
     test("e2e sets: every {$type} smoke case is a valid combination", function () use ($type) {

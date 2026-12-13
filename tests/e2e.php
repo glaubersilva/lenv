@@ -8,6 +8,8 @@
 //   php tests/e2e.php --type=wordpress --php=8.3  every combination that matches the filter
 //   php tests/e2e.php smoke --webserver=nginx     a ready-made set, filtered
 //   php tests/e2e.php smoke --list                print the cases without running them
+//   php tests/e2e.php --type=laravel --installer-args="--vue --pest --npm"
+//                                                 options for lando laravel-install
 //
 // Projects live in a temporary folder and are named lenv-e2e-<n>. The run only ever touches
 // what it created. Logs of failed cases stay in tests/e2e-logs/.

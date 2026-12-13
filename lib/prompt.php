@@ -113,6 +113,14 @@ function ask_environment_questions(array $env, array $cli, ?array $current, arra
             $default = $question['default'];
         }
 
+        // A question with one option answers itself; an option that names something else is
+        // still refused below.
+        if (count($options) === 1 && !array_key_exists($key, $cli['options'])) {
+            $answers[$key] = $options[0];
+            check_environment_rules($env, $answers);
+            continue;
+        }
+
         echo ($first && $current !== null ? '' : "\n") . "  ⓘ  {$hint}. Options: " . implode(', ', $options) . "\n";
         $first = false;
         if (isset($question['note'])) {

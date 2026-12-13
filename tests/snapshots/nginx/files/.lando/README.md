@@ -1,6 +1,8 @@
-# fx-apache — Local Environment
+# local.fx-nginx — Local Environment
 
-Isolated WordPress development environment for **fx-apache**.
+Isolated WordPress development environment for **local.fx-nginx**, created by
+[lenv](https://github.com/glaubersilva/lenv). This file and `.lando/docs/` belong to lenv:
+`lenv rebuild` rewrites them. The project root is yours.
 
 ## Requirements
 
@@ -16,16 +18,16 @@ Docker Desktop → Settings → Resources → WSL Integration → enable Ubuntu.
 
 | Service    | URL                                       | Credentials                     |
 |------------|-------------------------------------------|---------------------------------|
-| Site       | https://fx-apache.lndo.site             | —                               |
-| WP Admin   | https://fx-apache.lndo.site/wp-admin    | admin / admin                   |
-| DB tool    | http://db.fx-apache.lndo.site           | Adminer: server `database`, admin / admin. phpMyAdmin signs in by itself |
-| Mailpit    | http://mail.fx-apache.lndo.site         | —                               |
-| PHP info   | https://fx-apache.lndo.site/lenv-phpinfo.php | — |
-| Xdebug info | https://fx-apache.lndo.site/lenv-xdebuginfo.php | — |
+| Site       | https://local.fx-nginx.lndo.site             | —                               |
+| WP Admin   | https://local.fx-nginx.lndo.site/wp-admin    | admin / admin                   |
+| DB tool    | http://db.local.fx-nginx.lndo.site           | Adminer: server `database`, admin / admin. phpMyAdmin signs in by itself |
+| Mailpit    | http://mail.local.fx-nginx.lndo.site         | —                               |
+| PHP info   | https://local.fx-nginx.lndo.site/lenv-phpinfo.php | — |
+| Xdebug info | https://local.fx-nginx.lndo.site/lenv-xdebuginfo.php | — |
 
 ## Documentation
 
-Extended guides are in `docs/` — check that folder for the most up-to-date references:
+Extended guides are in `.lando/docs/` (next to this file) — check that folder for the most up-to-date references:
 
 - [docs/troubleshooting.md](docs/troubleshooting.md) — Lando and Docker issues (`lando start`, proxy, WSL2)
 - [docs/xdebug.md](docs/xdebug.md) — Xdebug setup for PhpStorm, VS Code and WSL2
@@ -52,7 +54,7 @@ This downloads WordPress core, creates `wp-config.php`, installs WordPress, sets
 
 **3. Verify the site is working:**
 
-Open https://fx-apache.lndo.site — it should load with the default WordPress theme.
+Open https://local.fx-nginx.lndo.site — it should load with the default WordPress theme.
 
 **4. Clone the repositories into `wp-content/plugins/` or `wp-content/themes/`:**
 ```bash
@@ -107,7 +109,7 @@ Password: admin
 Database: wordpress        (or wordpress_tests)
 ```
 
-Or just use the database tool at http://db.fx-apache.lndo.site — no port lookup needed. With Adminer, log in to server `database` as `admin` / `admin`. Change the tool (Adminer, phpMyAdmin or none) with `lenv update`.
+Or just use the database tool at http://db.local.fx-nginx.lndo.site — no port lookup needed. With Adminer, log in to server `database` as `admin` / `admin`. Change the tool (Adminer, phpMyAdmin or none) with `lenv update`.
 
 ---
 
@@ -132,8 +134,8 @@ lenv xdebug status
 
 ```yaml
 config:
-  xdebug: off
-  xdebug: off
+  xdebug: debug
+  xdebug: debug
 ```
 
 **FrankenPHP** — stored as a lenv comment in `.lando.yml`:
@@ -175,7 +177,7 @@ Then `lando rebuild -y` — the run script auto-configures Composer auth inside 
 
 ## lenv commands
 
-Run these **from the host** to change project configuration (see [docs/environment.md](docs/environment.md)). Most commands accept an optional `[folder]` — run inside the project or pass the folder name from the parent directory (e.g. `lenv status fx-apache.lndo.site`).
+Run these **from the host** to change project configuration (see [docs/environment.md](docs/environment.md)). Most commands accept an optional `[folder]` — run inside the project or pass the folder name from the parent directory (e.g. `lenv status local.fx-nginx.lndo.site`).
 
 | Command              | Description                                           |
 |----------------------|-------------------------------------------------------|

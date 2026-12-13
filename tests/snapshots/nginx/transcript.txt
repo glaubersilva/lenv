@@ -3,6 +3,8 @@
 ║          New Lando Environment           ║
 ╚══════════════════════════════════════════╝
 
+  ⓘ  Press Enter to use default. Options: wordpress (WordPress), laravel (Laravel PHP)
+Project type [wordpress]: 
 Project name (Lando app name and URL subdomain).
   Example: mysite  →  https://mysite.lndo.site
 
@@ -23,6 +25,7 @@ Xdebug [off]:
 ┌─────────────────────────────────────────────────────────
 │  Summary
 ├─────────────────────────────────────────────────────────
+│  Type:       WordPress
 │  App name:   local.fx-nginx
 │  Folder:     nginx_site/
 │  PHP:        8.2
@@ -48,16 +51,18 @@ Creating environment...
   ✔ .lando/xdebug-on.sh
   ✔ .lando/xdebug-off.sh
   ✔ .lando/php.ini
-  ✔ README.md
-  ✔ docs/environment.md
-  ✔ docs/troubleshooting.md
-  ✔ docs/xdebug.md
+  ✔ .lando/README.md
+  ✔ .lando/docs/environment.md
+  ✔ .lando/docs/troubleshooting.md
+  ✔ .lando/docs/xdebug.md
   ✔ lenv-phpinfo.php
   ✔ lenv-xdebuginfo.php
 
 ╔══════════════════════════════════════════╗
 ║    Environment created successfully!     ║
 ╚══════════════════════════════════════════╝
+
+URLs, credentials and day-to-day commands: nginx_site/.lando/README.md
 
 Next steps:
 

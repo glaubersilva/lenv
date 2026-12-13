@@ -22,6 +22,9 @@ return [
         'label'     => 'Adminer',
         'subdomain' => 'db',
         'engines'   => ['mysql', 'mariadb', 'postgres'],
+        'files'     => [
+            ['dest' => '.lando/adminer-password.php', 'copy' => __DIR__ . '/adminer-password.php'],
+        ],
     ],
     'phpmyadmin' => [
         'kind'      => 'dbtool',
@@ -29,5 +32,15 @@ return [
         'subdomain' => 'db',
         'engines'   => ['mysql', 'mariadb'],
         'plugin'    => '@lando/phpmyadmin',
+    ],
+    'pgadmin' => [
+        'kind'      => 'dbtool',
+        'label'     => 'pgAdmin',
+        'subdomain' => 'db',
+        'engines'   => ['postgres'],
+        // pgAdmin reads the servers to register from this file on its first start.
+        'files'     => [
+            ['dest' => '.lando/pgadmin-servers.json', 'template' => __DIR__ . '/pgadmin-servers.json'],
+        ],
     ],
 ];

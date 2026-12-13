@@ -64,16 +64,14 @@ echo "\nCreating environment...\n";
 mkdir($projectDir, 0755, true);
 
 $isWsl = is_wsl();
-$ideProjectPath = $isWsl
-    ? trim(shell_exec('wslpath -w ' . escapeshellarg($projectDir)) ?? $projectDir)
-    : $projectDir;
-$extra = ['__PROJECT_IDE_PATH__' => $ideProjectPath];
+$extra = ['__PROJECT_IDE_PATH__' => ide_project_path($projectDir)];
 
-foreach (write_project_files($projectDir, $env, $values, ['lando', 'readme', 'docs', 'extras'], $extra) as $label) {
+foreach (write_project_files($projectDir, $env, $values, ['lando', 'docs', 'extras'], $extra) as $label) {
     echo "  ✔ {$label}\n";
 }
 
 box('Environment created successfully!');
+echo "URLs, credentials and day-to-day commands: {$folderName}/" . LENV_README . "\n\n";
 echo "Next steps:\n\n";
 echo "  cd {$folderName}\n";
 if ($isWsl) {

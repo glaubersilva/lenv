@@ -1,0 +1,63 @@
+<?php
+// Where lenv puts its own files in a project: everything in .lando/ (README, docs, scripts), so
+// the project root belongs to the project. Only WordPress's two diagnostic pages stay in the
+// web root.
+
+test('layout: a new WordPress project keeps the lenv README and docs in .lando/', function () {
+    $cwd = scratch_dir();
+    run_lenv(['new', '--name=lay', '--yes'], $cwd);
+    $dir = $cwd . '/lay.lndo.site';
+
+    foreach (['.lando/README.md', '.lando/docs/environment.md', '.lando/docs/troubleshooting.md', '.lando/docs/xdebug.md', 'lenv-phpinfo.php', 'lenv-xdebuginfo.php'] as $file) {
+        assert_true(is_file($dir . '/' . $file), "{$file} should exist");
+    }
+    assert_true(!file_exists($dir . '/README.md'), 'no README.md in the project root');
+    assert_true(!file_exists($dir . '/docs'), 'no docs/ in the project root');
+});
+
+test('layout: lenv new and lenv status point at .lando/README.md, which a hidden folder would hide', function () {
+    $cwd    = scratch_dir();
+    $result = run_lenv(['new', '--name=rd', '--yes'], $cwd);
+
+    assert_contains('.lando/README.md', substr($result['output'], strpos($result['output'], 'Environment created')));
+    assert_contains('README:      .lando/README.md', run_lenv(['status', 'rd.lndo.site'], $cwd)['output']);
+});
+
+test('layout: lenv rebuild on an old project writes .lando/, leaves the root README.md and docs/ alone and says they can go', function () {
+    $cwd    = scratch_dir();
+    $dir    = legacy_project($cwd, 'apache');
+    $before = ['README.md' => file_get_contents($dir . '/README.md'), 'docs/xdebug.md' => file_get_contents($dir . '/docs/xdebug.md')];
+
+    $result = run_lenv(['rebuild', 'legacy.lndo.site', '--yes'], $cwd);
+
+    assert_same(0, $result['exit'], $result['output']);
+    assert_not_contains('Keep existing README.md?', $result['output']);
+    foreach ($before as $file => $content) {
+        assert_same($content, file_get_contents($dir . '/' . $file), "{$file} must be left as it was");
+    }
+    assert_true(is_file($dir . '/.lando/README.md'), '.lando/README.md written');
+    assert_contains('README.md', $result['output']);
+    assert_contains('delete', $result['output']);
+});
+
+test('layout: lenv rebuild fills the IDE path in the Xdebug guide, as lenv new does', function () {
+    $cwd = scratch_dir();
+    $dir = legacy_project($cwd, 'apache');
+
+    run_lenv(['rebuild', 'legacy.lndo.site', '--yes'], $cwd);
+    $guide = file_get_contents($dir . '/.lando/docs/xdebug.md');
+
+    assert_not_contains('__PROJECT_IDE_PATH__', $guide);
+    assert_contains($dir, $guide);
+});
+
+test('layout: lenv rebuild always rewrites .lando/README.md, which belongs to lenv', function () {
+    $cwd = scratch_dir();
+    run_lenv(['new', '--name=rw', '--yes'], $cwd);
+    $dir = $cwd . '/rw.lndo.site';
+    file_put_contents($dir . '/.lando/README.md', "edited\n");
+
+    run_lenv(['rebuild', 'rw.lndo.site', '--yes'], $cwd);
+
+    assert_not_contains('edited', file_get_contents($dir . '/.lando/README.md'));
+});

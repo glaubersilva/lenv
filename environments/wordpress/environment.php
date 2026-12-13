@@ -105,15 +105,14 @@ return [
             ),
             php_lando_files($v)
         ),
-        'readme' => [
-            ['dest' => 'README.md', 'template' => $templates . '/README.md'],
-        ],
+        // lenv's own README and guides live in .lando/, so the project root stays the project's.
         'docs' => array_merge(
             [
-                ['dest' => 'docs/environment.md', 'template' => $templates . '/docs/environment.md'],
-                ['dest' => 'docs/troubleshooting.md', 'template' => LENV_DIR . '/shared/templates/docs/troubleshooting.md'],
+                ['dest' => '.lando/README.md', 'template' => $templates . '/README.md'],
+                ['dest' => '.lando/docs/environment.md', 'template' => $templates . '/docs/environment.md'],
+                ['dest' => '.lando/docs/troubleshooting.md', 'template' => LENV_DIR . '/shared/templates/docs/troubleshooting.md'],
             ],
-            php_doc_files('docs')
+            php_doc_files('.lando/docs')
         ),
         // Diagnostic pages, served from the web root.
         'extras' => [
@@ -121,6 +120,9 @@ return [
             ['dest' => 'lenv-xdebuginfo.php', 'copy' => $templates . '/lenv-xdebuginfo.php'],
         ],
     ],
+
+    // What lenv wrote in the project root before its files moved to .lando/.
+    'legacy_files' => ['README.md', 'docs/environment.md', 'docs/troubleshooting.md', 'docs/xdebug.md'],
 
     'urls' => fn (array $v) => [
         'Site'     => "https://{$v['name']}.lndo.site",

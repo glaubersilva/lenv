@@ -1,0 +1,96 @@
+name: fx-laravel
+# lenv-type: laravel
+# lenv-php: 8.3
+# lenv-database: postgres:16
+# lenv-db-tool: pgadmin
+# lenv-webserver: apache
+# lenv-xdebug: debug
+recipe: laravel
+
+config:
+  webroot: public
+  php: '8.3'
+  via: apache
+  database: postgres:16
+  xdebug: debug
+
+proxy:
+  appserver:
+    - fx-laravel.lndo.site
+  mail:
+    - mail.fx-laravel.lndo.site
+  pgadmin:
+    - db.fx-laravel.lndo.site:80
+
+services:
+  appserver:
+    # The recipe has no Node. The Vite dev server runs in the PHP container, because the
+    # Laravel Vite plugin calls PHP (Wayfinder generates the route types).
+    build_as_root:
+      - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+      - apt-get install -y nodejs
+    overrides:
+      environment:
+        # The Laravel Vite plugin listens outside the container and advertises
+        # http://localhost:5173 when it sees this variable.
+        LARAVEL_SAIL: '1'
+        # Must match the server name configured in PhpStorm (Settings > PHP > Servers)
+        PHP_IDE_CONFIG: "serverName=fx-laravel"
+        # GitHub token for Composer private packages — set GITHUB_TOKEN in your shell profile
+        GITHUB_TOKEN: ${GITHUB_TOKEN}
+      ports:
+        - '5173:5173'
+      volumes:
+        - ./.lando/php.ini:/usr/local/etc/php/conf.d/zzzz-lando-xdebug.ini
+
+  # Email capture (replaces real SMTP in dev)
+  mail:
+    type: mailpit
+    mailFrom:
+      - appserver
+
+  # Database manager: pgAdmin in desktop mode (no login), with the database already registered
+  pgadmin:
+    api: 3
+    type: lando
+    services:
+      image: dpage/pgadmin4:9
+      command: /entrypoint.sh
+      ports:
+        - "80"
+      environment:
+        # Desktop mode signs in as this user; the servers file is loaded for it on first start.
+        PGADMIN_DEFAULT_EMAIL: pgadmin4@pgadmin.org
+        PGADMIN_DEFAULT_PASSWORD: lenv
+        PGADMIN_CONFIG_SERVER_MODE: 'False'
+        PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+        PGADMIN_SERVER_JSON_FILE: /lenv/pgadmin-servers.json
+      volumes:
+        - ./.lando/pgadmin-servers.json:/lenv/pgadmin-servers.json
+
+tooling:
+  npm:
+    service: appserver
+  npx:
+    service: appserver
+  node:
+    service: appserver
+
+  # Run once after the first `lando start`. Options go to the Laravel installer, e.g.
+  # lando laravel-install --react --pest --npm --no-boost
+  laravel-install:
+    service: appserver
+    description: Create the Laravel app in the project folder
+    cmd: /bin/sh /app/.lando/laravel-install.sh
+
+  xdebug-on:
+    service: appserver
+    description: Enable Xdebug without rebuild.
+    cmd: /bin/sh /app/.lando/xdebug-on.sh
+    user: root
+
+  xdebug-off:
+    service: appserver
+    description: Disable Xdebug without rebuild.
+    cmd: /bin/sh /app/.lando/xdebug-off.sh
+    user: root
