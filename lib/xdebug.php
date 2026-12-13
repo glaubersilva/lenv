@@ -4,7 +4,7 @@
 function format_xdebug_runtime_status(?array $runtime): string
 {
     if ($runtime === null) {
-        return 'n/a — lando not running';
+        return 'n/a (lando is not running)';
     }
 
     if (!$runtime['loaded']) {

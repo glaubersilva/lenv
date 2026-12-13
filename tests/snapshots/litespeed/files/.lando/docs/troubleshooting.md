@@ -39,7 +39,7 @@ Confirm `lando info` lists `https://{your-name}.lndo.site` under appserver URLs.
 
 Symptom: opening the site shows a **red "not secure"** warning, because the site uses Lando's development certificate signed by its own CA (`~/.lando/certs/LandoCA.crt`), and your browser does not trust it yet.
 
-**Fix — trust the Lando CA on the host:**
+**Fix: trust the Lando CA on the host.**
 
 ```bash
 lenv cert
@@ -47,9 +47,9 @@ lenv cert
 
 This installs the CA into your system trust store (prompts for the `sudo` password) so the browser validates `https://*.lndo.site`. Check with `lenv cert status`, then **restart your browser**.
 
-- **Debian / Ubuntu / Mint** — uses `update-ca-certificates`; **Arch / Manjaro**, **Fedora / RHEL**, and **openSUSE** are detected and handled with the right commands. On Linux, Chromium/Edge read the browser NSS database (`~/.pki/nssdb`), which `lenv cert` also updates automatically — then **restart the browser**.
-- **Firefox** — uses its own certificate store. Import `LandoCA.crt` manually under Settings → Privacy & Security → Certificates → View Certificates → Authorities.
-- **Windows + WSL2** — browsers read the Windows certificate store; Lando normally installs its CA there automatically. If the warning persists, open `LandoCA.crt` via the `\\wsl$` share and install it into **Current User → Trusted Root Certificate Authorities**.
+- **Debian / Ubuntu / Mint:** `lenv cert` uses `update-ca-certificates`. It also detects **Arch / Manjaro**, **Fedora / RHEL** and **openSUSE**, and runs their commands. On Linux, Chromium and Edge read the browser NSS database (`~/.pki/nssdb`), which `lenv cert` updates too. Then **restart the browser**.
+- **Firefox** uses its own certificate store. Import `LandoCA.crt` manually under Settings → Privacy & Security → Certificates → View Certificates → Authorities.
+- **Windows + WSL2:** browsers read the Windows certificate store, where Lando normally installs its CA by itself. If the warning persists, open `LandoCA.crt` via the `\\wsl$` share and install it into **Current User → Trusted Root Certificate Authorities**.
 
 ---
 
@@ -96,7 +96,7 @@ guide explains why and how to stop them:
 
 ## WSL2 and Docker
 
-> **Windows + WSL2 only.** These issues apply to running Lando inside WSL2 with Docker Desktop on Windows — [officially supported by Lando](https://docs.lando.dev/install/wsl.html), but WSL2 ↔ Windows interop is fragile, especially after Docker Desktop or Windows updates.
+> **Windows + WSL2 only.** These problems come from running Lando inside WSL2, with Docker Desktop on Windows. [Lando supports this setup](https://docs.lando.dev/install/wsl.html), but WSL2 ↔ Windows interop breaks easily, especially after a Docker Desktop or Windows update.
 
 ### Diagnose and recover
 
@@ -114,7 +114,7 @@ Start here when **any** of these happen on WSL2:
 
 These often share the same root cause: a stale WSL ↔ Windows bridge (vsock). Docker Desktop may look healthy while Lando setup cannot reach Windows.
 
-**Site still works?** Existing containers keep running — you can browse the site and run `docker exec` — but the **Lando CLI** cannot complete its setup phase until interop is restored. Fix PowerShell first; do not assume Docker is the problem.
+**Site still works?** The containers that are already up keep running: you can open the site and run `docker exec`. The **Lando CLI**, though, cannot finish its setup phase until interop is back. Fix PowerShell first; do not assume Docker is the problem.
 
 #### Diagnose first
 
@@ -123,7 +123,7 @@ lenv doctor
 powershell.exe -NoProfile -Command "Write-Output ok"   # should print: ok
 ```
 
-> **Do not run `lenv fix` or `lando start` while interop is broken** — Lando will download a ~500 MB Windows build-engine `.exe` into the project and fail anyway. `lenv fix` blocks in this state; bare `lando start` does not.
+> **Do not run `lenv fix` or `lando start` while interop is broken.** Lando downloads a Windows build-engine `.exe` of about 500 MB into the project, and fails anyway. `lenv fix` blocks in this state; bare `lando start` does not.
 
 #### Why this happens (three-layer stack)
 
@@ -133,7 +133,7 @@ powershell.exe -NoProfile -Command "Write-Output ok"   # should print: ok
 | WSL ↔ Windows bridge (vsock) | Lets Linux call Windows (`powershell.exe`, etc.) | `UtilAcceptVsock: accept4 failed 110` |
 | Docker Desktop (Windows) | Runs the engine; mounts `docker.sock` into WSL | `/var/run/docker.sock` does not exist |
 
-After a Docker Desktop restart or update, it tries to reconnect to distros that are **already running**. If the vsock bridge is stale — common after sleep/hibernate, a crashed `lando start`, or a partial recovery — Docker cannot inject `docker.sock` **and** PowerShell calls from WSL time out.
+After a Docker Desktop restart or update, it tries to reconnect to distros that are **already running**. If the vsock bridge is stale (common after sleep or hibernate, a crashed `lando start`, or a partial recovery), Docker cannot inject `docker.sock` **and** PowerShell calls from WSL time out.
 
 Docker Desktop's **Restart WSL integration** button only retries Docker's side; it does **not** reset vsock state inside your running Ubuntu distro.
 
@@ -141,12 +141,12 @@ Docker Desktop's **Restart WSL integration** button only retries Docker's side; 
 
 `lando start` runs two phases:
 
-1. **Lando internal setup** — build engine, development CA, Landonet. On WSL2 this needs WSL ↔ Windows interop (vsock).
-2. **Start app containers** — only runs if phase 1 succeeds.
+1. **Lando internal setup:** build engine, development CA, Landonet. On WSL2 this needs WSL ↔ Windows interop (vsock).
+2. **Start app containers:** runs only when phase 1 succeeds.
 
 When phase 1 fails, Lando reports Docker is not running even though `docker info` works. **Docker is OK; Lando setup failed.**
 
-Lando on WSL is a **hybrid** — your terminal is Linux, but setup calls Windows binaries through vsock:
+Lando on WSL is a **hybrid**: your terminal is Linux, but the setup calls Windows binaries through vsock:
 
 | What you run | Where it runs |
 |---|---|
@@ -154,7 +154,7 @@ Lando on WSL is a **hybrid** — your terminal is Linux, but setup calls Windows
 | Docker engine | Docker Desktop (Windows) |
 | Lando build engine, CA install | Windows (`.exe` + PowerShell via interop) |
 
-**Lenv cannot disable this** — it is not controlled by `.lando.yml` or project templates.
+**Lenv cannot disable this:** neither `.lando.yml` nor the project templates control it.
 
 #### Recovery ladder
 
@@ -170,7 +170,7 @@ lenv fix                 # removes orphan .exe, runs lando update, then lando st
 Or manually:
 
 ```bash
-find . -maxdepth 1 -name '*.exe' -delete   # not rm -f *.exe — names can start with -
+find . -maxdepth 1 -name '*.exe' -delete   # not rm -f *.exe: a name can start with -
 lando update
 lando start
 ```
@@ -181,7 +181,7 @@ lando start
 wsl --shutdown
 ```
 
-Wait 5–10 seconds, reopen WSL, then verify:
+Wait 5 to 10 seconds, reopen WSL, then check:
 
 ```bash
 lenv doctor             # Docker and PowerShell should both be ✔
@@ -209,10 +209,10 @@ Only if `lenv doctor` still shows ✖ PowerShell after Level 2 (e.g. `powershell
 
 A normal `wsl --shutdown` stops distros but does not restart the `LxssManager` service, update the WSL kernel, or re-apply `/etc/wsl.conf`.
 
-Copy **both** scripts from the Lenv repo to the same Windows folder (e.g. Desktop) — they must stay together:
+Copy **both** scripts from the Lenv repo to the same Windows folder (the Desktop, for example). Keep them together:
 
-- `fix-wsl-interop.bat` — **double-click** and accept UAC (Administrator)
-- `fix-wsl-interop.ps1` — called by the `.bat`
+- `fix-wsl-interop.bat`: **double-click** it and accept UAC (Administrator)
+- `fix-wsl-interop.ps1`: the `.bat` runs it
 
 ```
 \\wsl$\Ubuntu\home\<you>\Dev\tools\lenv\scripts\windows\
@@ -271,7 +271,7 @@ After every Docker Desktop update, run `lando update` before `lando start`. A ve
 
 #### References
 
-- [Lando on WSL — official install guide](https://docs.lando.dev/install/wsl.html)
+- [Lando on WSL: the official install guide](https://docs.lando.dev/install/wsl.html)
 - [Lando build engine on WSL (lando/core#308)](https://github.com/lando/core/issues/308)
 - [Could not automatically start Docker on WSL2 (lando/lando#3604)](https://github.com/lando/lando/issues/3604)
 - [UtilAcceptVsock / WSL interop failures (lando/core#315)](https://github.com/lando/core/issues/315)
@@ -285,9 +285,9 @@ hDR32oQ_MSGxN4nlYtsHe.exe
 K58YAZfWBRjnr_zB_06NR.exe
 ```
 
-**What they are:** partial downloads of Lando's Windows build engine from a failed `setup-build-engine` step — usually caused by broken WSL interop (see [Recovery ladder](#recovery-ladder) above). Each failed attempt can leave another copy. They are harmless, not malware — do not commit them to git (add `*.exe` to your own `.gitignore` if needed).
+**What they are:** partial downloads of Lando's Windows build engine, left by a failed `setup-build-engine` step. Broken WSL interop is the usual cause (see [Recovery ladder](#recovery-ladder) above). Each failed attempt can leave another copy. They are harmless and not malware. Do not commit them to git (add `*.exe` to your own `.gitignore` if needed).
 
-**`lenv doctor`:** lists them as a **warning** (⚠), not a blocking error — exit code stays 0 when Docker, Lando, and PowerShell are healthy.
+**`lenv doctor`:** lists them as a **warning** (⚠), not an error. Its exit code stays 0 when Docker, Lando and PowerShell are healthy.
 
 **Clean up:** `find . -maxdepth 1 -name '*.exe' -delete` or run `lenv fix`.
 
@@ -295,7 +295,7 @@ K58YAZfWBRjnr_zB_06NR.exe
 
 Symptom: output stops at `✔ Container landoproxyhyperion5000gandalfedition_proxy_1 Started` for a long time.
 
-Common on the first start after reboot or a Docker Desktop update while integration is still initializing. **Wait 1–2 minutes.**
+Common on the first start after reboot or a Docker Desktop update while integration is still initializing. **Wait 1 to 2 minutes.**
 
 If it does not recover:
 
@@ -313,11 +313,11 @@ Stale Lando proxy container referencing a deleted network. After `lenv doctor` p
 
 ### WSL2 resource limits (`.wslconfig` on Windows)
 
-Optional **one-time setup** on Windows — not part of the recovery ladder above and **not** a fix for broken interop.
+Optional **one-time setup** on Windows. It is not part of the recovery ladder above, and **not** a fix for broken interop.
 
 By default, WSL2 can grow to use most of your RAM. With Docker Desktop and several Lando containers, that can make Windows sluggish or contribute to failed starts. Setting limits in `.wslconfig` defines **maximums** for the WSL2 VM so Windows and Docker Desktop keep headroom.
 
-**Do not confuse with `/etc/wsl.conf`** inside Ubuntu — that file controls interop and distro settings (see Level 4 recovery script). **`.wslconfig` lives on Windows** and applies to the WSL2 virtual machine globally.
+**Do not confuse it with `/etc/wsl.conf`** inside Ubuntu. That file holds the interop and distro settings (see the Level 4 recovery script). **`.wslconfig` lives on Windows** and applies to the WSL2 virtual machine globally.
 
 **File:** `C:\Users\<you>\.wslconfig` (create it if missing)
 
@@ -325,11 +325,11 @@ By default, WSL2 can grow to use most of your RAM. With Docker Desktop and sever
 
 | Setting | What it means |
 |---|---|
-| `memory` | **Maximum** RAM the WSL2 VM may grow to. WSL allocates on demand and can release idle memory back to Windows — it does not lock the full amount at startup. |
+| `memory` | **Maximum** RAM the WSL2 VM may grow to. WSL allocates on demand and can give idle memory back to Windows; it does not reserve the full amount at startup. |
 | `processors` | **Maximum** logical CPUs available to WSL2. Cores are used when workloads need them, not pegged at 100% constantly. |
 | `swap` | Maximum swap space **inside** the WSL2 VM if RAM fills up. |
 
-Under load (`lando rebuild`, database imports, Composer), WSL can approach these limits and compete with Windows and Docker Desktop. The limits prevent WSL from consuming the entire machine; they do not guarantee Windows always has enough — pick values that fit your **host RAM**.
+Under load (`lando rebuild`, database imports, Composer), WSL can approach these limits and compete with Windows and Docker Desktop. The limits keep WSL from taking the whole machine, but they do not guarantee that Windows has enough. Pick values that fit your **host RAM**.
 
 #### Suggested values by host RAM
 
@@ -337,17 +337,17 @@ Check host RAM in Windows: Task Manager → **Performance** → **Memory**, or S
 
 | Host RAM (Windows) | Suggested `.wslconfig` | Notes |
 |---|---|---|
-| **8 GB** | `memory=4GB`, `processors=2`, `swap=4GB` | Tight machine — prioritize Windows + Docker Desktop. |
+| **8 GB** | `memory=4GB`, `processors=2`, `swap=4GB` | Tight machine: Windows and Docker Desktop come first. |
 | **12 GB** | `memory=6GB`, `processors=3`, `swap=4GB` | Balanced middle ground. |
 | **16 GB+** | `memory=8GB`, `processors=4`, `swap=4GB` | Comfortable for Lando with several containers. |
-| **32 GB+** | `memory=8–12GB`, `processors=4–6`, `swap=4GB` | Raise `memory` only if `lando rebuild` hits OOM and Windows still has spare RAM. |
+| **32 GB+** | `memory=8GB` to `12GB`, `processors=4` to `6`, `swap=4GB` | Raise `memory` only if `lando rebuild` hits OOM and Windows still has spare RAM. |
 
-**Rule of thumb:** host RAM ≈ Windows (~4 GB) + Docker Desktop (~2–4 GB) + WSL (`memory` ceiling). If the total exceeds what you have, lower `memory` or `processors`.
+**Rule of thumb:** host RAM ≈ Windows (about 4 GB) + Docker Desktop (2 to 4 GB) + WSL (the `memory` ceiling). If the total exceeds what you have, lower `memory` or `processors`.
 
 Copy-paste templates in the Lenv repo:
 
-- `scripts/windows/wslconfig.example` — 16 GB+ hosts (8 / 4 / 4)
-- `scripts/windows/wslconfig.example-small` — 8–12 GB hosts (4 / 2 / 4)
+- `scripts/windows/wslconfig.example`: hosts with 16 GB or more (8 / 4 / 4)
+- `scripts/windows/wslconfig.example-small`: hosts with 8 to 12 GB (4 / 2 / 4)
 
 Example for a **16 GB+** machine:
 
@@ -358,7 +358,7 @@ processors=4
 swap=4GB
 ```
 
-Example for an **8–12 GB** machine:
+Example for a machine with **8 to 12 GB**:
 
 ```ini
 [wsl2]

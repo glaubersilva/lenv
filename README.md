@@ -36,7 +36,7 @@ in parallel, and remove it afterwards. [AGENTS.md](AGENTS.md) explains how.
 |---|---|
 | **HTTPS** | `https://<name>.lndo.site`, with a certificate the host trusts after `lenv cert` |
 | **Mailpit** | Captures every email the app sends, at `http://mail.<name>.lndo.site` |
-| **Database tool** | Adminer (default), phpMyAdmin (MySQL and MariaDB) or pgAdmin (PostgreSQL), or none — always at `http://db.<name>.lndo.site` |
+| **Database tool** | Adminer (default), phpMyAdmin (MySQL and MariaDB) or pgAdmin (PostgreSQL), or none. Always at `http://db.<name>.lndo.site` |
 | **Xdebug** | Off by default; `lenv xdebug on/off` at runtime, or `lenv update` for the default |
 | **IDE integration** | `PHP_IDE_CONFIG` and path mappings pre-configured for PhpStorm / VS Code |
 | **Project docs** | `.lando/README.md` with the URLs, credentials and commands, and `.lando/docs/` with troubleshooting and Xdebug guides |
@@ -51,7 +51,7 @@ Project names can include dots (e.g. `local.mysite`) when a plugin requires a `l
 
 ## Requirements
 
-- [PHP CLI](https://www.php.net) — the `lenv` script itself is a PHP script; only `php-cli` is needed on the host (WordPress, Laravel and their tools run inside Lando containers):
+- [PHP CLI](https://www.php.net). The `lenv` script is a PHP script, so the host needs only `php-cli`; WordPress, Laravel and their tools run inside Lando containers:
   - Ubuntu / Debian / Mint: `sudo apt install php-cli`
   - Fedora: `sudo dnf install php-cli`
   - macOS (Homebrew): `brew install php`
@@ -60,7 +60,7 @@ Project names can include dots (e.g. `local.mysite`) when a plugin requires a `l
 
 **Windows:** WSL2 with **Ubuntu** and Docker Desktop WSL integration enabled (Settings → Resources → WSL Integration). If WSL ↔ Windows interop breaks (`UtilAcceptVsock`), see [`scripts/windows/`](scripts/windows/) and each project's `.lando/docs/troubleshooting.md`.
 
-> **Troubleshooting:** if `lenv` fails with ``/usr/bin/env: ‘php’: No such file or directory``, PHP is not installed on the host — see [Requirements](#requirements).
+> **Troubleshooting:** if `lenv` fails with ``/usr/bin/env: ‘php’: No such file or directory``, PHP is not installed on the host: see [Requirements](#requirements).
 
 ## Setup
 
@@ -84,7 +84,7 @@ echo 'export PATH="$HOME/Dev/tools/lenv:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-Not sure which shell you use? Run `echo $SHELL` — it will say `/bin/zsh` or `/bin/bash`.
+Not sure which shell you use? Run `echo $SHELL`: it says `/bin/zsh` or `/bin/bash`.
 
 > **Warning (Windows + WSL2):** Edit `~/.zshrc` or `~/.bashrc` **from inside your WSL terminal**, not via Git Bash (`echo` via `wsl -e sh -c "..."` or similar). Git Bash expands `$PATH` at write time and injects the entire Windows PATH into the file, corrupting the variable and breaking tools like `lando` that depend on it.
 
@@ -129,19 +129,19 @@ lando laravel-setup       # dependencies, .env pointed at Lando, app key, front 
 ```
 
 Then open `https://myapp.lndo.site`. Lenv takes the name from the folder (`myapp.lndo.site` gives
-`myapp`) and the settings from the app: PHP, database and webserver from its own `.lando.yml`,
-`composer.json` or `.env.example`, Node from `.nvmrc` or `package.json`. It prints each one and
-where it came from.
+`myapp`) and the settings from the app's files. For PHP, the database and the webserver, the app's
+own `.lando.yml` comes first, then `composer.json` and `.env.example`. Node comes from `.nvmrc` or
+`package.json`. Lenv prints each setting and the file it came from.
 
-The same commands work with or without a `.lando.yml` in the repository. What changes is the file
-Lenv writes:
+The same commands work with or without a `.lando.yml` in the repository. What changes is where
+Lenv writes its Lando settings:
 
 | The repository has | Lenv writes |
 |---|---|
 | No `.lando.yml` | `.lando.yml` and `.lando/` |
-| Its own `.lando.yml` (the team's) | `.lando.local.yml` and `.lando/`. Lando reads `.lando.local.yml` after `.lando.yml`; Lenv never touches the team's file, and its settings stay the team's. After a `git pull` that changes it, run `lenv rebuild` and `lando rebuild -y` |
+| Its own `.lando.yml` (the team's), with the `laravel`, `lamp` or `lemp` recipe | `.lando.local.yml` and `.lando/`. Lando reads `.lando.local.yml` after `.lando.yml`. Lenv never edits the team's `.lando.yml`, and the settings in it stay in effect unless you override one. After a `git pull` that changes the team's `.lando.yml`, run `lenv rebuild` and `lando rebuild -y` |
 
-Older apps, local overrides and the exceptions are in
+Older Laravel versions, local overrides, and a `.lando.yml` that Lenv cannot add to are covered in
 [environments/laravel/README.md](environments/laravel/README.md#an-existing-laravel-app).
 
 ### Keeping Lenv's files out of git
@@ -156,8 +156,8 @@ a change to the project's `.gitignore`. Run the line for your case from the proj
 | New Laravel project, or an existing app without `.lando.yml` | `printf '.lando.yml\n.lando/\npublic/lenv-phpinfo.php\npublic/lenv-xdebuginfo.php\n' >> .git/info/exclude` |
 | Existing app with its own `.lando.yml` | `printf '.lando.local.yml\n.lando/\npublic/lenv-phpinfo.php\npublic/lenv-xdebuginfo.php\n' >> .git/info/exclude` |
 
-`lenv new` prints the right line at the end, too. `.git/info/exclude` cannot hide a file git
-already tracks, which is why the team's `.lando.yml` is never on it.
+`lenv new` prints the right line at the end, too. `.git/info/exclude` cannot hide a file that git
+already tracks. The team's `.lando.yml` is tracked, so it is on none of these lines.
 
 ### Options instead of questions
 
@@ -187,7 +187,10 @@ Run `lenv rebuild` in the project (it lists what changes and asks first), then `
 - **Settings:** the choices are saved as `# lenv-...` comments at the top of `.lando.yml`.
 - **Nginx:** the site hostname now goes to the container that serves HTTP, which fixes
   intermittent 502 errors.
-- Custom edits in `.lando.yml` are lost, as before.
+- **Diagnostic pages:** `lenv rebuild` does not rewrite `lenv-phpinfo.php` and
+  `lenv-xdebuginfo.php` in the project root. The current pages answer only inside Lando; to get
+  them, copy them from `shared/php/` in the Lenv folder.
+- Custom edits in `.lando.yml` are lost.
 
 ## CLI commands
 
@@ -203,7 +206,7 @@ lenv status mysite.lndo.site # from the parent directory
 | `lenv new` | Create an environment: the type, the name, the folder and the environment's settings. With `--existing`, add Lenv to an app that already exists (Laravel) |
 | `lenv status [folder]` | Show the type, the addresses, the settings and the runtime Xdebug state |
 | `lenv update [folder]` | Change the settings of a project (not its type); then `lando rebuild -y` |
-| `lenv rebuild [folder]` | Rewrite `.lando.yml` and `.lando/` from the current templates, keeping the settings; then `lando rebuild -y` |
+| `lenv rebuild [folder]` | Rewrite Lenv's Landofile and `.lando/` from the current templates, keeping the settings; then `lando rebuild -y`. Lenv's Landofile is `.lando.yml`, or `.lando.local.yml` in an app with its own `.lando.yml` |
 | `lenv remove [folder]` | `lando destroy`, what it leaves (Docker volumes, built images, Lando certificates), and the project folder. For an app added with `lenv new --existing`, only Lenv's files: the folder stays. Asks first (default: no) |
 | `lenv doctor [folder]` | Check Docker, Lando, the Lando plugins Lenv needs, and WSL2 interop |
 | `lenv fix [folder]` | WSL2 recovery: clean orphans, `lando update`, then `lando start` |
@@ -228,19 +231,19 @@ Supported platforms and what the command does:
 | Fedora / RHEL / CentOS | Copy to `/etc/pki/ca-trust/source/anchors/` + `update-ca-trust` + add to the browser NSS database |
 | openSUSE | Copy to `/etc/pki/trust/anchors/` + `update-ca-certificates` + add to the browser NSS database |
 | macOS | `security add-trusted-cert` into the System keychain |
-| WSL2 | Prints instructions — browsers read the **Windows** certificate store, which Lando populates automatically |
+| WSL2 | Prints instructions. Browsers read the **Windows** certificate store, which Lando fills automatically |
 
-On Linux, Chromium/Edge do **not** read `/etc/ssl/certs` — they use the NSS database (`~/.pki/nssdb`). `lenv cert` adds the CA there too (via `certutil`), so Chromium/Edge validate Lando sites after a browser restart.
+On Linux, Chromium and Edge do **not** read `/etc/ssl/certs`: they use the NSS database (`~/.pki/nssdb`). `lenv cert` adds the CA there too (via `certutil`), so Chromium and Edge trust Lando sites after a browser restart.
 
 > **Firefox** keeps its own certificate store. Even after `lenv cert`, import `LandoCA.crt` manually under Settings → Privacy & Security → Certificates → View Certificates → Authorities. The command prints these steps.
 
 ### `lenv doctor [folder]`
 
-Check host and project readiness: Docker, Lando version, the Lando plugins the shared services need (`@lando/mailpit`, `@lando/phpmyadmin`), PowerShell/wslvar on WSL2, and orphan `.exe` files (shown as a warning only — not a blocking error). Run this when `lando start` fails with *Could not automatically start Docker* even though Docker Desktop is running.
+Check host and project readiness: Docker, Lando version, the Lando plugins the shared services need (`@lando/mailpit`, `@lando/phpmyadmin`), PowerShell/wslvar on WSL2, and orphan `.exe` files (a warning, not an error). Run this when `lando start` fails with *Could not automatically start Docker* even though Docker Desktop is running.
 
 ### `lenv fix [folder]`
 
-WSL2 recovery wrapper — use when `lando start` fails or after a Docker Desktop update, not as a daily substitute for `lando start`. Before `lando start`, it:
+WSL2 recovery. Use it when `lando start` fails or after a Docker Desktop update, not instead of `lando start` every day. Before `lando start`, it:
 
 1. Removes orphan build-engine `.exe` files from the project root (WSL2 only)
 2. Verifies Docker responds and blocks if WSL ↔ Windows interop is broken
@@ -268,10 +271,10 @@ checks them and destroys them. See [docs/testing.md](docs/testing.md).
 
 ## Documentation
 
-- [environments/wordpress/README.md](environments/wordpress/README.md) and [environments/laravel/README.md](environments/laravel/README.md) — options, addresses and known issues of each environment
-- [docs/architecture.md](docs/architecture.md) — repository layout, environment definitions, fragments, and how to add an environment
-- [docs/platforms.md](docs/platforms.md) — WSL vs macOS differences and why templates are built the way they are
-- [docs/testing.md](docs/testing.md) — the two layers of tests
-- [AGENTS.md](AGENTS.md) — for AI agents: environments without prompts, one per git worktree, cleaning up, and working on Lenv itself
+- [environments/wordpress/README.md](environments/wordpress/README.md) and [environments/laravel/README.md](environments/laravel/README.md): the options, addresses and known issues of each environment
+- [docs/architecture.md](docs/architecture.md): the repository layout, environment definitions, fragments, and how to add an environment
+- [docs/platforms.md](docs/platforms.md): the differences between WSL and macOS, and why the templates are built the way they are
+- [docs/testing.md](docs/testing.md): the two layers of tests
+- [AGENTS.md](AGENTS.md), for AI agents: environments without prompts, one per git worktree, cleaning up, and working on Lenv itself
 
 Each generated project also includes `.lando/README.md` and `.lando/docs/` with troubleshooting, Xdebug setup and environment configuration.

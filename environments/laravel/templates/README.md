@@ -1,4 +1,4 @@
-# __PROJECT_NAME__ — Local Laravel Environment
+# __PROJECT_NAME__: local Laravel environment
 
 Laravel PHP development environment for **__PROJECT_NAME__**, created by
 [Lenv](https://github.com/glaubersilva/lenv) on Lando's `laravel` recipe. This file and
@@ -44,9 +44,9 @@ For a new app:
 lando laravel-install
 ```
 
-In a terminal it first asks how the app draws its screens (the table below; Enter picks
-`inertia-react`), then runs the official Laravel installer, which asks its own questions when the
-choice is a starter kit. To answer everything up front, in a script or from an AI agent:
+In a terminal it first shows how the app can draw its screens (the table below) as a list: the
+arrow keys move, Enter chooses, and the list starts on `inertia-react`. Then it runs the official
+Laravel installer, which asks its own questions when the choice is a starter kit. To answer everything up front, in a script or from an AI agent:
 
 ```bash
 lando laravel-install --ui=inertia-react --pest --npm
@@ -101,8 +101,8 @@ share port __VITE_PORT__.
 | npm / npx / node | `lando npm ...`, `lando npx ...`, `lando node ...` |
 | Database console | PostgreSQL: `lando psql -d laravel` (`lando psql` alone opens another, empty database). MySQL/MariaDB: `lando mysql laravel` |
 | Xdebug at runtime | `lenv xdebug on` / `lenv xdebug off` |
-| Reverb (with Reverb) | `lando reverb` — the WebSocket server, on port 8080 behind `wss://reverb.__PROJECT_NAME__.lndo.site` |
-| Redis (with Redis) | `lando ssh -s cache -c redis-cli` — the cache (database 1) and the queue live in the `cache` service |
+| Reverb (with Reverb) | `lando reverb` starts the WebSocket server, on port 8080 behind `wss://reverb.__PROJECT_NAME__.lndo.site` |
+| Redis (with Redis) | `lando ssh -s cache -c redis-cli`. The cache (database 1) and the queue live in the `cache` service |
 | Project settings | `lenv status`, `lenv update` (PHP, database, database tool, webserver, Redis, Reverb, Vite port, Xdebug), then `lando rebuild -y` |
 
 ## Database
@@ -141,5 +141,5 @@ out of the line.
 
 ## Guides
 
-- [docs/troubleshooting.md](docs/troubleshooting.md) — Lando and Docker issues (`lando start`, proxy, WSL2)
-- [docs/xdebug.md](docs/xdebug.md) — Xdebug setup for PhpStorm, VS Code and WSL2
+- [docs/troubleshooting.md](docs/troubleshooting.md): Lando and Docker issues (`lando start`, proxy, WSL2), and messages that look like failures but are not
+- [docs/xdebug.md](docs/xdebug.md): Xdebug setup for PhpStorm, VS Code and WSL2

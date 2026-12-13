@@ -5,13 +5,14 @@ fails, the proxy, the "not secure" warning), see [troubleshooting.md](troublesho
 
 ---
 
-## FrankenPHP — 404 right after `lando start`
+## FrankenPHP: 404 right after `lando start`
 
-Symptom: FrankenPHP environment returns **404** in the browser or `[404]` in the `lando start` vitals table immediately after startup.
+Symptom: right after `lando start`, a FrankenPHP site answers **404** in the browser, or `lando start`
+lists it as `[404]` in its vitals table.
 
-**Cause:** FrankenPHP takes a few seconds to become ready. This is a startup timing issue, not a broken project.
+**Cause:** FrankenPHP takes a few seconds to become ready. The project is not broken.
 
-**Fix:** Wait 10–30 seconds and refresh. If it still fails after a minute:
+**Fix:** Wait 10 to 30 seconds and refresh. If it still answers 404 after a minute:
 
 ```bash
 lando logs -s appserver
@@ -58,7 +59,7 @@ Confirm `https://{project}.lndo.site/wp-json/` returns JSON (HTTP 200).
 
 ---
 
-## `composer install` fails — missing `ext-uopz` or Git dubious ownership
+## `composer install` fails: missing `ext-uopz` or Git dubious ownership
 
 Symptom: inside a cloned plugin (e.g. The Events Calendar), `lando composer install` or host `composer install` fails with:
 
@@ -74,7 +75,7 @@ slope-it/clock-mock requires ext-uopz >=6.1.1 -> it is missing from your system
 
 **Cause:**
 
-- Plugin test dependencies require the **`uopz`** PHP extension, which Lenv installs in the container — not on the host.
+- Plugin test dependencies require the **`uopz`** PHP extension. Lenv installs it in the container, not on the host.
 - On WSL, Git repos bind-mounted from the host have different ownership inside the container.
 
 **Fix:**
@@ -99,7 +100,7 @@ If the script is missing from an older project, `lenv rebuild` copies `.lando/en
 
 ---
 
-## Admin fatal — `call_user_func(): function "die" not found`
+## Admin fatal: `call_user_func(): function "die" not found`
 
 Symptom: a WordPress **admin** page fatals after installing plugin dependencies or enabling `uopz`:
 
@@ -108,11 +109,11 @@ PHP Fatal error: call_user_func(): Argument #1 ($callback) must be a valid callb
 function "die" not found or invalid function name
 ```
 
-Stack traces often mention a plugin helper such as `tribe_exit()` — common in StellarWP / The Events Calendar family plugins that redirect during admin bootstrap.
+Stack traces often mention a plugin helper such as `tribe_exit()`. StellarWP plugins (The Events Calendar and its family) use it to redirect while the admin loads.
 
 **Cause:** Lenv installs the **`uopz`** extension (for `composer install` / plugin test suites). By default **`uopz.exit=0`**, which disables PHP `exit`/`die`. Code that calls `exit()` after a redirect is blocked, falls through to `call_user_func('die')`, and fatals because `die` is not callable under uopz.
 
-**Fix:** Lenv projects should ship `uopz.exit=1` in `.lando/php.ini` (from the Lenv template). Sync templates and restart:
+**Fix:** Lenv writes `uopz.exit=1` to `.lando/php.ini`. In a project made by an older Lenv, sync the templates and restart:
 
 ```bash
 lenv rebuild

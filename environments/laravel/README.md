@@ -78,7 +78,13 @@ What Lenv and Lando add, beyond the Laravel app:
 | The database, Mailpit and `APP_URL` lines | `.env` | `lando laravel-install` or `lando laravel-setup` |
 | Containers, volumes and certificates | Outside the folder: Docker, and `~/.lando` | Lando |
 
-Everything Lenv writes is `.lando.yml` or inside `.lando/`; only the diagnostic pages are copied out, into `public/`. `lenv remove` deletes the project folder. For an app added with `lenv new --existing`, it removes only Lenv's files and the two pages, puts back the app's own `.lando.yml` and keeps the folder.
+Everything Lenv writes is its Landofile or inside `.lando/`. The Landofile is `.lando.yml`, or
+`.lando.local.yml` in an app with its own `.lando.yml`. The only files copied out of `.lando/`
+are the two diagnostic pages, into `public/`.
+
+`lenv remove` deletes the project folder. For an app added with `lenv new --existing`, it
+removes only Lenv's files and the two pages, and keeps the folder (see
+[An existing Laravel app](#an-existing-laravel-app)).
 
 **Lenv's files and git.** A Laravel project is often a git repository from its root, so Lenv's
 files sit inside it. To keep them out of git on this machine only, without adding them to the
@@ -104,9 +110,9 @@ applied: the result is the plain Laravel skeleton, so give `--ui`.
 
 | `--ui` | How it works | Login | Changing screens | Closest thing in WordPress |
 |---|---|---|---|---|
-| `inertia-react` (default in the menu) | The pages are React components. Routes, data and login stay in Laravel; each controller hands its page the data, with no API in between. Official starter kit, with shadcn/ui and typed routes | Ready (starter kit) | No reload | — |
-| `inertia-vue`, `inertia-svelte` | The same, with Vue or Svelte | Ready | No reload | — |
-| `livewire` | Components written in PHP. The server renders them and updates parts of the page on each interaction, without writing JavaScript | Ready | Partial updates | — |
+| `inertia-react` (default in the menu) | The pages are React components. Routes, data and login stay in Laravel; each controller hands its page the data, with no API in between. Official starter kit, with shadcn/ui and typed routes | Ready (starter kit) | No reload | None |
+| `inertia-vue`, `inertia-svelte` | The same, with Vue or Svelte | Ready | No reload | None |
+| `livewire` | Components written in PHP. The server renders them and updates parts of the page on each interaction, without writing JavaScript | Ready | Partial updates | None |
 | `blade` | PHP templates rendered by the server; every click is a new page. No JavaScript to build | Not included | Reload | A classic PHP theme |
 | `php-react` | Laravel owns the routes and the session. Each screen is a Blade page with an empty `div`; `@vite` loads the React bundle, and React reads a JSON API on the same domain with the session cookie. The API also takes Sanctum tokens, so another client can use it | Not included (add Fortify, or Socialite for GitHub); the session then covers the pages and the API | Reload between pages; inside a page, React can change the URL without reloading | Plugin screens in the admin (Give): `add_menu_page` + `wp_enqueue_script` + REST API with the cookie and a nonce |
 | `spa` | A separate React app in `frontend/` (Vite, React Router) that only talks to a Laravel JSON API. React owns the screens, the routes and the login | A Sanctum token, kept by the React app and sent as `Authorization: Bearer` | No reload | A React app over the WordPress REST API with a JWT, like [wapuus](https://github.com/glaubersilva/wapuus) |
@@ -210,10 +216,10 @@ lando laravel-setup
 
 ### An app with its own `.lando.yml`
 
-The `.lando.yml` is the team's: it is tracked by git and changes with the app. Lenv never touches
-it. It writes its additions to `.lando.local.yml`, which
-[Lando reads after the `.lando.yml`](https://docs.lando.dev/landofile/), and its files to
-`.lando/`:
+The `.lando.yml` is the team's: git tracks it, and it changes with the app. Lenv never edits the
+team's `.lando.yml`. Lenv writes its own Lando settings to `.lando.local.yml`, which
+[Lando reads after the `.lando.yml`](https://docs.lando.dev/landofile/), and its scripts and docs
+to `.lando/`:
 
 1. Clone the app where your sites are, as the project folder, and go into it:
 
@@ -230,16 +236,16 @@ it. It writes its additions to `.lando.local.yml`, which
    lenv new --existing --yes
    ```
 
-   | `.lando.local.yml` has | |
+   | In `.lando.local.yml` | What it holds |
    |---|---|
    | `name:` | The Lando app name: `myapp`, for `https://myapp.lndo.site` |
    | Addresses | `myapp.lndo.site`, the database tool and the mail catcher, next to the team's |
    | `config:` | Only what the team's file does not set (`cache: redis` with `--redis=yes`, say), and your local overrides |
-   | Services | Node and the Vite port in `appserver`, the database tool, Mailpit |
+   | Services | Node and the Vite port in `appserver`, the database tool, and Mailpit when the team's file has no `mail` service |
    | Tooling | `npm`, `npx`, `node`, `laravel-setup`, `xdebug-on`, `xdebug-off` |
 
-   A service or a tool the team's file already has stays the team's. The gateway server, for one,
-   has its own MailHog service called `mail`: Lenv adds no Mailpit, and
+   A service or a tool the team's file already has stays the team's. The GiveWP gateway server, a
+   Laravel app, has its own MailHog service called `mail`: Lenv adds no Mailpit, and
    `mail.myapp.lndo.site` opens the team's MailHog.
 
 3. Keep Lenv's files out of git, on this machine only:
@@ -258,15 +264,15 @@ it. It writes its additions to `.lando.local.yml`, which
 **An address of the team's that does not resolve.** The gateway server's `.lando.yml` routes
 `give-gateway.local.test`, which only resolves with a line in `/etc/hosts`. `lando start` lists it
 as `ENOTFOUND`; the app still works at `https://myapp.lndo.site`. `.lando.local.yml` cannot take
-the address away, because Lando concatenates the lists of the two files. `lenv new` says so and
-prints the line that makes the team's address work too:
+the address away, because Lando adds the addresses of the two files together. `lenv new` explains
+this and prints the line that makes the team's address work too:
 `echo '127.0.0.1 give-gateway.local.test' | sudo tee -a /etc/hosts`. The project's
 `.lando/docs/troubleshooting.md` explains it
 ([source](../../shared/templates/docs/troubleshooting.md#lando-start-lists-an-address-as-enotfound)).
 
 **After a `git pull` that changes the team's `.lando.yml`,** run `lenv rebuild` and
-`lando rebuild -y`. Lenv follows the team's file: when the team moves to PHP 8.1, so does
-`.lando.local.yml`, and `lenv rebuild` says what changed.
+`lando rebuild -y`. Lenv follows the team's file: when the team moves to PHP 8.1, Lenv's saved
+answer moves to 8.1 too, and `lenv rebuild` says what changed.
 
 **A local override.** `lenv update --php=8.2` on an app whose `.lando.yml` says `8.0` writes
 `php: '8.2'` in `.lando.local.yml`: this machine runs 8.2, the team's file stays as it is, and
@@ -276,8 +282,8 @@ Lenv warns that it is a local override. Lenv keeps it after a `git pull`, and
 **What Lenv cannot add to.** Its additions extend the `appserver` service of the `laravel`, `lamp`
 and `lemp` recipes. A `.lando.yml` with another recipe, or none, is refused: use it as it is
 (`lando start`), or replace it (below). A `.lando.local.yml` you already have is refused too:
-move it aside, run `lenv new --existing`, and bring your changes back into Lenv's file. Keep a
-copy: `lenv rebuild` rewrites it.
+move it aside, run `lenv new --existing`, and add your changes to the `.lando.local.yml` that
+Lenv wrote. Keep a copy of your changes, because `lenv rebuild` rewrites `.lando.local.yml`.
 
 ### Replacing the app's `.lando.yml` (`--replace-lando-file`)
 
@@ -393,10 +399,10 @@ a PHP 8.1 local override, then back to 8.0; a change of the team's file followed
 | Database | `postgres:16`, `mysql:8.0`, `mariadb:11.4` (an existing app, also `mysql:5.7` and `mariadb:10.6`) | `postgres:16` |
 | Database tool | PostgreSQL: `adminer`, `pgadmin`, `none`. MySQL and MariaDB: `adminer`, `phpmyadmin`, `none` | `adminer` |
 | Webserver | `apache`, `nginx` | `apache` |
-| Redis | `no`, `yes` — the recipe's `cache` service (port 6379); the app's cache and queue use it | `no` |
-| Reverb | `no`, `yes` — WebSockets on `wss://reverb.<name>.lndo.site`; `lando reverb` starts the server | `no` |
-| Vite port | `5173` to `5182` — published on the host; each Laravel project running at the same time needs its own | `5173` |
-| Node | `24` (an existing app, also `22`, `20` and `18`) — installed in the PHP container for the front end build | `24` |
+| Redis | `no`, `yes`. The recipe's `cache` service (port 6379), which the app's cache and queue use | `no` |
+| Reverb | `no`, `yes`. WebSockets on `wss://reverb.<name>.lndo.site`; `lando reverb` starts the server | `no` |
+| Vite port | `5173` to `5182`, published on the host. Each Laravel project running at the same time needs its own | `5173` |
+| Node | `24` (an existing app, also `22`, `20` and `18`), installed in the PHP container for the front end build | `24` |
 | Xdebug | `off`, `debug` | `off` |
 
 Screens checked end to end through `lando laravel-install`: every `--ui` choice (the Inertia
@@ -434,14 +440,15 @@ end-to-end tests (`tests/e2e.php`), except the legacy versions for existing apps
   from the appserver `overrides`: Lando copies those to the Nginx container too, and two
   containers cannot publish the same port.
 - **Laravel Boost and `LARAVEL_SAIL`:** Boost reads the variable only to pre-select its Sail
-  integration, which it offers only when `vendor/bin/sail` and a `compose.yml` exist in the
-  project root. A Lenv project has `vendor/bin/sail` (the Laravel skeleton requires
-  `laravel/sail`) but no `compose.yml` in the root, so Boost does not tell agents to use
-  Sail (checked: `boost.json` has `"sail": false`). Without a terminal, `boost:install` writes no
+  integration. It offers that integration only when `vendor/bin/sail` and a `compose.yml` exist
+  in the project root. A Lenv project never has the `compose.yml`, so Boost does not tell agents
+  to use Sail (checked: `boost.json` has `"sail": false`). A project with a starter kit has
+  `vendor/bin/sail`, because the kits require `laravel/sail`; the plain Laravel 13 skeleton does
+  not. Without a terminal, `boost:install` writes no
   guideline files because no agent is selected; run `lando artisan boost:install` in a terminal
   to pick them.
 - **`LARAVEL_SAIL=1`** is set in the container so the Laravel Vite plugin listens outside it and
-  advertises `http://localhost:5173`. In the app, only `artisan serve` reads it.
+  advertises `http://localhost:<vite port>`. In the app, only `artisan serve` reads it.
 
 ## Files
 

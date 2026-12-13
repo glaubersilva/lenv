@@ -7,8 +7,9 @@ lenv update              # from inside the project folder
 lenv update mysite.lndo.site   # from the parent directory
 ```
 
-This walks you through changing PHP version, database, database tool, webserver, and Xdebug interactively,
-then updates `.lando.yml` and tells you when to run `lando rebuild -y`.
+It asks again for the PHP version, database, database tool, webserver and Xdebug, with the current
+answers as defaults. On a terminal, each question is a list: move with the arrow keys, choose with
+Enter. Then it updates `.lando.yml` and tells you to run `lando rebuild -y`.
 
 Other host-side commands:
 
@@ -62,7 +63,7 @@ config:
 
 Supported versions: `7.4`, `8.0`, `8.1`, `8.2`, `8.3`
 
-No data is lost when changing PHP versions — only the PHP runtime is rebuilt.
+Changing the PHP version keeps the data: only the PHP container is rebuilt.
 
 ---
 
@@ -94,14 +95,14 @@ config:
 Changing the database engine or version **destroys the existing volume** and resets all data. Export first:
 
 ```bash
-lando wp db export --allow-root backup.sql
+lando wp db export backup.sql
 ```
 
 Then rebuild and reimport:
 
 ```bash
 lando rebuild -y
-lando wp db import --allow-root backup.sql
+lando wp db import backup.sql
 ```
 
 ---
@@ -163,9 +164,9 @@ Lenv shows a warning and asks for confirmation before applying LiteSpeed. Use `n
 
 Select `frankenphp` in `lenv new` or `lenv update`. Lenv scaffolds a custom `type: lando` appserver with:
 
-- `docker/frankenphp/Dockerfile` — FrankenPHP image with WordPress extensions
-- `docker/dev/Caddyfile` — webroot at `/app`
-- `docker/dev/entrypoint.sh` — waits for database, starts FrankenPHP
+- `docker/frankenphp/Dockerfile`: the FrankenPHP image, with the PHP extensions WordPress needs
+- `docker/dev/Caddyfile`: the web root at `/app`
+- `docker/dev/entrypoint.sh`: waits for the database, then starts FrankenPHP
 
 FrankenPHP requires **PHP 8.2+** (dunglas/frankenphp has no image for older PHP). After creating or switching to FrankenPHP:
 
@@ -184,7 +185,8 @@ lenv xdebug status
 
 Set the persistent default with `lenv update`, then `lando rebuild -y`.
 
-**Startup timing:** FrankenPHP may return **404** for 10–30 seconds right after `lando start`. Wait and refresh — this is normal. `lando start` may also show `[404]` in the appserver healthcheck during the same window.
+**Startup timing:** right after `lando start`, FrankenPHP may answer **404** for 10 to 30 seconds.
+Wait and refresh. During the same seconds, `lando start` may list the appserver as `[404]`.
 
 ---
 
@@ -192,7 +194,9 @@ Set the persistent default with `lenv update`, then `lando rebuild -y`.
 
 Project names can include dots (e.g. `local.mysite`) when a plugin license requires a `local.*` domain. The site URL is always `https://{name}.lndo.site`.
 
-Lenv registers an explicit `proxy.appserver` hostname so Lando routes the dotted URL correctly. Always use the URL documented in this project's `.lando/README.md` — not Lando's auto-generated hostname with dots stripped (e.g. `localmysite` instead of `local.mysite`).
+Lenv registers the site's hostname under `proxy:` (`appserver`, or `appserver_nginx` with Nginx), so Lando routes the name with its dots. Use
+the URL in this project's `.lando/README.md`. Lando's own hostname drops the dots (`localmysite`
+for `local.mysite`).
 
 ---
 

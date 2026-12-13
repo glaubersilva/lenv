@@ -1,6 +1,6 @@
 # Platform differences
 
-Internal notes on how **Windows + WSL2 (Ubuntu)** and **macOS** behave differently when running Lando environments created by Lenv. This document justifies template decisions — it is **not** copied to generated projects.
+Internal notes on how **Windows + WSL2 (Ubuntu)** and **macOS** behave differently when running Lando environments created by Lenv. It explains the template decisions. Lenv does **not** copy it into projects.
 
 For end-user troubleshooting, see `shared/templates/docs/troubleshooting.md` (synced to projects via `lenv rebuild`).
 
@@ -18,7 +18,7 @@ For end-user troubleshooting, see `shared/templates/docs/troubleshooting.md` (sy
 The Laravel PHP environment, Mailpit and the database tool choice were checked end to end on
 native Linux only; WSL2 and macOS were not tested again after them.
 
-Both platforms share the same templates. Differences are handled inside the container or documented in platform-specific troubleshooting — not by maintaining separate Landofiles.
+Both platforms share the same templates. The differences are handled inside the container or documented in the troubleshooting guide. There are no separate Landofiles per platform.
 
 ### Web server options
 
@@ -26,7 +26,7 @@ Both platforms share the same templates. Differences are handled inside the cont
 |---|---|---|
 | Apache | Yes | `config.via: apache` (default) |
 | Nginx | Yes | `config.via: nginx` |
-| LiteSpeed | Experimental | `config.via: litespeed` — known to fail on Lando 3.26.x; Lenv warns before applying |
+| LiteSpeed | Experimental | `config.via: litespeed`. Fails on Lando 3.26.x; Lenv warns before applying it |
 | FrankenPHP | Yes | Custom `type: lando` template with `docker/frankenphp/` |
 
 `lenv new` and `lenv update` support all four options. Switching to or from FrankenPHP replaces `.lando.yml` and syncs or removes `docker/`.
@@ -38,7 +38,7 @@ Nginx on Lando's `laravel` recipe (see `environments/laravel/README.md`).
 
 Every environment gets the same two shared services, written once in `shared/fragments/`:
 
-| Service | Since this version | Before |
+| Service | Now | An older Lenv |
 |---|---|---|
 | Email capture | **Mailpit** (`type: mailpit`, service `mail`, `mailFrom: appserver`) at `mail.{name}.lndo.site`. Works with the recipe appservers and with the FrankenPHP custom appserver | MailHog at `mailhog.{name}.lndo.site` |
 | Database tool | A choice: **Adminer** (default), **phpMyAdmin** (MySQL, MariaDB), **pgAdmin** (PostgreSQL) or none, always at `db.{name}.lndo.site` | phpMyAdmin, always, at `phpmyadmin.{name}.lndo.site` |
@@ -64,7 +64,7 @@ These were checked on Linux only (Lando 3.26.9, Docker 29.10); WSL2 and macOS we
 
 ### Project names with dots
 
-Lando's default recipe proxy strips dots from the app name (`local.mysite` → `localmysite.lndo.site`). Lenv registers `proxy.appserver: __PROJECT_NAME__.lndo.site` in the wordpress recipe template so the documented URL matches WordPress `siteurl` / `home`. FrankenPHP already used an explicit appserver proxy.
+Lando's default recipe proxy strips dots from the app name (`local.mysite` → `localmysite.lndo.site`). The wordpress recipe template registers `__PROJECT_NAME__.lndo.site` under `proxy:` (`appserver`, or `appserver_nginx` with Nginx), so the URL in the docs matches WordPress `siteurl` / `home`. The FrankenPHP template registers its appserver the same way.
 
 ### Lenv CLI (host-side)
 
@@ -75,11 +75,13 @@ Lando's default recipe proxy strips dots from the app name (`local.mysite` → `
 | `lenv rebuild [folder]` | Re-sync templates from this repo |
 | `lenv remove [folder]` | `lando destroy`, what it leaves behind, and the project folder |
 | `lenv doctor [folder]` | Preflight checks for Layer 1 issues (Docker, PowerShell); orphan `.exe` files are warnings only |
-| `lenv fix [folder]` | WSL2 recovery — clean orphans, `lando update`, then `lando start` |
+| `lenv fix [folder]` | WSL2 recovery: clean orphans, `lando update`, then `lando start` |
 | `lenv cert [status]` | Trust the Lando CA in the host system store so `https://*.lndo.site` is valid HTTPS |
 | `lenv xdebug on/off/status [folder]` | Runtime Xdebug toggle |
 
-All except `new` and `cert` accept optional `[folder]` — run inside the project or pass the folder name from the parent directory.
+All except `new` and `cert` take an optional `[folder]`: run them inside the project, or pass the folder name from the parent directory.
+
+On a terminal, the questions with fixed options are arrow-key lists (`lib/select.php`), which switch the terminal to single keys with `stty`. This was checked on Linux only; macOS and WSL2 have `stty` too, but were not tested.
 
 ---
 
@@ -87,7 +89,7 @@ All except `new` and `cert` accept optional `[folder]` — run inside the projec
 
 Issues fall into two separate layers. Confusing them leads to misdiagnosis.
 
-### Layer 1 — Lando host setup (before containers start)
+### Layer 1: Lando host setup (before containers start)
 
 Problems with Lando's own infrastructure: build engine, proxy, WSL ↔ Windows interop, Docker API connectivity.
 
@@ -101,7 +103,7 @@ Problems with Lando's own infrastructure: build engine, proxy, WSL ↔ Windows i
 
 **macOS users can usually skip WSL-specific troubleshooting.** These issues are documented in `shared/templates/docs/troubleshooting.md` because they affect end users on Windows.
 
-### Layer 2 — Container provisioning (inside appserver)
+### Layer 2: container provisioning (inside appserver)
 
 Problems with what ends up inside the running container: WP-CLI, Composer, WordPress core.
 
@@ -111,7 +113,7 @@ Problems with what ends up inside the running container: WP-CLI, Composer, WordP
 | `lando wp-install` fails on first run | macOS (when WP-CLI not provisioned by recipe) |
 | Build step curl/github failures during `lando rebuild` | macOS (recipe internal steps) |
 
-These are **template problems**, solved in `.lando.yml` — not something users should work around manually.
+These are **template problems**, solved in `.lando.yml`. Users do not work around them by hand.
 
 ---
 
@@ -141,7 +143,7 @@ On WSL/Ubuntu (amd64), the same template often worked because the Lando `wordpre
 | Container image arch | `linux/amd64` (native) | `linux/amd64` (emulated via Rosetta/QEMU) |
 | Lando recipe build steps | Usually complete | Often fail or skip tool installation |
 | Network during container build | Stable | Intermittent failures (curl to GitHub) |
-| `run:` step with bare `composer` | Failed after recipe also failed | Same — compounded failure |
+| `run:` step with bare `composer` | Failed after recipe also failed | Same: both failures together |
 
 The template originally assumed the `wordpress` recipe would provision `wp` and `composer`. That assumption held on WSL but not on macOS.
 
@@ -178,7 +180,7 @@ wp:
 **Why:**
 
 - Deterministic across WSL and macOS when the Lando recipe skips tool installation
-- No vendored binaries and no extra helper scripts — logic lives in the Landofile
+- No vendored binaries and no extra helper scripts: the logic lives in the Landofile
 - Always fetches current stable releases from official sources
 - `test -x` guard makes subsequent starts instant (no re-download)
 
@@ -201,11 +203,11 @@ wp-install:
 
 **Why:**
 
-- `lando setup` — reserved (Lando internal dependencies)
-- `lando install` — reserved (Lando package install)
-- `lando wp-install` — clearly scoped to WordPress initial setup
+- `lando setup`: reserved (Lando internal dependencies)
+- `lando install`: reserved (Lando package install)
+- `lando wp-install`: the WordPress setup, named so
 
-Naming is a usability choice, not platform-specific — but it prevents confusion on all platforms.
+The name is a usability choice, not a platform one. It avoids confusion on every platform.
 
 ### `appserver.run` instead of `build_as_root`
 
@@ -240,7 +242,7 @@ Same template, different substitution when the Xdebug guide is written.
 
 | Document | Audience | Updated by |
 |---|---|---|
-| `docs/platforms.md` (this file) | Lenv developers | Manual — repo only |
+| `docs/platforms.md` (this file) | Lenv developers | By hand, in the repo only |
 | `shared/templates/docs/troubleshooting.md` | End users | `lenv rebuild` → projects |
 
 **Why:** WSL-specific Lando host issues are long and change with Docker Desktop updates. They belong in project docs users can refresh. Platform rationale and template design choices belong here.
@@ -253,24 +255,24 @@ These are real differences users encounter but are outside what templates can fi
 
 ### WSL2 only
 
-- **Lando build engine** downloads a Windows `.exe` on failure — see troubleshooting doc; `lenv doctor` warns about orphans (optional cleanup via `lenv fix`)
+- **Lando build engine** downloads a Windows `.exe` on failure (see the troubleshooting guide). `lenv doctor` warns about orphans, and `lenv fix` can clean them up
 - **Docker WSL integration** silently disabled after Windows/Docker updates
-- **vsock timeouts** between WSL and Windows host — try `wsl --shutdown` first; if interop stays broken, double-click `scripts/windows/fix-wsl-interop.bat` as Administrator on Windows
+- **vsock timeouts** between WSL and the Windows host: try `wsl --shutdown` first. If interop stays broken, double-click `scripts/windows/fix-wsl-interop.bat` as Administrator on Windows
 - **PATH corruption** if shell config edited via Git Bash instead of WSL terminal
-- **Xdebug + VS Code** needs Windows port proxy (`192.168.65.254` → WSL) — see `shared/php/docs/xdebug.md`
+- **Xdebug + VS Code** needs a port proxy on Windows (`192.168.65.254` → WSL). See `shared/php/docs/xdebug.md`
 
 ### macOS only
 
-- **Apple Silicon emulation** — `linux/amd64` images run slower; platform mismatch warnings in Docker output are expected and harmless
-- **Docker Desktop version warnings** — Lando may flag untested versions (e.g. 4.52+); usually non-blocking
-- **Xdebug** — connects directly to host; no port proxy needed
+- **Apple Silicon emulation:** `linux/amd64` images run slower. The platform mismatch warnings in Docker's output are expected and harmless
+- **Docker Desktop version warnings:** Lando may flag versions it has not tested (4.52 and newer, for example). They usually block nothing
+- **Xdebug** connects directly to the host, with no port proxy
 
 ### Both platforms
 
-- **LocalWP conflict** — both bind ports 80/443 via Lando proxy; not lenv-specific
-- **Stale Lando proxy** after interrupted `lando start` — `docker rm` + `network prune`
-- **Keep Lando and Docker Desktop in sync** — run `lando update` after Docker Desktop updates
-- **FrankenPHP startup 404** — appserver may return 404 for 10–30 seconds after `lando start`; wait and refresh (cosmetic healthcheck `[404]` is the same timing issue)
+- **LocalWP conflict:** LocalWP and the Lando proxy both bind ports 80 and 443. Not specific to Lenv
+- **Stale Lando proxy** after an interrupted `lando start`: `docker rm` and `docker network prune`
+- **Keep Lando and Docker Desktop in sync:** run `lando update` after a Docker Desktop update
+- **FrankenPHP startup 404:** the appserver may answer 404 for 10 to 30 seconds after `lando start`. Wait and refresh. The `[404]` in `lando start`'s vitals has the same cause
 
 ---
 
@@ -283,7 +285,7 @@ Once `lando start` completes successfully:
 - Commands: `lando wp`, `lando composer`, `lando wp-install`
 - Host CLI: `lenv status`, `lenv update`, `lenv rebuild`, `lenv remove`, `lenv doctor`, `lenv fix`, `lenv xdebug`
 - Databases: `wordpress` + `wordpress_tests`
-- Xdebug toggle via `.lando.yml` or `lenv xdebug on/off`
+- Xdebug: the saved choice (`lenv update`), or `lenv xdebug on/off` at runtime
 - Private package auth via `GITHUB_TOKEN` env var
 
 The goal of the runtime-download approach is that **Layer 2 behaves the same everywhere**. Remaining differences are Layer 1 (Lando host) or IDE setup.
@@ -306,7 +308,7 @@ Or after `lando rebuild -y`, the next `lando wp` / `lando composer` / `lando sta
 ## References
 
 - [Lando on WSL](https://docs.lando.dev/install/wsl.html)
-- [lando/wordpress#15 — WP CLI not installed](https://github.com/lando/wordpress/issues/15)
-- [lando/wordpress#102 — composer/wp not found](https://github.com/lando/wordpress/issues/102)
-- `shared/templates/docs/troubleshooting.md` — end-user fixes for Layer 1 issues
-- `shared/php/docs/xdebug.md` — IDE setup including WSL2 port proxy
+- [lando/wordpress#15: WP CLI not installed](https://github.com/lando/wordpress/issues/15)
+- [lando/wordpress#102: composer/wp not found](https://github.com/lando/wordpress/issues/102)
+- `shared/templates/docs/troubleshooting.md`: the fixes for Layer 1 problems, for users
+- `shared/php/docs/xdebug.md`: the IDE setup, including the WSL2 port proxy

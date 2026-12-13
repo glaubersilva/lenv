@@ -10,7 +10,7 @@
 
 ### Configuration
 
-**Step 1** — Open **Settings** -> **PHP** -> **Servers** and create a new server:
+**Step 1.** Open **Settings** -> **PHP** -> **Servers** and create a new server:
 
 | Field | Value |
 |-------|-------|
@@ -25,15 +25,15 @@ Enable **"Use path mappings"** and map the project root to `/app`:
 |---|---|
 | `__PROJECT_IDE_PATH__` | `/app` |
 
-> The server name **must match** the `PHP_IDE_CONFIG` value set in the project's `.lando.yml`.
+> The server name **must match** the `PHP_IDE_CONFIG` value in Lenv's Landofile: `.lando.yml`, or `.lando.local.yml` in an app with its own `.lando.yml`.
 
-**Step 2** — In **Settings** -> **PHP** -> **Debug**, confirm:
+**Step 2.** In **Settings** -> **PHP** -> **Debug**, confirm:
 - Xdebug **Debug port**: `9003,9000`
 - **"Can accept external connections"**: checked
 
-**Step 3** — Start listening by clicking the **"Start Listening for PHP Debug Connections"** phone icon in the toolbar.
+**Step 3.** Start listening by clicking the **"Start Listening for PHP Debug Connections"** phone icon in the toolbar.
 
-**Step 4** — Set breakpoints and open the page in the browser — execution will stop at the breakpoint.
+**Step 4.** Set breakpoints and open the page in the browser. PHP stops at the first breakpoint.
 
 ### How it works with WSL2
 
@@ -89,9 +89,9 @@ Docker containers **cannot route directly to the WSL2 IP** (`172.x.x.x`), only t
 
 > **Note**: requires **PowerShell as Administrator on Windows**.
 
-**Step 1** — Open PowerShell as Administrator (Win -> search PowerShell -> Run as administrator).
+**Step 1.** Open PowerShell as Administrator (Win -> search PowerShell -> Run as administrator).
 
-**Step 2** — Paste and run (auto-detects the WSL2 IP):
+**Step 2.** Paste and run this (it finds the WSL2 IP by itself):
 
 ```powershell
 $wslIP = (wsl hostname -I).Trim().Split(' ')[0]
@@ -112,7 +112,7 @@ netsh interface portproxy add v4tov4 listenport=9003 listenaddress=0.0.0.0 conne
 
 #### Remove the port proxy
 
-If switching from VS Code to PhpStorm, **remove the proxy** — it interferes with PhpStorm's connection:
+If you switch from VS Code to PhpStorm, **remove the proxy**: it gets in the way of PhpStorm's connection.
 
 ```powershell
 netsh interface portproxy delete v4tov4 listenport=9003 listenaddress=0.0.0.0
@@ -132,7 +132,8 @@ lenv update
 lando rebuild -y
 ```
 
-`lenv update` saves the choice as a comment at the top of `.lando.yml`:
+`lenv update` saves the choice as a comment at the top of Lenv's Landofile (`.lando.yml`, or
+`.lando.local.yml` in an app with its own `.lando.yml`):
 
 ```yaml
 # lenv-xdebug: off
@@ -158,7 +159,7 @@ lando xdebug-on
 lando xdebug-off
 ```
 
-Use `lenv xdebug status` to compare the configured (`.lando.yml`) and runtime (container) state:
+`lenv xdebug status` shows the saved setting (`configured`) and the state in the running container (`runtime`):
 
 ```
 Xdebug:
@@ -166,9 +167,9 @@ Xdebug:
   runtime:     disabled
 ```
 
-When Lando is not running, runtime shows `n/a — lando not running`.
+When Lando is not running, runtime shows `n/a (lando is not running)`.
 
-On FrankenPHP, the extension is installed in the image — `off` disables it at container start, but a previous `lenv xdebug on` lasts until restart or `lenv xdebug off`.
+On FrankenPHP, the extension is installed in the image. `off` disables it when the container starts, but a `lenv xdebug on` run earlier lasts until a restart or `lenv xdebug off`.
 
 ---
 

@@ -65,7 +65,7 @@ What Lenv and Lando add, beyond WordPress:
 | PHP settings and the Xdebug toggles | `.lando/php.ini`, `xdebug-on.sh`, `xdebug-off.sh` | Lenv |
 | Adminer's password plugin | `.lando/adminer-password.php` | Lenv, with Adminer |
 | The project's README and guides | `.lando/README.md`, `.lando/docs/` | Lenv |
-| The diagnostic pages | `lenv-phpinfo.php`, `lenv-xdebuginfo.php` | Lenv, in the root because they must be served |
+| The diagnostic pages | `lenv-phpinfo.php`, `lenv-xdebuginfo.php` | Lenv, in the root because they must be served. `lenv new` writes them; `lenv rebuild` leaves them as they are. In a project made by an older Lenv, copy the current ones from `shared/php/` in the Lenv folder: they answer 404 outside Lando |
 | Containers, volumes and certificates | Outside the folder: Docker, and `~/.lando` | Lando |
 
 ## Options
@@ -86,7 +86,7 @@ What Lenv and Lando add, beyond WordPress:
 |---|---|
 | `apache` | Lando `wordpress` recipe (`config.via: apache`) |
 | `nginx` | Lando `wordpress` recipe (`config.via: nginx`) |
-| `litespeed` | Lando `wordpress` recipe (`config.via: litespeed`) — **experimental** on Lando 3.26.x; Lenv warns before applying |
+| `litespeed` | Lando `wordpress` recipe (`config.via: litespeed`). **Experimental** on Lando 3.26.x: Lenv warns before applying it |
 | `frankenphp` | Custom `type: lando` appserver with `docker/frankenphp/` (Caddy + FrankenPHP) |
 
 Switching to or from **FrankenPHP** replaces `.lando.yml` and adds or removes `docker/`. Other webserver changes replace `.lando.yml` only.
@@ -97,10 +97,10 @@ After `lenv update`, run `lando rebuild -y` inside the project. Use `lenv rebuil
 
 | Service | URL | Credentials |
 |---|---|---|
-| Site | `https://mysite.lndo.site` | — |
+| Site | `https://mysite.lndo.site` | None |
 | WP Admin | `https://mysite.lndo.site/wp-admin` | `admin` / `admin` |
 | Database tool | `http://db.mysite.lndo.site` | Adminer: server `database`, `admin` / `admin`. phpMyAdmin signs in by itself |
-| Mailpit | `http://mail.mysite.lndo.site` | — |
+| Mailpit | `http://mail.mysite.lndo.site` | None |
 
 ## Changing the WordPress version
 
@@ -147,14 +147,15 @@ TypeError: Cannot read properties of undefined (reading 'version')
 
 `lenv new` and `lenv update` show a warning and ask for confirmation before applying LiteSpeed (default: no). Prefer **apache**, **nginx**, or **frankenphp** unless you have verified LiteSpeed works on your Lando version.
 
-### FrankenPHP — 404 right after `lando start`
+### FrankenPHP: 404 right after `lando start`
 
-FrankenPHP takes a few seconds to become ready after containers start. Until then:
+FrankenPHP takes a few seconds to become ready after the containers start. Until then:
 
-- Opening the site in the browser may return **404**
-- `lando start` may report the appserver healthcheck as **`[404]`** in the vitals table
+- the site may answer **404** in the browser;
+- `lando start` may list the appserver URLs as **`[404]`** in its vitals table.
 
-This is a **startup timing issue**, not a broken project. Wait 10–30 seconds and refresh — the site should load normally. If it still fails after a minute, check `lando logs -s appserver`.
+The project is not broken. Wait 10 to 30 seconds and refresh: the site loads. If it still answers
+404 after a minute, check `lando logs -s appserver`.
 
 ## Files
 

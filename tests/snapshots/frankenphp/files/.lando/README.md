@@ -1,4 +1,4 @@
-# fx-frankenphp — Local Environment
+# fx-frankenphp: local WordPress environment
 
 Isolated WordPress development environment for **fx-frankenphp**, created by
 [Lenv](https://github.com/glaubersilva/lenv). This file and `.lando/docs/` belong to Lenv:
@@ -18,21 +18,21 @@ Docker Desktop → Settings → Resources → WSL Integration → enable Ubuntu.
 
 | Service    | URL                                       | Credentials                     |
 |------------|-------------------------------------------|---------------------------------|
-| Site       | https://fx-frankenphp.lndo.site             | —                               |
+| Site       | https://fx-frankenphp.lndo.site             | None                            |
 | WP Admin   | https://fx-frankenphp.lndo.site/wp-admin    | admin / admin                   |
 | DB tool    | http://db.fx-frankenphp.lndo.site           | Adminer: server `database`, admin / admin. phpMyAdmin signs in by itself |
-| Mailpit    | http://mail.fx-frankenphp.lndo.site         | —                               |
-| PHP info   | https://fx-frankenphp.lndo.site/lenv-phpinfo.php | — |
-| Xdebug info | https://fx-frankenphp.lndo.site/lenv-xdebuginfo.php | — |
+| Mailpit    | http://mail.fx-frankenphp.lndo.site         | None                            |
+| PHP info   | https://fx-frankenphp.lndo.site/lenv-phpinfo.php | None. Answers only inside Lando |
+| Xdebug info | https://fx-frankenphp.lndo.site/lenv-xdebuginfo.php | None. Answers only inside Lando |
 
 ## Documentation
 
-Extended guides are in `.lando/docs/` (next to this file) — check that folder for the most up-to-date references:
+The guides are in `.lando/docs/`, next to this file:
 
-- [docs/troubleshooting.md](docs/troubleshooting.md) — Lando and Docker issues (`lando start`, proxy, WSL2)
-- [docs/troubleshooting-wordpress.md](docs/troubleshooting-wordpress.md) — WordPress issues (database access, `/wp-json/`, `uopz`, FrankenPHP)
-- [docs/xdebug.md](docs/xdebug.md) — Xdebug setup for PhpStorm, VS Code and WSL2
-- [docs/environment.md](docs/environment.md) — Changing PHP version, database engine and web server
+- [docs/troubleshooting.md](docs/troubleshooting.md): Lando and Docker problems (`lando start`, the proxy, WSL2) and messages that are not failures
+- [docs/troubleshooting-wordpress.md](docs/troubleshooting-wordpress.md): WordPress problems (database access, `/wp-json/`, `uopz`, FrankenPHP)
+- [docs/xdebug.md](docs/xdebug.md): Xdebug setup for PhpStorm, VS Code and WSL2
+- [docs/environment.md](docs/environment.md): changing the PHP version, the database and the web server
 
 ---
 
@@ -51,11 +51,11 @@ lando wp-install
 ```
 This downloads WordPress core, creates `wp-config.php`, installs WordPress, sets up permalinks, and creates the `wordpress_tests` database.
 
-> **Note:** Do not use `lando setup` or `lando install` — both are reserved Lando commands. Use `lando wp-install` for WordPress setup.
+> **Note:** `lando setup` and `lando install` are Lando's own commands, not WordPress setup. Use `lando wp-install`.
 
 **3. Verify the site is working:**
 
-Open https://fx-frankenphp.lndo.site — it should load with the default WordPress theme.
+Open https://fx-frankenphp.lndo.site. It loads with the default WordPress theme.
 
 **4. Clone the repositories into `wp-content/plugins/` or `wp-content/themes/`:**
 ```bash
@@ -110,13 +110,13 @@ Password: admin
 Database: wordpress        (or wordpress_tests)
 ```
 
-Or just use the database tool at http://db.fx-frankenphp.lndo.site — no port lookup needed. With Adminer, log in to server `database` as `admin` / `admin`. Change the tool (Adminer, phpMyAdmin or none) with `lenv update`.
+Or use the database tool at http://db.fx-frankenphp.lndo.site, with no port to look up. With Adminer, log in to server `database` as `admin` / `admin`. Change the tool (Adminer, phpMyAdmin or none) with `lenv update`.
 
 ---
 
 ## Xdebug
 
-Xdebug is **disabled by default** (`lenv new` prompts for `off` or `debug`). Change the persistent setting with:
+Xdebug is **off by default** (`lenv new` asks for `off` or `debug`). Change the persistent setting with:
 
 ```bash
 lenv update
@@ -160,13 +160,13 @@ Some packages are hosted in private GitHub registries and require a GitHub token
 
 Add to `~/.zshrc`: `export NPM_TOKEN=ghp_xxxxxxxxxxxx`
 
-The project `.npmrc` already references it via `${NPM_TOKEN}`.
+npm runs on the host and reads it from your shell, for a plugin whose `.npmrc` references `${NPM_TOKEN}`.
 
 ### Composer
 
 Add to `~/.zshrc`: `export GITHUB_TOKEN=ghp_xxxxxxxxxxxx`
 
-Then `lando rebuild -y` — the run script auto-configures Composer auth inside the container.
+Then run `lando rebuild -y`. On start, the container gives the token to Composer (`composer config -g github-oauth.github.com`).
 
 > Both tokens can be the same if it has both `repo` and `read:packages` scopes.
 
@@ -189,7 +189,7 @@ clone.
 
 ## Lenv commands
 
-Run these **from the host** to change project configuration (see [docs/environment.md](docs/environment.md)). Most commands accept an optional `[folder]` — run inside the project or pass the folder name from the parent directory (e.g. `lenv status fx-frankenphp.lndo.site`).
+Run these **on the host** to change the project's configuration (see [docs/environment.md](docs/environment.md)). Most commands take an optional `[folder]`: run them inside the project, or pass the folder name from the parent directory (`lenv status fx-frankenphp.lndo.site`).
 
 | Command              | Description                                           |
 |----------------------|-------------------------------------------------------|
@@ -213,7 +213,7 @@ Run these **inside the project folder** (day-to-day development):
 | `lando start`              | Start this environment's services                                |
 | `lando stop`               | Stop this environment's services (keeps containers)              |
 | `lando restart`            | Restart this environment's services                              |
-| `lando rebuild`            | Rebuild the environment — run after changing `.lando.yml`        |
+| `lando rebuild`            | Rebuild the environment; run it after changing `.lando.yml`      |
 | `lando poweroff`           | Stop **all** running Lando environments on the machine           |
 | `lando info`               | Show service info and URLs                                       |
 | `lando logs`               | Show container logs                                              |

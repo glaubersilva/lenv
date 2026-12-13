@@ -44,7 +44,10 @@ lenv/
       templates/
         .lando.yml            <- laravel recipe template
         .lando/laravel-install.sh <- lando laravel-install
-        .lando/ui/                <- the screen choices (--ui): the menu text and menu.php, apply.php and the php-react and spa examples
+        .lando/laravel-setup.sh   <- lando laravel-setup, for an app that already exists
+        .lando/laravel-env.sh     <- the .env lines both scripts write
+        .lando/ui/                <- the screen choices (--ui): choices.txt, menu.php, apply.php and the php-react and spa examples
+                                     (projects also get lib/select.php there, as .lando/ui/select.php)
         .lando/compose.vite.yml   <- publishes the Vite port from the PHP container only
         README.md             <- the project's .lando/README.md
   shared/
@@ -88,13 +91,13 @@ The rules of the organization:
 |---|---|
 | `name`, `label` | `wordpress`, "WordPress" |
 | `default` | `true` for the environment of `lenv new` by default and of an old `.lando.yml` |
-| `questions` | `fn (array $answers): array` — the questions after name and folder, keyed by option name (`--php=`). Each has `label`, `invalid`, `summary`, `options`, `default`, and optionally `note`, `confirm` and `in_status`. Options may depend on earlier answers |
+| `questions` | `fn (array $answers): array`: the questions after name and folder, keyed by option name (`--php=`). Each has `label`, `invalid`, `summary`, `options`, `default`, and optionally `note`, `confirm` and `in_status`. Options may depend on earlier answers |
 | `rules` | Checks between answers (`keys` + `check` returning an error or `null`). They run as soon as their keys are answered, and filter the end-to-end combinations |
-| `template` | `fn (array $values): string` — the Landofile template for these answers |
-| `fragments` | `fn (array $values): array` — the shared services to insert (`shared/fragments/`) |
-| `landofile` | `fn (string $content, array $values): string` — the edits to the Landofile template for these answers (the recipe's `config` keys, the proxy service, extra tooling). It only ever sees the `.lando.yml` |
-| `apply` | `fn (string $content, array $values): string` — the environment's own placeholders, replaced in every file made from a template (the Landofile, scripts, the README). Keep it to placeholders: a pattern meant for the Landofile would also rewrite the examples in the docs |
-| `files` | `fn (array $values): array` — the files per group: `lando` (what Lando needs: scripts, `php.ini`) and `docs` (`.lando/README.md` and `.lando/docs/`), both written by new, update and rebuild, and `extras` (new only) |
+| `template` | `fn (array $values): string`: the Landofile template for these answers |
+| `fragments` | `fn (array $values): array`: the shared services to insert (`shared/fragments/`) |
+| `landofile` | `fn (string $content, array $values): string`: the edits to the Landofile template for these answers (the recipe's `config` keys, the proxy service, extra tooling). It edits only the Landofile, never the other files |
+| `apply` | `fn (string $content, array $values): string`: the environment's own placeholders, replaced in every file made from a template (the Landofile, scripts, the README). Keep it to placeholders: a pattern meant for the Landofile would also rewrite the examples in the docs |
+| `files` | `fn (array $values): array`: the files per group: `lando` (what Lando needs: scripts, `php.ini`) and `docs` (`.lando/README.md` and `.lando/docs/`), both written by new, update and rebuild, and `extras` (new only) |
 | `legacy_files` | Files an older Lenv wrote in the project root; `lenv update` and `lenv rebuild` list the ones that exist and leave them |
 | `urls`, `next_steps` | What the `lenv new` summary and `lenv status` show, and the steps after `lando start` |
 | `update_warnings` | What `lenv update` warns before applying |
@@ -119,32 +122,48 @@ name: mysite
 
 A project made with `lenv new --existing` also gets `# lenv-existing: yes`, which keeps its
 environment's options for existing apps on `update` and `rebuild`. `lenv status`, `update` and
-`rebuild` read them back.
+`rebuild` read the comments back. A `.lando.yml` without them, written by an older Lenv, is read
+by the default environment's `legacy_values`, and gets the comments on the next `lenv update` or
+`lenv rebuild`.
 
-**An app with its own `.lando.yml`** (`lib/overlay.php`). Lenv's Landofile is then
-`.lando.local.yml`, which Lando reads after `.lando.yml`; Lenv finds a project by the
-`# lenv-type:` comment in it. It is Lenv's full Landofile cut down to what it adds: no `recipe:`,
-in `config:` only the keys the team's file does not set and the local overrides, and without the
-shared services (by service name) and tooling the team's file already has. The proxy addresses
-stay, so Lenv's address of a service the team has reaches the team's service. The answers the
-team's file sets (`team_values`) follow it on every read, except the ones named in
-`# lenv-overrides:`, the answers that differed from the team's file when they were last written.
-With `--replace-lando-file`, Lenv's Landofile is `.lando.yml` and the team's is kept in
-`.lando/original.lando.yml`; `update` and `rebuild` compare that copy with `git show
-HEAD:.lando.yml` first, and stop when they differ unless a yes is typed on the terminal. A file without them (written by an older
-Lenv) is read by the default environment's `legacy_values`, and gets the comments on the next
-`lenv update` or `lenv rebuild`.
+### An app with its own `.lando.yml`
+
+`lib/overlay.php` handles an app with its own `.lando.yml`. Lenv's Landofile is then
+`.lando.local.yml`, which Lando reads after `.lando.yml`. Lenv recognizes the project by the
+`# lenv-type:` comment in `.lando.local.yml`.
+
+Lenv first renders the Landofile it would write for a new project, then removes what the team's
+file already provides:
+
+- no `recipe:` line;
+- in `config:`, only the keys the team's file does not set, and the local overrides;
+- no shared service (matched by service name) and no tool that the team's file already has.
+
+The proxy addresses stay, including Lenv's address for a service it removed: that address
+(`mail.`, say) then reaches the team's service of the same name. Lando adds the lists of the two
+files together (proxy addresses, build steps), so `.lando.local.yml` can add an address but never
+remove one of the team's.
+
+The answers that the team's file sets (`team_values`) follow the team's file every time Lenv reads
+the project. The exceptions are the answers named in `# lenv-overrides:`, which differed from the
+team's file when Lenv last wrote `.lando.local.yml`.
+
+With `--replace-lando-file`, Lenv's Landofile is `.lando.yml`, and Lenv keeps the team's file in
+`.lando/original.lando.yml`. Before writing, `update` and `rebuild` compare that copy with `git show
+HEAD:.lando.yml`. When the two differ, they stop, unless a yes is typed on the terminal; `--yes`
+does not answer this question.
 
 ## How templates work
 
-Templates use `__PROJECT_NAME__` as a placeholder. Commands replace it with the project name,
-then the environment's own placeholders (`apply`), then the extra ones below. The Landofile
-then goes through the environment's `landofile`, which sets the answers in it.
+Templates use placeholders. Commands replace the common ones below, then the environment's own
+(`apply`). The Landofile then goes through the environment's `landofile`, which sets the answers
+in it.
 
 | Placeholder | Replaced with |
 |---|---|
-| `__PROJECT_NAME__` | project name |
-| `__PROJECT_IDE_PATH__` | IDE-friendly path to the project folder, in the Xdebug guide (`lenv new` and `lenv rebuild`) |
+| `__PROJECT_NAME__` | The project name |
+| `__LANDO_FILE__` | The name of Lenv's Landofile: `.lando.yml`, or `.lando.local.yml` in an app with its own `.lando.yml` |
+| `__PROJECT_IDE_PATH__` | The project folder as the IDE sees it (a Windows path on WSL2), in the Xdebug guide |
 
 ### Fragments
 
@@ -201,10 +220,14 @@ Then inside the project: `lando rebuild -y`
 
 | Command | What it does |
 |---|---|
-| `lenv new` | Wizard — asks the type (when there is more than one environment), name, folder and the environment's questions; writes the project. With `--existing`, writes Lenv's files into an app that already exists, with the environment's suggestions as defaults; in an app with its own `.lando.yml`, Lenv's Landofile is `.lando.local.yml`, and the team's file is replaced only with `--replace-lando-file`, and kept in `.lando/original.lando.yml` |
+| `lenv new` | Asks the type (when there is more than one environment), name, folder and the environment's questions; writes the project. With `--existing`, writes Lenv's files into an app that already exists, with the environment's suggestions as defaults; in an app with its own `.lando.yml`, Lenv's Landofile is `.lando.local.yml`, and the team's file is replaced only with `--replace-lando-file`, and kept in `.lando/original.lando.yml` |
 | `lenv status` | Show the project type, URLs, saved choices and Xdebug state (`[folder]` optional) |
-| `lenv update` | Ask the environment's questions again with the current answers as defaults; rewrites the `lando` and `docs` groups, so the project README shows the new answers |
+| `lenv update` | Asks the environment's questions again with the current answers as defaults; rewrites the `lando` and `docs` groups, so the project README shows the new answers |
 | `lenv rebuild` | Rewrites the `lando` and `docs` groups with the saved answers. A `README.md` or `docs/` in the project root is never touched |
+
+In an app with its own `.lando.yml`, `update` and `rebuild` first follow the team's file (and say
+what changed), then rewrite `.lando.local.yml`. After `--replace-lando-file`, they first compare
+the copy of the team's file with git, as described above.
 | `lenv remove` | Runs `lando destroy`, removes what it leaves (the Docker volumes of services an update removed, the images built from a Dockerfile, the app's certificates in `~/.lando/certs`), then deletes the project folder without following symbolic links; asks for confirmation (default: no). It stops before deleting anything when `lando` is missing or `lando destroy` fails. For an app added with `lenv new --existing`, it removes only the files of the `lando` and `docs` groups (`.lando.local.yml` included), puts back `.lando/original.lando.yml` as `.lando.yml` when there is one, and keeps the folder |
 | `lenv doctor` | Check Docker/Lando/WSL readiness; orphan build-engine `.exe` files are warnings only |
 | `lenv fix` | WSL2 recovery wrapper (clean orphans, `lando update`, then `lando start`) |
@@ -281,15 +304,15 @@ Lando's default recipe proxy **strips dots** from the app name (`local.mysite` �
 
 Switching to or from FrankenPHP replaces `.lando.yml` and adds or removes `docker/`. Database data is preserved; only changing the **database engine** destroys data.
 
-LiteSpeed remains in the recipe template but is **experimental** on Lando 3.26.x — Lenv warns before applying (see `platforms.md` and the Known issues section of `environments/wordpress/README.md`).
+LiteSpeed remains in the recipe template but is **experimental** on Lando 3.26.x: Lenv warns before applying (see `platforms.md` and the Known issues section of `environments/wordpress/README.md`).
 
-FrankenPHP may return **404** for 10–30 seconds after `lando start` while the appserver warms up — documented in `environments/wordpress/README.md` and in the project's `.lando/docs/troubleshooting-wordpress.md`.
+FrankenPHP may return **404** for 10 to 30 seconds after `lando start` while the appserver warms up. This is documented in `environments/wordpress/README.md` and in the project's `.lando/docs/troubleshooting-wordpress.md`.
 
 ## WordPress: HTTPS behind Lando proxy
 
 Lando terminates TLS at the edge proxy. The browser uses `https://`, but the appserver often receives plain HTTP on an internal port (especially FrankenPHP on `:8080`).
 
-Lando forwards `X-Forwarded-Proto: https`, but WordPress decides asset URLs via `is_ssl()`, which checks `$_SERVER['HTTPS']`. Without that flag, WordPress emits `http://` CSS/JS on an HTTPS page — **mixed content** and an unstyled site.
+Lando forwards `X-Forwarded-Proto: https`, but WordPress decides asset URLs via `is_ssl()`, which checks `$_SERVER['HTTPS']`. Without that flag, WordPress emits `http://` CSS and JS on an HTTPS page: **mixed content**, and an unstyled site.
 
 ### Workaround: `install-wp-config-https.php`
 
@@ -301,7 +324,7 @@ Lando forwards `X-Forwarded-Proto: https`, but WordPress decides asset URLs via 
 - php /app/.lando/install-wp-config-https.php
 ```
 
-The script is idempotent: it adds a small block right after the opening tag of `wp-config.php` that sets `$_SERVER['HTTPS'] = 'on'` when `HTTP_X_FORWARDED_PROTO` contains `https`. It applies to **all webservers** — the bug is most visible on FrankenPHP, but the fix is the same behind Lando's proxy. When it cannot add the block (no `wp-config.php`, or a file that does not start with `<?php`) it says so and exits with an error. It runs with the project's PHP, down to 7.4.
+The script is idempotent: it adds a small block right after the opening tag of `wp-config.php` that sets `$_SERVER['HTTPS'] = 'on'` when `HTTP_X_FORWARDED_PROTO` contains `https`. It applies to **all webservers**: the bug is most visible on FrankenPHP, but the fix is the same behind Lando's proxy. When it cannot add the block (no `wp-config.php`, or a file that does not start with `<?php`) it says so and exits with an error. It runs with the project's PHP, down to 7.4.
 
 **Existing projects** created before this script shipped can run it once:
 
@@ -340,7 +363,7 @@ lando ssh -s appserver -c "/bin/sh /app/.lando/ensure-wp-rewrites.sh"
 
 **Location:** `environments/wordpress/templates/.lando/ensure-dev-extensions.sh`  
 **Synced by:** `lenv new`, `lenv update`, `lenv rebuild` (the `lando` file group)  
-**Run by:** `appserver.run` in the WordPress recipe template, and FrankenPHP `docker/dev/entrypoint.sh` (Git only — FrankenPHP bakes `uopz` into the image via `install-php-extensions`)
+**Run by:** `appserver.run` in the WordPress recipe template, and FrankenPHP `docker/dev/entrypoint.sh` (Git only: FrankenPHP bakes `uopz` into the image via `install-php-extensions`)
 
 The script is idempotent:
 

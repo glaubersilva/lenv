@@ -14,8 +14,13 @@ environments, one environment per git worktree), and **working on Lenv** itself.
 
 ### Never wait for a prompt
 
-Every question has an option, and `--yes` accepts the default of every question not given. An
-option the chosen environment does not ask is refused, so typos fail loudly.
+Every question has a command-line option (`--php=8.3`). `--yes` accepts the default of every
+question you did not answer with an option. An option that the chosen project type (`--type`)
+does not ask is refused, so typos fail loudly.
+
+On a terminal, without `--yes`, every question you did not answer with an option is a list that
+waits for the arrow keys and Enter. If your shell runs commands in a pseudo-terminal, `lenv`
+stops at that list. Pass every answer as an option, and `--yes`.
 
 ```bash
 lenv new --type=wordpress --name=<name> --folder=<folder> --php=8.3 --database=mysql:8.0 --db-tool=adminer --webserver=apache --yes
@@ -26,15 +31,18 @@ lenv rebuild <folder> --yes                          # then: lando rebuild -y
 lenv remove <folder> --yes                           # exits with an error when it could not finish
 ```
 
-Inside the project, the app is installed without prompts too:
+Inside the project, install the app without prompts:
 
 ```bash
 lando wp-install                                     # WordPress
 lando laravel-install --ui=inertia-react --pest --npm  # Laravel: --ui is Lenv's, the rest goes to `laravel new`
 ```
 
-`lenv` and the commands above run from the parent folder with the folder name, or from inside
-the project without it. Run `lenv` with no command for the full list.
+Always pass `--ui` to `lando laravel-install`. On a terminal, without `--ui`, it shows the
+screen choices as a list and waits for a key.
+
+The `lenv` commands above take the project folder as an argument when run from the folder that
+holds it, and take nothing when run from inside the project. Run `lenv` with no command for the full list.
 
 ### Find `lando`
 
@@ -73,6 +81,10 @@ lenv rebuild --yes                                   # rewrites every Lenv file 
 lenv update --vite-port=5174 --yes                   # Laravel only: a Vite port no running project uses
 lando start
 ```
+
+In an app with its own `.lando.yml`, Lenv's file is `.lando.local.yml`. The team's `.lando.yml`
+is already in the worktree, so copy `.lando.local.yml` and `.lando/` instead, and change the
+`name:` line in `.lando.local.yml`.
 
 Set the Vite port **before** the first `lando start`: with the port of the main checkout, which
 is running, the start fails with "port is already allocated", and from then on a new port needs
@@ -149,6 +161,9 @@ lando artisan test
   team's file, run `lenv rebuild` and `lando rebuild -y`: Lenv follows it. A different PHP or
   database through `lenv update` is a local override; Lenv warns, and you tell the human. Never
   edit or commit the team's `.lando.yml`.
+- **An address of the team's file that does not resolve** (`give-gateway.local.test`, say) shows
+  as `ENOTFOUND` at the end of `lando start`. The app works at `https://<name>.lndo.site`. Making
+  the team's address work takes a line in `/etc/hosts`, which needs sudo: hand that to the human.
 - **`--replace-lando-file`** replaces the team's file with Lenv's (Lenv keeps a copy in
   `.lando/original.lando.yml`): only when asked, or when Lenv refuses the team's file (a recipe
   other than `laravel`, `lamp` or `lemp`). Never commit `.lando.yml` afterwards. When the team's
@@ -175,10 +190,25 @@ The details are in
 |---|---|
 | The settings and addresses | `lenv status <folder>`, or `lando info` inside the project |
 | The site | `https://<name>.lndo.site` (the certificate is trusted after `lenv cert`) |
-| Email the app sent | Mailpit's API: `http://mail.<name>.lndo.site/api/v1/search?query=<text>` |
+| Email the app sent | Mailpit's API: `http://mail.<name>.lndo.site/api/v1/search?query=<text>`. In an app whose own `.lando.yml` has a mail catcher, `mail.` opens that one, with its own API |
 | The database | `http://db.<name>.lndo.site`, or `lando mysql` / `lando psql -d laravel` |
 | Tests | `lando composer test` (WordPress plugins), `lando artisan test` (Laravel) |
+| PHP and Xdebug as the webserver sees them | `https://<name>.lndo.site/lenv-phpinfo.php` and `/lenv-xdebuginfo.php`. In Laravel they exist after `lando laravel-install` or `lando laravel-setup` |
 | Xdebug state | `lenv xdebug status <folder>` |
+
+### Messages that are not failures
+
+These show up in the output of commands that worked. Do not stop or retry because of them; the
+project's `.lando/docs/troubleshooting.md` explains each one.
+
+- `✖ getaddrinfo ENOTFOUND <name>` at the end of `lando start`: an address outside `lndo.site`,
+  usually from the team's `.lando.yml`. The addresses marked `✔` answer.
+- `Xdebug: [Log Files] File '/tmp/xdebug.log' could not be opened` and `Xdebug: [Step Debug]
+  Time-out connecting to debugging client` on every PHP command: Xdebug is on and no IDE is
+  listening. `lenv xdebug off` stops them.
+- `perl: warning: Setting locale failed` during the first `lando start`: the container build runs
+  with a locale it does not have. The build goes on.
+- Lando's own notices: `Using an untested version of DOCKER ENGINE`, `Updates available`.
 
 ### Cleaning up
 
@@ -230,3 +260,12 @@ environment, the definitions, the fragments, how to add an environment) and
   `docker`, no `lando` and an empty `HOME`; a test that needs an answer from `lando` or `docker`
   builds it with `fake_bin()` (`tests/lib.php`). The scripts that run inside the container are
   run for real, in a scratch folder with fake commands (`tests/unit/install.php`).
+- **The arrow-key lists are tested in a real pseudo-terminal**, with util-linux `script`
+  (`tests/unit/select.php`). `lib/select.php` must not depend on the rest of `lib/`: Laravel
+  projects get a copy of it as `.lando/ui/select.php`, for the screens menu that runs in the
+  container.
+- **A Landofile template reads a shell variable only with a default** (`${GITHUB_TOKEN:-}`).
+  Without one, Docker Compose warns on every command when the variable is unset. A test checks it.
+- **A message that looks like a failure but is not** gets an entry in
+  `shared/templates/docs/troubleshooting.md`, which every project gets as
+  `.lando/docs/troubleshooting.md`.
