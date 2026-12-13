@@ -34,8 +34,13 @@ if (!validate_project_name($projectName)) {
     abort("Project name must be lowercase letters, numbers, hyphens and dots (no leading/trailing dot or hyphen).");
 }
 
-// The same folder for a new project and for an existing app cloned next to the others.
+// The same folder for a new project and for an existing app cloned next to the others. Run from
+// inside the clone, the current folder is the app.
 $defaultFolder = "{$projectName}.lndo.site";
+if ($existing && !isset($cli['options']['folder']) && !is_dir(get_project_dir($defaultFolder))
+    && $env['existing']['check'](getcwd()) === null) {
+    $defaultFolder = '.';
+}
 echo "
   ⓘ  Press Enter to use default
 ";
@@ -96,7 +101,8 @@ if ($typeCount > 1) {
     echo "│  Type:       {$env['label']}\n";
 }
 echo "│  App name:   {$projectName}\n";
-echo "│  Folder:     {$folderName}/" . ($existing ? '  (existing app: its files stay as they are)' : '') . "\n";
+$folderLabel = $folderName === '.' ? 'the current folder, ' . getcwd() : "{$folderName}/";
+echo "│  Folder:     {$folderLabel}" . ($existing ? '  (existing app: its files stay as they are)' : '') . "\n";
 foreach (environment_questions($env, $values) as $key => $question) {
     echo '│  ' . str_pad($question['summary'] . ':', 12) . $values[$key] . "\n";
 }
@@ -132,7 +138,9 @@ if ($teamFile !== null) {
 box($existing ? 'Lenv added to the app!' : 'Environment created successfully!');
 echo "URLs, credentials and day-to-day commands: {$folderName}/" . LENV_README . "\n\n";
 echo "Next steps:\n\n";
-echo "  cd {$folderName}\n";
+if ($folderName !== '.') {
+    echo "  cd {$folderName}\n";
+}
 if ($isWsl) {
     echo "  lando start         # use lenv fix if start fails on WSL2\n";
 } else {

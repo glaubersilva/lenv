@@ -361,3 +361,35 @@ test('existing: a clone that is not where Lenv looks is never moved; the message
     assert_contains('git clone', $result['output']);
     assert_true(is_dir($cwd . '/givewp-gateway-server') && !file_exists($cwd . '/gateway.lndo.site'), 'nothing moved, nothing made');
 });
+
+test('existing: from inside the clone, lenv new --existing adds Lenv to the current folder', function () {
+    foreach (['myapp.lndo.site', 'givewp-gateway-server'] as $folder) {
+        $cwd = scratch_dir();
+        $dir = existing_laravel_app($cwd, $folder);
+
+        $result = run_lenv(['new', '--type=laravel', '--existing', '--name=myapp', '--yes'], $dir);
+
+        assert_same(0, $result['exit'], "{$folder}:\n" . $result['output']);
+        assert_contains('# lenv-existing: yes', file_get_contents($dir . '/.lando.yml'));
+        assert_true(!file_exists($dir . '/myapp.lndo.site'), 'no folder inside the clone');
+        assert_contains('the current folder', $result['output']);
+        assert_not_contains("  cd ", substr($result['output'], strpos($result['output'], 'Next steps')));
+        assert_contains('App name:    myapp', run_lenv(['status'], $dir)['output']);
+    }
+});
+
+test('existing: --folder=. names the current folder', function () {
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd, 'some-clone');
+
+    $result = run_lenv(['new', '--type=laravel', '--existing', '--folder=.', '--name=myapp', '--yes'], $dir);
+
+    assert_same(0, $result['exit'], $result['output']);
+    assert_true(is_file($dir . '/.lando.yml'), 'Lenv wrote into the current folder');
+});
+
+test('existing: --folder=. is refused for a new project', function () {
+    $result = run_lenv(['new', '--type=laravel', '--folder=.', '--name=myapp', '--yes'], scratch_dir());
+
+    assert_same(1, $result['exit']);
+});

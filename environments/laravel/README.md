@@ -181,6 +181,15 @@ lando start
 lando laravel-setup
 ```
 
+Or run it from inside the clone, like the other `lenv` commands: when there is no
+`<name>.lndo.site` folder in the current directory and the current directory is a Laravel app,
+Lenv adds itself there (`--folder=.` says the same):
+
+```bash
+cd ~/Dev/sites/myapp.lndo.site
+lenv new --type=laravel --existing --name=myapp --yes
+```
+
 A clone with another folder name works too; name it with `--folder`, from the same directory:
 
 ```bash
