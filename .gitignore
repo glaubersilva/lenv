@@ -6,3 +6,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# lenv end-to-end logs
+tests/e2e-logs/

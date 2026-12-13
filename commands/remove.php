@@ -1,9 +1,11 @@
 <?php
-// lenv remove [folder]
+// lenv remove [folder] [--yes]
+
+$cli = parse_cli_args(array_slice($argv, 2), ['yes']);
 
 box('Remove Project');
 
-$project = load_lenv_project($argv[2] ?? null, 'lenv remove [folder]');
+$project = load_lenv_project($cli['args'][0] ?? null, 'lenv remove [folder]');
 
 echo "Folder:   {$project['folder']}\n";
 echo "Path:     {$project['dir']}\n";
@@ -12,7 +14,7 @@ echo "This will:\n";
 echo "  • run lando destroy (remove containers, networks, and Lando app state)\n";
 echo "  • delete the project folder and all files inside it\n\n";
 
-if (!confirm('Remove this project permanently?', 'n')) {
+if (!ask_confirm($cli, 'Remove this project permanently?', 'n')) {
     abort('Aborted.');
 }
 

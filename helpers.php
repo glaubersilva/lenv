@@ -29,11 +29,11 @@ function print_litespeed_warning(): void
     echo "   works on your Lando version.\n\n";
 }
 
-function confirm_litespeed_choice(): bool
+function confirm_litespeed_choice(array $cli): bool
 {
     print_litespeed_warning();
 
-    return confirm('Continue with LiteSpeed anyway?', 'n');
+    return ask_confirm($cli, 'Continue with LiteSpeed anyway?', 'n');
 }
 
 function is_frankenphp_webserver(string $webserver): bool
@@ -142,6 +142,9 @@ function apply_template(string $content, string $name, string $php = '8.3', stri
         $content = preg_replace('/^  database: (?:mysql|mariadb):[0-9.]+/m', "  database: {$database}", $content);
         $content = preg_replace('/^  via: .+$/m', "  via: {$via}", $content);
         $content = preg_replace('/^  xdebug: .+$/m', "  xdebug: {$xdebug}", $content);
+        // With nginx the recipe serves HTTP from appserver_nginx; appserver only runs PHP-FPM.
+        $proxyService = $via === 'nginx' ? 'appserver_nginx' : 'appserver';
+        $content = preg_replace('/^proxy:\n  appserver(?:_nginx)?:$/m', "proxy:\n  {$proxyService}:", $content);
     }
 
     foreach ($extra as $placeholder => $value) {
@@ -276,6 +279,64 @@ function prompt(string $question, string $default = ''): string
 function confirm(string $question, string $default = 'y'): bool
 {
     return strtolower(prompt("{$question} [y/n]", $default)) === 'y';
+}
+
+/**
+ * Split command arguments into positional values and --key=value / --flag options.
+ * Every option must be listed in $allowed.
+ */
+function parse_cli_args(array $args, array $allowed): array
+{
+    $positional = [];
+    $options    = [];
+
+    foreach ($args as $arg) {
+        if (!str_starts_with($arg, '--')) {
+            $positional[] = $arg;
+            continue;
+        }
+
+        [$key, $value] = array_pad(explode('=', substr($arg, 2), 2), 2, null);
+        if (!in_array($key, $allowed, true)) {
+            abort("Unknown option: --{$key}");
+        }
+        $options[$key] = $value ?? true;
+    }
+
+    return ['args' => $positional, 'options' => $options];
+}
+
+/**
+ * The answer to a question: the --key option when given, the default under --yes, or a prompt.
+ */
+function ask(array $cli, string $key, string $question, string $default = ''): string
+{
+    if (array_key_exists($key, $cli['options'])) {
+        $value = $cli['options'][$key];
+        if ($value === true) {
+            abort("Option --{$key} needs a value, e.g. --{$key}=...");
+        }
+
+        return $value;
+    }
+
+    if (!empty($cli['options']['yes'])) {
+        return $default;
+    }
+
+    return prompt($question, $default);
+}
+
+/**
+ * A yes/no confirmation that --yes answers with yes.
+ */
+function ask_confirm(array $cli, string $question, string $default = 'y'): bool
+{
+    if (!empty($cli['options']['yes'])) {
+        return true;
+    }
+
+    return confirm($question, $default);
 }
 
 function abort(string $message): void

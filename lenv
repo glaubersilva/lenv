@@ -24,6 +24,11 @@ if ($command === 'help' || $command === '--help' || !file_exists($commandFile)) 
     echo "If [folder] is omitted, the command runs on the current directory\n";
     echo "when it contains a .lando.yml file, or from the parent directory when\n";
     echo "[folder] is the project directory name (e.g. lenv status mysite.lndo.site).\n\n";
+    echo "new, update, rebuild and remove also take their answers as options, for scripts:\n";
+    echo "  lenv new --name=mysite --php=8.3 --database=mysql:8.0 --webserver=apache --xdebug=off --yes\n";
+    echo "  lenv update mysite.lndo.site --php=8.2 --yes\n";
+    echo "  lenv remove mysite.lndo.site --yes\n";
+    echo "--yes accepts the default of every question that was not given as an option.\n\n";
     exit($command === 'help' || $command === '--help' ? 0 : 1);
 }
 

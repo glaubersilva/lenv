@@ -1,0 +1,60 @@
+
+╔══════════════════════════════════════════╗
+║          New Lando Environment           ║
+╚══════════════════════════════════════════╝
+
+Project name (Lando app name and URL subdomain).
+  Example: mysite  →  https://mysite.lndo.site
+
+Project name: 
+  ⓘ  Press Enter to use default
+Folder name [fx-apache.lndo.site]: 
+  ⓘ  Press Enter to use default. Options: 8.3, 8.2, 8.1, 8.0, 7.4
+PHP version [8.3]: 
+  ⓘ  Press Enter to use default. Options: mysql:8.0, mysql:5.7, mariadb:11.4, mariadb:10.6
+Database [mysql:8.0]: 
+  ⓘ  Press Enter to use default. Options: apache, nginx, litespeed, frankenphp
+  ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
+Webserver [apache]: 
+  ⓘ  Press Enter to use default. Options: off, debug
+Xdebug [off]: 
+┌─────────────────────────────────────────────────────────
+│  Summary
+├─────────────────────────────────────────────────────────
+│  App name:   fx-apache
+│  Folder:     fx-apache.lndo.site/
+│  PHP:        8.3
+│  Database:   mysql:8.0
+│  Webserver:  apache
+│  Xdebug:     off
+├─────────────────────────────────────────────────────────
+│  URLs
+│    Site:       https://fx-apache.lndo.site
+│    WP Admin:   https://fx-apache.lndo.site/wp-admin
+│    phpMyAdmin: http://phpmyadmin.fx-apache.lndo.site
+│    Mailhog:    http://mailhog.fx-apache.lndo.site
+└─────────────────────────────────────────────────────────
+
+Create this environment? [y/n] [y]: 
+Creating environment...
+  ✔ .lando.yml
+  ✔ .lando/php.ini
+  ✔ .lando/xdebug-on.sh
+  ✔ .lando/xdebug-off.sh
+  ✔ README.md
+  ✔ docs/environment.md
+  ✔ docs/troubleshooting.md
+  ✔ docs/xdebug.md
+  ✔ lenv-phpinfo.php
+  ✔ lenv-xdebuginfo.php
+
+╔══════════════════════════════════════════╗
+║    Environment created successfully!     ║
+╚══════════════════════════════════════════╝
+
+Next steps:
+
+  cd fx-apache.lndo.site
+  lando start
+  lando wp-install
+

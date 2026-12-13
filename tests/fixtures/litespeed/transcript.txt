@@ -1,0 +1,68 @@
+
+╔══════════════════════════════════════════╗
+║          New Lando Environment           ║
+╚══════════════════════════════════════════╝
+
+Project name (Lando app name and URL subdomain).
+  Example: mysite  →  https://mysite.lndo.site
+
+Project name: 
+  ⓘ  Press Enter to use default
+Folder name [fx-litespeed.lndo.site]: 
+  ⓘ  Press Enter to use default. Options: 8.3, 8.2, 8.1, 8.0, 7.4
+PHP version [8.3]: 
+  ⓘ  Press Enter to use default. Options: mysql:8.0, mysql:5.7, mariadb:11.4, mariadb:10.6
+Database [mysql:8.0]: 
+  ⓘ  Press Enter to use default. Options: apache, nginx, litespeed, frankenphp
+  ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
+Webserver [apache]: 
+⚠️  LiteSpeed warning
+   The Lando wordpress recipe advertises via: litespeed, but Lando 3.26.x
+   currently fails at lando rebuild with:
+   TypeError: Cannot read properties of undefined (reading 'version')
+   Use apache, nginx, or frankenphp unless you have confirmed LiteSpeed
+   works on your Lando version.
+
+Continue with LiteSpeed anyway? [y/n] [n]: 
+  ⓘ  Press Enter to use default. Options: off, debug
+Xdebug [off]: 
+┌─────────────────────────────────────────────────────────
+│  Summary
+├─────────────────────────────────────────────────────────
+│  App name:   fx-litespeed
+│  Folder:     fx-litespeed.lndo.site/
+│  PHP:        8.1
+│  Database:   mysql:5.7
+│  Webserver:  litespeed
+│  Xdebug:     off
+├─────────────────────────────────────────────────────────
+│  URLs
+│    Site:       https://fx-litespeed.lndo.site
+│    WP Admin:   https://fx-litespeed.lndo.site/wp-admin
+│    phpMyAdmin: http://phpmyadmin.fx-litespeed.lndo.site
+│    Mailhog:    http://mailhog.fx-litespeed.lndo.site
+└─────────────────────────────────────────────────────────
+
+Create this environment? [y/n] [y]: 
+Creating environment...
+  ✔ .lando.yml
+  ✔ .lando/php.ini
+  ✔ .lando/xdebug-on.sh
+  ✔ .lando/xdebug-off.sh
+  ✔ README.md
+  ✔ docs/environment.md
+  ✔ docs/troubleshooting.md
+  ✔ docs/xdebug.md
+  ✔ lenv-phpinfo.php
+  ✔ lenv-xdebuginfo.php
+
+╔══════════════════════════════════════════╗
+║    Environment created successfully!     ║
+╚══════════════════════════════════════════╝
+
+Next steps:
+
+  cd fx-litespeed.lndo.site
+  lando start
+  lando wp-install
+

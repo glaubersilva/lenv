@@ -1,9 +1,11 @@
 <?php
-// lenv rebuild [folder]
+// lenv rebuild [folder] [--yes]
+
+$cli = parse_cli_args(array_slice($argv, 2), ['yes']);
 
 box('Rebuild Lando Environment');
 
-$project    = load_lenv_project($argv[2] ?? null, 'lenv rebuild [folder]');
+$project    = load_lenv_project($cli['args'][0] ?? null, 'lenv rebuild [folder]');
 $projectDir = $project['dir'];
 $folder     = $project['folder'];
 $values     = $project;
@@ -23,13 +25,14 @@ echo "Kept unless you opt in below:\n";
 echo "  ○  README.md        — default: keep your existing file\n\n";
 echo "Custom edits in .lando.yml are also lost (extra services, tooling, overrides, etc.).\n\n";
 
-$keepReadme = confirm(
+$keepReadme = ask_confirm(
+    $cli,
     "Keep existing README.md? (answer n to replace it with the template)",
     'y'
 );
 $updateReadme = !$keepReadme;
 
-if (!confirm("Proceed?")) {
+if (!ask_confirm($cli, "Proceed?")) {
     abort("Aborted.");
 }
 

@@ -1,0 +1,73 @@
+<?php
+// HTTP helpers for tests/e2e.php, on PHP's curl extension. TLS is always verified: a Lando site
+// must present a certificate the host trusts.
+
+/**
+ * @param array{method?: string, post?: array|string, cookies?: string, follow?: bool, timeout?: int, headers?: array} $options
+ * @return array{status: int, body: string, url: string, error: string}
+ */
+function http_request(string $url, array $options = []): array
+{
+    $curl = curl_init($url);
+    curl_setopt_array($curl, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => $options['follow'] ?? false,
+        CURLOPT_TIMEOUT        => $options['timeout'] ?? 30,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_HTTPHEADER     => $options['headers'] ?? [],
+    ]);
+
+    if (isset($options['cookies'])) {
+        curl_setopt($curl, CURLOPT_COOKIEJAR, $options['cookies']);
+        curl_setopt($curl, CURLOPT_COOKIEFILE, $options['cookies']);
+    }
+    if (isset($options['post'])) {
+        curl_setopt($curl, CURLOPT_POST, true);
+        curl_setopt($curl, CURLOPT_POSTFIELDS, is_array($options['post']) ? http_build_query($options['post']) : $options['post']);
+    }
+
+    $body   = curl_exec($curl);
+    $result = [
+        'status' => (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE),
+        'body'   => is_string($body) ? $body : '',
+        'url'    => (string) curl_getinfo($curl, CURLINFO_EFFECTIVE_URL),
+        'error'  => curl_error($curl),
+    ];
+    curl_close($curl);
+
+    return $result;
+}
+
+function http_cookie_jar(): string
+{
+    $jar = tempnam(sys_get_temp_dir(), 'lenv-e2e-cookies-');
+    register_shutdown_function(fn () => @unlink($jar));
+
+    return $jar;
+}
+
+function html_input_value(string $html, string $name): ?string
+{
+    if (preg_match('/name="' . preg_quote($name, '/') . '"[^>]*value="([^"]*)"/', $html, $m)
+        || preg_match('/value="([^"]*)"[^>]*name="' . preg_quote($name, '/') . '"/', $html, $m)) {
+        return html_entity_decode($m[1]);
+    }
+
+    return null;
+}
+
+/**
+ * Lando's phpMyAdmin service signs in by itself (as root). Confirm it is signed in and that the
+ * database list shows $database.
+ */
+function phpmyadmin_lists_database(string $url, string $database): bool
+{
+    $jar  = http_cookie_jar();
+    $list = http_request($url . '/index.php?route=/server/databases', ['cookies' => $jar, 'follow' => true]);
+
+    return $list['status'] === 200
+        && str_contains($list['body'], 'route=/logout')
+        && preg_match('/data-filter-row="' . preg_quote(strtoupper($database), '/') . '"|>' . preg_quote($database, '/') . '</', $list['body']) === 1;
+}

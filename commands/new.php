@@ -1,11 +1,18 @@
 <?php
-// lenv new
+// lenv new [--type=wordpress] [--name=] [--folder=] [--php=] [--database=] [--webserver=] [--xdebug=] [--yes]
+
+$cli = parse_cli_args(array_slice($argv, 2), ['type', 'name', 'folder', 'php', 'database', 'webserver', 'xdebug', 'yes']);
 
 box('New Lando Environment');
 
+$projectType = $cli['options']['type'] ?? 'wordpress';
+if ($projectType !== 'wordpress') {
+    abort("Invalid project type. Choose from: wordpress");
+}
+
 echo "Project name (Lando app name and URL subdomain).\n";
 echo "  Example: mysite  →  https://mysite.lndo.site\n\n";
-$projectName = prompt("Project name");
+$projectName = ask($cli, 'name', "Project name");
 
 if (empty($projectName)) {
     abort("Project name is required.");
@@ -18,7 +25,7 @@ $defaultFolder = "{$projectName}.lndo.site";
 echo "
   ⓘ  Press Enter to use default
 ";
-$folderName = prompt("Folder name", $defaultFolder);
+$folderName = ask($cli, 'folder', "Folder name", $defaultFolder);
 if (!validate_folder_name($folderName)) {
     abort("Folder name must be lowercase letters, numbers, hyphens, dots and underscores only.");
 }
@@ -32,7 +39,7 @@ $phpOptions = ['8.3', '8.2', '8.1', '8.0', '7.4'];
 echo "
   ⓘ  Press Enter to use default. Options: " . implode(', ', $phpOptions) . "
 ";
-$phpVersion = prompt("PHP version", '8.3');
+$phpVersion = ask($cli, 'php', "PHP version", '8.3');
 if (!in_array($phpVersion, $phpOptions)) {
     abort("Invalid PHP version. Choose from: " . implode(', ', $phpOptions));
 }
@@ -41,7 +48,7 @@ $dbOptions = ['mysql:8.0', 'mysql:5.7', 'mariadb:11.4', 'mariadb:10.6'];
 echo "
   ⓘ  Press Enter to use default. Options: " . implode(', ', $dbOptions) . "
 ";
-$database = prompt("Database", 'mysql:8.0');
+$database = ask($cli, 'database', "Database", 'mysql:8.0');
 if (!in_array($database, $dbOptions)) {
     abort("Invalid database. Choose from: " . implode(', ', $dbOptions));
 }
@@ -51,11 +58,11 @@ echo "
   ⓘ  Press Enter to use default. Options: " . implode(', ', $viaOptions) . "
   ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
 ";
-$webserver = prompt("Webserver", 'apache');
+$webserver = ask($cli, 'webserver', "Webserver", 'apache');
 if (!validate_webserver($webserver)) {
     abort("Invalid webserver. Choose from: " . implode(', ', $viaOptions));
 }
-if (is_litespeed_webserver($webserver) && !confirm_litespeed_choice()) {
+if (is_litespeed_webserver($webserver) && !confirm_litespeed_choice($cli)) {
     abort("Aborted.");
 }
 if (is_frankenphp_webserver($webserver) && !validate_frankenphp_php($phpVersion)) {
@@ -66,7 +73,7 @@ $xdebugOptions = ['off', 'debug'];
 echo "
   ⓘ  Press Enter to use default. Options: " . implode(', ', $xdebugOptions) . "
 ";
-$xdebug = prompt("Xdebug", 'off');
+$xdebug = ask($cli, 'xdebug', "Xdebug", 'off');
 if (!in_array($xdebug, $xdebugOptions)) {
     abort("Invalid Xdebug value. Choose from: " . implode(', ', $xdebugOptions));
 }
@@ -89,7 +96,7 @@ echo "│    phpMyAdmin: http://phpmyadmin.{$projectName}.lndo.site\n";
 echo "│    Mailhog:    http://mailhog.{$projectName}.lndo.site\n";
 echo "└─────────────────────────────────────────────────────────\n\n";
 
-if (!confirm("Create this environment?")) {
+if (!ask_confirm($cli, "Create this environment?")) {
     abort("Aborted.");
 }
 

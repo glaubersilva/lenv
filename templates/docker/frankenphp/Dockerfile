@@ -5,7 +5,8 @@ FROM dunglas/frankenphp:1-php${PHP_VERSION}-alpine AS base
 
 # hadolint ignore=DL3018
 RUN apk upgrade --no-cache && \
-    apk add --no-cache bash curl git unzip && \
+    apk add --no-cache bash curl git mariadb-client mariadb-connector-c unzip && \
+    printf '[client]\nskip-ssl\n' > /etc/my.cnf.d/lenv-client.cnf && \
     install-php-extensions \
         bcmath \
         exif \

@@ -1,9 +1,11 @@
 <?php
-// lenv update [folder]
+// lenv update [folder] [--php=] [--database=] [--webserver=] [--xdebug=] [--yes]
+
+$cli = parse_cli_args(array_slice($argv, 2), ['php', 'database', 'webserver', 'xdebug', 'yes']);
 
 box('Update Environment Settings');
 
-$project    = load_lenv_project($argv[2] ?? null, 'lenv update [folder]');
+$project    = load_lenv_project($cli['args'][0] ?? null, 'lenv update [folder]');
 $projectDir = $project['dir'];
 $folder     = $project['folder'];
 $values     = $project;
@@ -13,14 +15,14 @@ echo "Current settings:\n\n";
 
 $phpOptions = ['8.3', '8.2', '8.1', '8.0', '7.4'];
 echo "  ⓘ  Press Enter to keep current. Options: " . implode(', ', $phpOptions) . "\n";
-$newPhp = prompt("PHP version", $values['php']);
+$newPhp = ask($cli, 'php', "PHP version", $values['php']);
 if (!in_array($newPhp, $phpOptions)) {
     abort("Invalid PHP version. Choose from: " . implode(', ', $phpOptions));
 }
 
 $dbOptions = ['mysql:8.0', 'mysql:5.7', 'mariadb:11.4', 'mariadb:10.6'];
 echo "\n  ⓘ  Press Enter to keep current. Options: " . implode(', ', $dbOptions) . "\n";
-$newDatabase = prompt("Database", $values['database']);
+$newDatabase = ask($cli, 'database', "Database", $values['database']);
 if (!in_array($newDatabase, $dbOptions)) {
     abort("Invalid database. Choose from: " . implode(', ', $dbOptions));
 }
@@ -31,11 +33,11 @@ echo "  ⚠  litespeed may fail on Lando 3.26.x — you will be warned before pr
 if (is_litespeed_webserver($values['via'])) {
     echo "  ⚠  Current webserver is litespeed, which is known to fail on Lando 3.26.x.\n";
 }
-$newVia = prompt("Webserver", $values['via']);
+$newVia = ask($cli, 'webserver', "Webserver", $values['via']);
 if (!validate_webserver($newVia)) {
     abort("Invalid webserver. Choose from: " . implode(', ', $viaOptions));
 }
-if (is_litespeed_webserver($newVia) && $newVia !== $values['via'] && !confirm_litespeed_choice()) {
+if (is_litespeed_webserver($newVia) && $newVia !== $values['via'] && !confirm_litespeed_choice($cli)) {
     abort("Aborted.");
 }
 if (is_frankenphp_webserver($newVia) && !validate_frankenphp_php($newPhp)) {
@@ -44,7 +46,7 @@ if (is_frankenphp_webserver($newVia) && !validate_frankenphp_php($newPhp)) {
 
 $xdebugOptions = ['off', 'debug'];
 echo "\n  ⓘ  Press Enter to keep current. Options: " . implode(', ', $xdebugOptions) . "\n";
-$newXdebug = prompt("Xdebug", $values['xdebug']);
+$newXdebug = ask($cli, 'xdebug', "Xdebug", $values['xdebug']);
 if (!in_array($newXdebug, $xdebugOptions)) {
     abort("Invalid Xdebug value. Choose from: " . implode(', ', $xdebugOptions));
 }
@@ -82,7 +84,7 @@ if ($newVia !== $values['via']) {
     echo ".\n\n";
 }
 
-if (!confirm("Apply changes?")) {
+if (!ask_confirm($cli, "Apply changes?")) {
     abort("Aborted.");
 }
 
