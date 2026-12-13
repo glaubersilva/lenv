@@ -1,0 +1,79 @@
+
+╔══════════════════════════════════════════╗
+║          New Lando Environment           ║
+╚══════════════════════════════════════════╝
+
+  ⓘ  Press Enter to use default. Options: wordpress (WordPress), laravel (Laravel PHP)
+Project type [wordpress]: 
+Project name (Lando app name and URL subdomain).
+  Example: mysite  →  https://mysite.lndo.site
+
+Project name: 
+  ⓘ  Press Enter to use default
+Folder name [fx-apache.lndo.site]: 
+  ⓘ  Press Enter to use default. Options: 8.3, 8.2, 8.1, 8.0, 7.4
+PHP version [8.3]: 
+  ⓘ  Press Enter to use default. Options: mysql:8.0, mysql:5.7, mariadb:11.4, mariadb:10.6
+Database [mysql:8.0]: 
+  ⓘ  Press Enter to use default. Options: adminer, phpmyadmin, none
+Database tool [adminer]: 
+  ⓘ  Press Enter to use default. Options: apache, nginx, litespeed, frankenphp
+  ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
+Webserver [apache]: 
+  ⓘ  Press Enter to use default. Options: off, debug
+Xdebug [off]: 
+┌─────────────────────────────────────────────────────────
+│  Summary
+├─────────────────────────────────────────────────────────
+│  Type:       WordPress
+│  App name:   fx-apache
+│  Folder:     fx-apache.lndo.site/
+│  PHP:        8.3
+│  Database:   mysql:8.0
+│  DB tool:    adminer
+│  Webserver:  apache
+│  Xdebug:     off
+├─────────────────────────────────────────────────────────
+│  URLs
+│    Site:       https://fx-apache.lndo.site
+│    WP Admin:   https://fx-apache.lndo.site/wp-admin
+│    Adminer:    http://db.fx-apache.lndo.site
+│    Mailpit:    http://mail.fx-apache.lndo.site
+└─────────────────────────────────────────────────────────
+
+Create this environment? [y/n] [y]: 
+Creating environment...
+  ✔ .lando.yml
+  ✔ .lando/adminer-password.php
+  ✔ .lando/install-wp-config-https.php
+  ✔ .lando/ensure-db-creds.sh
+  ✔ .lando/ensure-dev-extensions.sh
+  ✔ .lando/ensure-wp-rewrites.sh
+  ✔ .lando/xdebug-on.sh
+  ✔ .lando/xdebug-off.sh
+  ✔ .lando/php.ini
+  ✔ .lando/README.md
+  ✔ .lando/docs/environment.md
+  ✔ .lando/docs/troubleshooting.md
+  ✔ .lando/docs/troubleshooting-wordpress.md
+  ✔ .lando/docs/xdebug.md
+  ✔ lenv-phpinfo.php
+  ✔ lenv-xdebuginfo.php
+
+╔══════════════════════════════════════════╗
+║    Environment created successfully!     ║
+╚══════════════════════════════════════════╝
+
+URLs, credentials and day-to-day commands: fx-apache.lndo.site/.lando/README.md
+
+Next steps:
+
+  cd fx-apache.lndo.site
+  lando start
+  lando wp-install
+
+If this folder is (or becomes) a git repository, keep Lenv's files out of it on this machine
+only, without changing the project's .gitignore:
+
+  printf '.lando.yml\n.lando/\nlenv-phpinfo.php\nlenv-xdebuginfo.php\n' >> .git/info/exclude
+

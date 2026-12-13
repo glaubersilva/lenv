@@ -20,7 +20,7 @@ if ($exitCode !== 0 && is_wsl()) {
     echo "  1. lenv doctor\n";
     echo "  2. wsl --shutdown   (PowerShell/CMD on Windows)\n";
     echo "  3. lenv fix\n\n";
-    echo "See docs/troubleshooting.md for more steps.\n\n";
+    echo "See .lando/docs/troubleshooting.md for more steps.\n\n";
 }
 
 exit($exitCode);

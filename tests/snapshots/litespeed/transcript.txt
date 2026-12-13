@@ -1,0 +1,85 @@
+
+╔══════════════════════════════════════════╗
+║          New Lando Environment           ║
+╚══════════════════════════════════════════╝
+
+  ⓘ  Press Enter to use default. Options: wordpress (WordPress), laravel (Laravel PHP)
+Project type [wordpress]: 
+Project name (Lando app name and URL subdomain).
+  Example: mysite  →  https://mysite.lndo.site
+
+Project name: 
+  ⓘ  Press Enter to use default
+Folder name [fx-litespeed.lndo.site]: 
+  ⓘ  Press Enter to use default. Options: 8.3, 8.2, 8.1, 8.0, 7.4
+PHP version [8.3]: 
+  ⓘ  Press Enter to use default. Options: mysql:8.0, mysql:5.7, mariadb:11.4, mariadb:10.6
+Database [mysql:8.0]: 
+  ⓘ  Press Enter to use default. Options: adminer, phpmyadmin, none
+Database tool [adminer]: 
+  ⓘ  Press Enter to use default. Options: apache, nginx, litespeed, frankenphp
+  ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
+Webserver [apache]: 
+⚠️  LiteSpeed warning
+   The Lando wordpress recipe advertises via: litespeed, but Lando 3.26.x
+   currently fails at lando rebuild with:
+   TypeError: Cannot read properties of undefined (reading 'version')
+   Use apache, nginx, or frankenphp unless you have confirmed LiteSpeed
+   works on your Lando version.
+
+Continue with LiteSpeed anyway? [y/n] [n]: 
+  ⓘ  Press Enter to use default. Options: off, debug
+Xdebug [off]: 
+┌─────────────────────────────────────────────────────────
+│  Summary
+├─────────────────────────────────────────────────────────
+│  Type:       WordPress
+│  App name:   fx-litespeed
+│  Folder:     fx-litespeed.lndo.site/
+│  PHP:        8.1
+│  Database:   mysql:5.7
+│  DB tool:    none
+│  Webserver:  litespeed
+│  Xdebug:     off
+├─────────────────────────────────────────────────────────
+│  URLs
+│    Site:       https://fx-litespeed.lndo.site
+│    WP Admin:   https://fx-litespeed.lndo.site/wp-admin
+│    Mailpit:    http://mail.fx-litespeed.lndo.site
+└─────────────────────────────────────────────────────────
+
+Create this environment? [y/n] [y]: 
+Creating environment...
+  ✔ .lando.yml
+  ✔ .lando/install-wp-config-https.php
+  ✔ .lando/ensure-db-creds.sh
+  ✔ .lando/ensure-dev-extensions.sh
+  ✔ .lando/ensure-wp-rewrites.sh
+  ✔ .lando/xdebug-on.sh
+  ✔ .lando/xdebug-off.sh
+  ✔ .lando/php.ini
+  ✔ .lando/README.md
+  ✔ .lando/docs/environment.md
+  ✔ .lando/docs/troubleshooting.md
+  ✔ .lando/docs/troubleshooting-wordpress.md
+  ✔ .lando/docs/xdebug.md
+  ✔ lenv-phpinfo.php
+  ✔ lenv-xdebuginfo.php
+
+╔══════════════════════════════════════════╗
+║    Environment created successfully!     ║
+╚══════════════════════════════════════════╝
+
+URLs, credentials and day-to-day commands: fx-litespeed.lndo.site/.lando/README.md
+
+Next steps:
+
+  cd fx-litespeed.lndo.site
+  lando start
+  lando wp-install
+
+If this folder is (or becomes) a git repository, keep Lenv's files out of it on this machine
+only, without changing the project's .gitignore:
+
+  printf '.lando.yml\n.lando/\nlenv-phpinfo.php\nlenv-xdebuginfo.php\n' >> .git/info/exclude
+

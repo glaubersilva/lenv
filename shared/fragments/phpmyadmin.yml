@@ -1,0 +1,10 @@
+proxy:
+  phpmyadmin:
+    - db.__PROJECT_NAME__.lndo.site:80
+
+services:
+  # Database manager: phpMyAdmin, signed in as root
+  phpmyadmin:
+    type: phpmyadmin
+    hosts:
+      - database

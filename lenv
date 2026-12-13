@@ -1,7 +1,12 @@
 #!/usr/bin/env php
 <?php
 
-require __DIR__ . '/helpers.php';
+foreach (glob(__DIR__ . '/lib/*.php') as $file) {
+    require $file;
+}
+
+// Every command that calls Lando finds it, also from a shell without ~/.lando/bin in its PATH.
+ensure_lando_in_path();
 
 $command     = $argv[1] ?? 'help';
 $commandFile = __DIR__ . '/commands/' . $command . '.php';
@@ -12,9 +17,9 @@ if ($command === 'help' || $command === '--help' || !file_exists($commandFile)) 
     }
     echo "\nUsage: lenv <command> [project-folder]\n\n";
     echo "Commands:\n";
-    echo "  new                      Create a new Lando environment interactively\n";
+    echo "  new                      Create a new Lando environment (" . implode(', ', array_map(fn ($n) => load_environment($n)['label'], environment_names())) . ")\n";
     echo "  status [folder]          Show current project configuration\n";
-    echo "  update [folder]          Change environment settings (PHP, database, webserver, Xdebug)\n";
+    echo "  update [folder]          Change environment settings\n";
     echo "  rebuild [folder]         Rebuild a project from the latest templates\n";
     echo "  remove [folder]          Destroy the Lando app and delete the project folder\n";
     echo "  doctor [folder]          Check Docker/Lando/WSL readiness and orphan build engines\n";
@@ -24,6 +29,11 @@ if ($command === 'help' || $command === '--help' || !file_exists($commandFile)) 
     echo "If [folder] is omitted, the command runs on the current directory\n";
     echo "when it contains a .lando.yml file, or from the parent directory when\n";
     echo "[folder] is the project directory name (e.g. lenv status mysite.lndo.site).\n\n";
+    echo "new, update, rebuild and remove also take their answers as options, for scripts:\n";
+    echo "  lenv new --type=" . default_environment_name() . " --name=mysite --yes\n";
+    echo "  lenv update mysite.lndo.site --php=8.2 --yes\n";
+    echo "  lenv remove mysite.lndo.site --yes\n";
+    echo "--yes accepts the default of every question that was not given as an option.\n\n";
     exit($command === 'help' || $command === '--help' ? 0 : 1);
 }
 

@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "__PROJECT_NAME__",
+      "Group": "Servers",
+      "Host": "database",
+      "Port": 5432,
+      "MaintenanceDB": "postgres",
+      "Username": "postgres",
+      "SSLMode": "prefer"
+    }
+  }
+}

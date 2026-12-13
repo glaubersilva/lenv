@@ -1,0 +1,6 @@
+# Publishes the Vite dev server on the host (http://localhost:__VITE_PORT__). Only the PHP container
+# runs Vite; see the compose: key in .lando.yml.
+services:
+  appserver:
+    ports:
+      - '__VITE_PORT__:__VITE_PORT__'

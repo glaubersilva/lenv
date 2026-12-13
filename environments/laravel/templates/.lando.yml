@@ -1,0 +1,76 @@
+name: __PROJECT_NAME__
+recipe: laravel
+
+# The Vite port (__VITE_PORT__) is published from this Compose file. In `overrides` it would also be
+# copied to appserver_nginx, and two containers cannot publish the same port.
+compose:
+  - .lando/compose.vite.yml
+
+config:
+  webroot: public
+  php: '8.3'
+  via: apache
+  database: postgres:16
+  xdebug: off
+
+proxy:
+  appserver:
+    - __PROJECT_NAME__.lndo.site
+  # lenv-fragments: proxy
+
+services:
+  appserver:
+    # The recipe has no Node. The Vite dev server runs in the PHP container, because the
+    # Laravel Vite plugin calls PHP (Wayfinder generates the route types).
+    build_as_root:
+      - curl -fsSL https://deb.nodesource.com/setup___NODE_VERSION__.x | bash -
+      - apt-get install -y nodejs
+    overrides:
+      environment:
+        # The Laravel Vite plugin listens outside the container and advertises
+        # http://localhost:<VITE_PORT> when it sees this variable.
+        LARAVEL_SAIL: '1'
+        VITE_PORT: '__VITE_PORT__'
+        # Must match the server name configured in PhpStorm (Settings > PHP > Servers)
+        PHP_IDE_CONFIG: "serverName=__PROJECT_NAME__"
+        # GitHub token for Composer private packages — set GITHUB_TOKEN in your shell profile
+        GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      volumes:
+        - ./.lando/php.ini:/usr/local/etc/php/conf.d/zzzz-lando-xdebug.ini
+
+  # lenv-fragments: services
+
+tooling:
+  npm:
+    service: appserver
+  npx:
+    service: appserver
+  node:
+    service: appserver
+
+  # Run once after the first `lando start`. --ui=<choice> picks how the app draws its screens
+  # (.lando/ui/choices.txt); the other options go to the Laravel installer, e.g.
+  # lando laravel-install --ui=inertia-react --pest --npm
+  laravel-install:
+    service: appserver
+    description: Create the Laravel app in the project folder
+    cmd: /bin/sh /app/.lando/laravel-install.sh
+
+  # For an app that already existed (lenv new --existing): its dependencies, .env, key, front end
+  # build and migrations.
+  laravel-setup:
+    service: appserver
+    description: Set up an app that already existed
+    cmd: /bin/sh /app/.lando/laravel-setup.sh
+
+  xdebug-on:
+    service: appserver
+    description: Enable Xdebug without rebuild.
+    cmd: /bin/sh /app/.lando/xdebug-on.sh
+    user: root
+
+  xdebug-off:
+    service: appserver
+    description: Disable Xdebug without rebuild.
+    cmd: /bin/sh /app/.lando/xdebug-off.sh
+    user: root

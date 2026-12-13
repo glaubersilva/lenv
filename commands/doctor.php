@@ -11,7 +11,7 @@ if ($folder) {
 } else {
     $current = detect_current_project();
     if ($current) {
-        $project = array_merge($current, extract_lando_values(file_get_contents($current['dir'] . '/.lando.yml')));
+        $project = $current;
     }
 }
 
