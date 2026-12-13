@@ -18,11 +18,15 @@ if [ -f artisan ]; then
 fi
 
 # --ui: how the app draws its screens. Taken out of the options before they reach the installer.
+# --boost and --no-boost too: Lenv installs Boost itself, after the app is in place (below).
 UI=""
+BOOST="yes"
 for arg do
   shift
   case "$arg" in
     --ui=*) UI="${arg#--ui=}" ;;
+    --boost) BOOST="yes" ;;
+    --no-boost) BOOST="" ;;
     *) set -- "$@" "$arg" ;;
   esac
 done
@@ -78,7 +82,9 @@ rm -rf "$TMP"
 # database.
 export DB_CONNECTION=__DB_CONNECTION__ DB_HOST=database DB_PORT=__DB_PORT__ DB_DATABASE=laravel \
   DB_USERNAME=__DB_USERNAME__ DB_PASSWORD="__DB_PASSWORD__"
-"$LARAVEL" new "$TMP" --database=__DB_CONNECTION__ "$@"
+# In a terminal, the installer runs boost:install as a background task, with no terminal to ask
+# its questions; with no agent file in the app (a starter kit has none), it fails with "Required".
+"$LARAVEL" new "$TMP" --database=__DB_CONNECTION__ "$@" --no-boost
 
 # Nothing of yours is overwritten: when an entry of the new app already exists here, stop
 # before moving anything, so the command can run again.
@@ -161,6 +167,23 @@ fi
 php artisan config:clear --quiet
 php artisan migrate --force
 copy_diagnostic_pages
+
+# Laravel Boost (AI guidelines, skills and its MCP server), unless --no-boost. In a terminal,
+# boost:install asks which agents to set up; without one, it takes the agents it finds in the app.
+if [ -n "$BOOST" ]; then
+  echo "[lenv] Installing Laravel Boost..."
+  composer require laravel/boost --dev --with-all-dependencies --no-interaction --quiet
+  BOOST_FAILED=""
+  if [ -t 0 ]; then
+    php artisan boost:install || BOOST_FAILED="yes"
+  else
+    php artisan boost:install --no-interaction || BOOST_FAILED="yes"
+  fi
+  if [ -n "$BOOST_FAILED" ]; then
+    echo "[lenv] Boost is installed, but not set up: it found no AI agent to configure."
+    echo "[lenv] Set it up in a terminal, where it asks which agents to use: lando artisan boost:install"
+  fi
+fi
 
 if [ "$UI" = "php-react" ] || [ "$UI" = "spa" ]; then
   # The test user of the examples: test@example.com / password.

@@ -39,7 +39,8 @@ lando laravel-install --ui=inertia-react --pest --npm  # Laravel: --ui is Lenv's
 ```
 
 Always pass `--ui` to `lando laravel-install`. On a terminal, without `--ui`, it shows the
-screen choices as a list and waits for a key.
+screen choices as a list and waits for a key. Pass `--no-boost` too, unless the human asked for
+Laravel Boost: on a terminal, Boost asks which AI agents to set up and waits for a key.
 
 The `lenv` commands above take the project folder as an argument when run from the folder that
 holds it, and take nothing when run from inside the project. Run `lenv` with no command for the full list.

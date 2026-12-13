@@ -16,7 +16,9 @@ function run_laravel_install(array $args, array $newOptions = [], ?callable $pre
 
     $bin = fake_bin(['composer', 'php', 'npm', 'script']);
     // The screens menu runs on the real PHP, as in the container; every other php call is faked.
-    file_put_contents($bin . '/php', str_replace("#!/bin/sh\n", "#!/bin/sh\ncase \"\$1\" in */menu.php) exec " . escapeshellarg(PHP_BINARY) . " \"\$@\" ;; esac\n", file_get_contents($bin . '/php')));
+    // A test makes boost:install fail by putting a .boost-fails file in the project folder.
+    file_put_contents($bin . '/php', str_replace("#!/bin/sh\n", "#!/bin/sh\ncase \"\$1\" in */menu.php) exec " . escapeshellarg(PHP_BINARY) . " \"\$@\" ;; esac\n"
+        . "[ \"\$2\" = boost:install ] && [ -f .boost-fails ] && { echo \"php \$*\" >> \"\$(dirname \"\$0\")/calls.log\"; exit 1; }\n", file_get_contents($bin . '/php')));
     file_put_contents($bin . '/composer.global.out', $bin . "\n");
     // The installer: `laravel new <folder> ...` writes a small app, hidden files included.
     file_put_contents($bin . '/laravel', <<<'SH'
@@ -91,7 +93,7 @@ test('install: in a terminal, laravel-install shows the screens as a list, with 
     assert_contains('❯ inertia-react', $output);
     assert_contains('routes, data and login stay in Laravel', $output);
     assert_contains('How should the app draw its screens? inertia-react', $output);
-    assert_contains("laravel new .lenv-laravel-app --database=pgsql --react --pest\n", $calls);
+    assert_contains("laravel new .lenv-laravel-app --database=pgsql --react --pest --no-boost\n", $calls);
 });
 
 test('install: in a terminal, the screen chosen with the arrows is the one installed', function () {
@@ -99,7 +101,7 @@ test('install: in a terminal, the screen chosen with the arrows is the one insta
     [, $exit, $output, $calls] = run_laravel_install(['--pest'], [], null, str_repeat("\e[B", 5) . "\r");
 
     assert_same(0, $exit, $output);
-    assert_contains("laravel new .lenv-laravel-app --database=pgsql --no-interaction --pest\n", $calls);
+    assert_contains("laravel new .lenv-laravel-app --database=pgsql --no-interaction --pest --no-boost\n", $calls);
     assert_contains('php artisan install:api --no-interaction', $calls);
 });
 
@@ -108,7 +110,7 @@ test('install: without a terminal and without --ui, nothing is asked and no scre
 
     assert_same(0, $exit, $output);
     assert_not_contains('How should the app draw its screens?', $output);
-    assert_contains("laravel new .lenv-laravel-app --database=pgsql --pest\n", $calls);
+    assert_contains("laravel new .lenv-laravel-app --database=pgsql --pest --no-boost\n", $calls);
 });
 
 test('install: laravel-install never overwrites a file that is already in the project folder', function () {
@@ -214,4 +216,39 @@ test('install: after moving the app, laravel-install says the installer\'s "cd .
     assert_same(0, $exit, $output);
     assert_contains('.lenv-laravel-app', substr($output, strpos($output, 'Moving the app')));
     assert_contains($app, substr($output, strpos($output, 'Moving the app')));
+});
+
+test('install: Lenv installs Boost after the app is in place, not the installer, which runs it without a terminal', function () {
+    [, $exit, $output, $calls] = run_laravel_install(['--ui=blade', '--pest']);
+
+    assert_same(0, $exit, $output);
+    assert_contains("laravel new .lenv-laravel-app --database=pgsql --no-interaction --pest --no-boost\n", $calls);
+    assert_contains('composer require laravel/boost --dev', $calls);
+    assert_contains("php artisan boost:install --no-interaction\n", $calls);
+    assert_true(strpos($calls, 'php artisan migrate') < strpos($calls, 'boost:install'), "Boost comes after the migrations:\n{$calls}");
+});
+
+test('install: on a terminal, boost:install gets the terminal, so you pick the agents', function () {
+    [, $exit, $output, $calls] = run_laravel_install(['--ui=blade', '--pest'], [], null, '');
+
+    assert_same(0, $exit, $output);
+    assert_contains("php artisan boost:install\n", $calls);
+});
+
+test('install: --no-boost leaves Boost out', function () {
+    [, $exit, $output, $calls] = run_laravel_install(['--ui=blade', '--pest', '--no-boost']);
+
+    assert_same(0, $exit, $output);
+    assert_not_contains('laravel/boost', $calls);
+    assert_not_contains('boost:install', $calls);
+    assert_contains("--no-boost\n", $calls);
+});
+
+test('install: when boost:install fails, the app is still installed and Lenv says how to finish Boost', function () {
+    [, $exit, $output, $calls] = run_laravel_install(['--ui=blade', '--pest'], [], fn (string $app) => touch($app . '/.boost-fails'));
+
+    assert_same(0, $exit, $output);
+    assert_contains('boost:install', $calls);
+    assert_contains('lando artisan boost:install', $output);
+    assert_contains('Laravel is installed', $output);
 });

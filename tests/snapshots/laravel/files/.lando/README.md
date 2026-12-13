@@ -55,16 +55,24 @@ login and password reset pages; `lando artisan db:seed` creates a user to log in
 (`test@example.com`, password `password`).
 
 The installer ends with a box that says `cd .lenv-laravel-app`. That is its temporary folder:
-Lenv moves the app to the project folder right after. To answer everything up front, in a script or from an AI agent:
+Lenv moves the app to the project folder right after.
+
+Lenv installs Laravel Boost itself, after the app is in place, unless you pass `--no-boost`.
+In a terminal, `boost:install` asks which AI agents to set up: mark them with the space bar. A
+starter kit app has no agent file (`CLAUDE.md`, `AGENTS.md`), so the list starts empty. Without a
+terminal, Boost sets up the agents it finds in the app; when it finds none, Lenv says to run
+`lando artisan boost:install` in a terminal.
+
+To answer everything up front, in a script or from an AI agent:
 
 ```bash
 lando laravel-install --ui=inertia-react --pest --npm
 lando laravel-install --ui=php-react --pest
 ```
 
-`--ui` is Lenv's. Every other option goes to the installer: the tests (`--pest` or
-`--phpunit`), `--boost` or `--no-boost`, and `--npm` to install and build the front end of a
-starter kit. A starter kit option (`--react`, `--vue`, `--svelte`, `--livewire`) also answers
+`--ui`, `--boost` and `--no-boost` are Lenv's. Every other option goes to the installer: the
+tests (`--pest` or `--phpunit`), and `--npm` to install and build the front end of a starter
+kit. A starter kit option (`--react`, `--vue`, `--svelte`, `--livewire`) also answers
 the screens question. Without a terminal and without `--ui` or a starter kit option, no screen
 choice is applied: you get the plain Laravel skeleton. Lenv passes the database, which belongs
 to the environment.

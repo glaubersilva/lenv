@@ -26,7 +26,7 @@ test('screens: laravel-install takes --ui out of the installer options and maps 
         [, $exit, $output, $calls] = run_laravel_install(["--ui={$choice}", '--pest']);
 
         assert_same(0, $exit, $output);
-        assert_contains("laravel new .lenv-laravel-app --database=pgsql {$option} --pest\n", $calls);
+        assert_contains("laravel new .lenv-laravel-app --database=pgsql {$option} --pest --no-boost\n", $calls);
         assert_not_contains('--ui', $calls);
     }
 
