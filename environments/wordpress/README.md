@@ -84,7 +84,8 @@ This is a **startup timing issue**, not a broken project. Wait 10–30 seconds a
 | `templates/.lando.yml` | The recipe template (Apache, Nginx, LiteSpeed) |
 | `templates/.lando.frankenphp.yml`, `templates/docker/` | The FrankenPHP appserver |
 | `templates/.lando/` | WordPress scripts: `wp-config.php` HTTPS, database credentials, `uopz`, rewrites |
-| `templates/README.md`, `templates/docs/environment.md` | The project's `.lando/README.md` and `.lando/docs/environment.md` |
+| `templates/README.md`, `templates/docs/` | The project's `.lando/README.md`, `.lando/docs/environment.md` and `.lando/docs/troubleshooting-wordpress.md` |
+| `templates/php.ini` | WordPress's lines of the project's `.lando/php.ini` (`uopz.exit`) |
 
 How the HTTPS snippet, the rewrite flush and the dev extensions work is in
 [docs/architecture.md](../../docs/architecture.md#wordpress-https-behind-lando-proxy).

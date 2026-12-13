@@ -155,3 +155,28 @@ test('laravel: Adminer can log in to the Lando Postgres, which accepts any passw
     assert_contains('./.lando/adminer-password.php:/var/www/html/plugins-enabled/lenv-password.php', file_get_contents($dir . '/.lando.yml'));
     assert_contains("new Adminer\\Password(password_hash('lenv', PASSWORD_DEFAULT))", file_get_contents($dir . '/.lando/adminer-password.php'));
 });
+
+test('laravel: nothing Lenv writes in a Laravel project sends the reader to WordPress commands or files', function () {
+    [, $dir] = new_laravel();
+
+    foreach (read_tree($dir) as $path => $content) {
+        foreach (['wp-install', 'wp-json', 'wp-content', 'wp-login', 'ensure-db-creds', 'ensure-dev-extensions', 'ensure-wp-rewrites', 'uopz'] as $word) {
+            assert_not_contains($word, $content, "{$path} mentions {$word}");
+        }
+    }
+});
+
+test('laravel: the WordPress project keeps its own troubleshooting sections, next to the common guide', function () {
+    $cwd = scratch_dir();
+    run_lenv(['new', '--name=wpdocs', '--yes'], $cwd);
+    $docs = $cwd . '/wpdocs.lndo.site/.lando/docs';
+
+    $own = file_get_contents($docs . '/troubleshooting-wordpress.md');
+    foreach (['1045 Access denied', '/wp-json/', 'ext-uopz', 'function "die" not found', 'FrankenPHP'] as $section) {
+        assert_contains($section, $own);
+    }
+    assert_contains('WSL2 and Docker', file_get_contents($docs . '/troubleshooting.md'));
+    assert_not_contains('wp-json', file_get_contents($docs . '/troubleshooting.md'));
+    assert_contains('docs/troubleshooting-wordpress.md', file_get_contents($cwd . '/wpdocs.lndo.site/.lando/README.md'));
+    assert_contains('uopz.exit=1', file_get_contents($cwd . '/wpdocs.lndo.site/.lando/php.ini'));
+});

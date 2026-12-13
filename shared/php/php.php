@@ -19,12 +19,16 @@ function php_xdebug_question(): array
 }
 
 /**
- * The project's .lando/php.ini: the base overrides, plus the Xdebug settings when the project
- * is configured with `debug`.
+ * The project's .lando/php.ini: the common header, the environment's own settings ($extra), plus
+ * the Xdebug settings when the project is configured with `debug`.
  */
-function php_ini_content(string $xdebug): string
+function php_ini_content(string $xdebug, string $extra = ''): string
 {
     $ini = rtrim(file_get_contents(__DIR__ . '/php.ini')) . "\n";
+
+    if ($extra !== '') {
+        $ini .= rtrim($extra) . "\n";
+    }
 
     if ($xdebug === 'debug') {
         $ini .= "\n" . file_get_contents(__DIR__ . '/php-xdebug.ini');
@@ -34,14 +38,15 @@ function php_ini_content(string $xdebug): string
 }
 
 /**
- * The PHP files of the `lando` group (rewritten by new, update and rebuild).
+ * The PHP files of the `lando` group (rewritten by new, update and rebuild). $ini holds the
+ * environment's own php.ini settings.
  */
-function php_lando_files(array $values): array
+function php_lando_files(array $values, string $ini = ''): array
 {
     return [
         ['dest' => '.lando/xdebug-on.sh', 'copy' => __DIR__ . '/xdebug-on.sh'],
         ['dest' => '.lando/xdebug-off.sh', 'copy' => __DIR__ . '/xdebug-off.sh'],
-        ['dest' => '.lando/php.ini', 'content' => php_ini_content($values['xdebug'])],
+        ['dest' => '.lando/php.ini', 'content' => php_ini_content($values['xdebug'], $ini)],
     ];
 }
 

@@ -34,8 +34,9 @@ lenv/
         .lando.frankenphp.yml <- FrankenPHP custom appserver template
         docker/               <- FrankenPHP Dockerfile, Caddyfile, entrypoint
         .lando/               <- WordPress scripts (wp-config HTTPS, DB creds, uopz, rewrites)
+        php.ini               <- WordPress's lines of the project's .lando/php.ini (uopz)
         README.md             <- the project's .lando/README.md
-        docs/environment.md   <- the project's .lando/docs/environment.md
+        docs/                 <- the project's .lando/docs/environment.md and troubleshooting-wordpress.md
         lenv-phpinfo.php, lenv-xdebuginfo.php <- diagnostic pages served from the web root
     laravel/
       environment.php, e2e.php, README.md
@@ -52,7 +53,7 @@ lenv/
     php/                  <- what any PHP environment uses
       php.php             <- the Xdebug question and the php.ini / Xdebug files
       php.ini, php-xdebug.ini, xdebug-on.sh, xdebug-off.sh, docs/xdebug.md
-    templates/docs/troubleshooting.md <- the Lando troubleshooting guide, for every project
+    templates/docs/troubleshooting.md <- the Lando, Docker and WSL2 troubleshooting guide, for every project
   scripts/windows/        <- WSL interop recovery (see scripts/windows/README.md)
   docs/                   <- this documentation
   tests/
@@ -250,9 +251,9 @@ Lando's default recipe proxy **strips dots** from the app name (`local.mysite` �
 
 Switching to or from FrankenPHP replaces `.lando.yml` and adds or removes `docker/`. Database data is preserved; only changing the **database engine** destroys data.
 
-LiteSpeed remains in the recipe template but is **experimental** on Lando 3.26.x — Lenv warns before applying (see `platforms.md` and the Known issues section in the repo `README.md`).
+LiteSpeed remains in the recipe template but is **experimental** on Lando 3.26.x — Lenv warns before applying (see `platforms.md` and the Known issues section of `environments/wordpress/README.md`).
 
-FrankenPHP may return **404** for 10–30 seconds after `lando start` while the appserver warms up — documented in `README.md` and `shared/templates/docs/troubleshooting.md`.
+FrankenPHP may return **404** for 10–30 seconds after `lando start` while the appserver warms up — documented in `environments/wordpress/README.md` and in the project's `.lando/docs/troubleshooting-wordpress.md`.
 
 ## WordPress: HTTPS behind Lando proxy
 

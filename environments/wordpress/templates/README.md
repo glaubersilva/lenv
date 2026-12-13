@@ -30,6 +30,7 @@ Docker Desktop → Settings → Resources → WSL Integration → enable Ubuntu.
 Extended guides are in `.lando/docs/` (next to this file) — check that folder for the most up-to-date references:
 
 - [docs/troubleshooting.md](docs/troubleshooting.md) — Lando and Docker issues (`lando start`, proxy, WSL2)
+- [docs/troubleshooting-wordpress.md](docs/troubleshooting-wordpress.md) — WordPress issues (database access, `/wp-json/`, `uopz`, FrankenPHP)
 - [docs/xdebug.md](docs/xdebug.md) — Xdebug setup for PhpStorm, VS Code and WSL2
 - [docs/environment.md](docs/environment.md) — Changing PHP version, database engine and web server
 

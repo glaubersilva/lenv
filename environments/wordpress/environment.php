@@ -101,7 +101,7 @@ return [
                 fn (string $script) => ['dest' => ".lando/{$script}", 'copy' => "{$templates}/.lando/{$script}"],
                 ['install-wp-config-https.php', 'ensure-db-creds.sh', 'ensure-dev-extensions.sh', 'ensure-wp-rewrites.sh']
             ),
-            php_lando_files($v)
+            php_lando_files($v, file_get_contents($templates . '/php.ini'))
         ),
         // lenv's own README and guides live in .lando/, so the project root stays the project's.
         'docs' => array_merge(
@@ -109,6 +109,7 @@ return [
                 ['dest' => '.lando/README.md', 'template' => $templates . '/README.md'],
                 ['dest' => '.lando/docs/environment.md', 'template' => $templates . '/docs/environment.md'],
                 ['dest' => '.lando/docs/troubleshooting.md', 'template' => LENV_DIR . '/shared/templates/docs/troubleshooting.md'],
+                ['dest' => '.lando/docs/troubleshooting-wordpress.md', 'template' => $templates . '/docs/troubleshooting-wordpress.md'],
             ],
             php_doc_files('.lando/docs')
         ),

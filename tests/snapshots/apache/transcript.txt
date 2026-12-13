@@ -55,6 +55,7 @@ Creating environment...
   ✔ .lando/README.md
   ✔ .lando/docs/environment.md
   ✔ .lando/docs/troubleshooting.md
+  ✔ .lando/docs/troubleshooting-wordpress.md
   ✔ .lando/docs/xdebug.md
   ✔ lenv-phpinfo.php
   ✔ lenv-xdebuginfo.php
