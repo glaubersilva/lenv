@@ -41,23 +41,63 @@ function laravel_check_lando_file(string $team): ?string
 }
 
 /**
- * The answers the app's own .lando.yml sets, from its `config:` section:
- * ['values' => [question => answer], 'notes' => where each came from].
+ * The offered database of the same engine as $database, the closest version: `mysql:8.4` gives
+ * `mysql:8.0`, `mysql` the first MySQL offered. Null for an engine Lenv does not offer.
+ */
+function laravel_closest_database(string $database, array $offered): ?string
+{
+    [$engine, $version] = array_pad(explode(':', $database, 2), 2, null);
+    $versions = [];
+    foreach ($offered as $option) {
+        [$optionEngine, $optionVersion] = explode(':', $option, 2);
+        if ($optionEngine === $engine) {
+            $versions[] = $optionVersion;
+        }
+    }
+    if ($versions === []) {
+        return null;
+    }
+
+    return $engine . ':' . ($version !== null && $version !== '' ? laravel_closest_option($version, $versions) : $versions[0]);
+}
+
+/**
+ * What the app's own .lando.yml sets, from its `config:` section: ['values' => the answers Lenv
+ * follows, 'suggest' => answers Lenv only suggests, 'notes' => where each came from].
+ *
+ * A PHP Lenv does not offer is only a suggestion (the closest): Lenv's .lando.local.yml leaves the
+ * team's PHP running. A database Lenv does not offer maps to the closest one of the same engine,
+ * which Lenv follows: the team's database keeps running, and Lenv's .env and database tool match
+ * its engine.
  */
 function laravel_team_values(string $team, array $offered): array
 {
-    $config = lando_section($team, 'config');
-    $values = [];
-    $notes  = [];
+    $config  = lando_section($team, 'config');
+    $values  = [];
+    $suggest = [];
+    $notes   = [];
 
     if (($config['php'] ?? '') !== '') {
         $php = implode('.', array_slice(explode('.', $config['php']), 0, 2));
-        $values['php'] = laravel_closest_option($php, $offered['php']);
-        $notes[]       = "PHP {$php}, from the app's own .lando.yml" . ($values['php'] !== $php ? '. Lenv offers ' . implode(', ', $offered['php']) . ": using {$values['php']}" : '');
+        if (in_array($php, $offered['php'], true)) {
+            $values['php'] = $php;
+            $notes[]       = "PHP {$php}, from the app's own .lando.yml";
+        } else {
+            $suggest['php'] = laravel_closest_option($php, $offered['php']);
+            $notes[]        = "PHP {$php}, from the app's own .lando.yml. Lenv does not offer it and answers {$suggest['php']}, the closest;"
+                . " with .lando.local.yml the app still runs the team's PHP {$php}";
+        }
     }
-    if (in_array($config['database'] ?? '', $offered['database'], true)) {
-        $values['database'] = $config['database'];
-        $notes[]            = "Database {$config['database']}, from the app's own .lando.yml";
+    $database = $config['database'] ?? '';
+    if (in_array($database, $offered['database'], true)) {
+        $values['database'] = $database;
+        $notes[]            = "Database {$database}, from the app's own .lando.yml";
+    } elseif ($database !== '' && ($closest = laravel_closest_database($database, $offered['database'])) !== null) {
+        $values['database'] = $closest;
+        $notes[]            = "Database {$database}, from the app's own .lando.yml. Lenv does not offer it and sets .env and the"
+            . " database tool for {$closest}, the closest; with .lando.local.yml the app still runs the team's {$database}";
+    } elseif ($database !== '') {
+        $notes[] = "Database {$database}, from the app's own .lando.yml: Lenv does not know that engine. Pick the closest with --database";
     }
     if (in_array($config['via'] ?? '', $offered['webserver'], true)) {
         $values['webserver'] = $config['via'];
@@ -73,7 +113,7 @@ function laravel_team_values(string $team, array $offered): array
         $values['redis'] = str_starts_with($config['cache'], 'redis') ? 'yes' : 'no';
     }
 
-    return ['values' => $values, 'notes' => $notes];
+    return ['values' => $values, 'suggest' => $suggest, 'notes' => $notes];
 }
 
 /**
@@ -120,7 +160,7 @@ function laravel_existing_suggest(string $dir, array $offered): array
     $env      = fn (string $key) => preg_match('/^' . $key . '=["\']?([^"\'\s#]*)/m', $envFile, $m) ? $m[1] : null;
 
     // The team's Lando file first; the app's other files for what it does not set.
-    [$values, $notes] = [$team['values'], $team['notes']];
+    [$values, $notes] = [$team['values'] + $team['suggest'], $team['notes']];
 
     // PHP: the platform Composer resolves for, then the lowest version composer.json allows.
     $php = null;

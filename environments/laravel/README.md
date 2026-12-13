@@ -355,6 +355,11 @@ An option given on the command line wins over the suggestion. When the app asks 
 does not offer, Lenv says so and uses the closest one. Check the database version against what
 production runs: `.env.example` names the engine, not the version.
 
+When that version comes from the app's own `.lando.yml`, the app keeps running it with
+`.lando.local.yml`. A PHP Lenv does not offer (`7.2`, say) stays the team's, and Lenv's answer is
+the closest one. A database Lenv does not offer (`mysql:8.4`, say) maps to the closest one of the
+same engine (`mysql:8.0`), so that `.env`, the database tool and the README match its engine.
+
 **Legacy versions.** An existing app may need older versions than a new one. Lenv offers these
 for existing apps only; the end-to-end tests do not cover them, because a new Laravel app cannot
 run on them:
@@ -380,8 +385,11 @@ Each Laravel version runs on these PHP versions
 **`lando laravel-setup`**, in this order:
 
 1. `composer install`;
-2. `.env` from `.env.example` when there is none, pointed at Lando (the database, Mailpit and
-   `APP_URL`, and Redis when the environment has it; the other lines stay);
+2. `.env` from `.env.example` when there is none, pointed at Lando: the database as Lando runs
+   it (its type, host, port and credentials, read from `LANDO_INFO`, so a team's own credentials
+   too), Mailpit, `APP_URL`, and Redis when the environment has it. The other lines stay. On
+   MariaDB, an app of Laravel 10 or older gets `DB_CONNECTION=mysql`, because it has no `mariadb`
+   connection;
 3. the app key, when it is empty;
 4. the migrations, and the diagnostic pages copied into `public/`;
 5. the front end: `npm ci` (or `npm install`), then `npm run build`, or `npm run production` for

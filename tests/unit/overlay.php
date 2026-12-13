@@ -328,3 +328,37 @@ test('overlay: a team address on lndo.site needs no explanation', function () {
 
     assert_not_contains('/etc/hosts', new_existing($cwd)['output']);
 });
+
+test('overlay: a PHP or database of the team\'s file that Lenv does not offer stays the team\'s, and the notes say so', function () {
+    $cwd = scratch_dir();
+    $dir = gateway_app($cwd, str_replace(["php: '8.0'", 'database: mysql:8.0'], ["php: '7.2'", 'database: mysql:8.4'], GATEWAY_LANDO));
+
+    $result  = new_existing($cwd);
+    $overlay = overlay_of($dir);
+
+    assert_same(0, $result['exit'], $result['output']);
+    // The team's file sets both, so .lando.local.yml sets neither: Lando runs the team's.
+    assert_same([], lando_section($overlay, 'config'));
+    assert_not_contains('# lenv-overrides', $overlay);
+    // The database engine is the team's (MySQL), so .env, the tool and the README match it.
+    assert_contains("# lenv-database: mysql:8.0\n", $overlay);
+    assert_contains('mysql:8.4', $result['output']);
+    assert_contains("# lenv-php: 7.4\n", $overlay);
+    assert_contains('still runs', $result['output']);
+    assert_not_contains('require.php', $result['output']);
+
+    // lenv rebuild keeps both as they are: nothing to follow, nothing overridden.
+    $rebuild = run_lenv(['rebuild', '--yes'], $dir);
+    assert_same(0, $rebuild['exit'], $rebuild['output']);
+    assert_not_contains('changed since', $rebuild['output']);
+    assert_same([], lando_section(overlay_of($dir), 'config'));
+});
+
+test('overlay: a database of the team\'s file maps to the closest one Lenv offers of the same engine', function () {
+    $offered = ['php' => ['8.4', '8.3', '8.2', '8.1', '8.0', '7.4'], 'database' => ['postgres:16', 'mysql:8.0', 'mariadb:11.4', 'mysql:5.7', 'mariadb:10.6'], 'webserver' => ['apache', 'nginx'], 'node' => ['24']];
+    foreach (['mysql' => 'mysql:8.0', 'mysql:8.4' => 'mysql:8.0', 'mysql:5.6' => 'mysql:5.7', 'postgres:15' => 'postgres:16', 'mariadb:10.11' => 'mariadb:10.6', 'mariadb:11.8' => 'mariadb:11.4'] as $team => $expected) {
+        $values = laravel_team_values("config:\n  database: {$team}\n", $offered)['values'];
+        assert_same($expected, $values['database'] ?? null, "database: {$team}");
+    }
+    assert_true(!isset(laravel_team_values("config:\n  database: mongo:7\n", $offered)['values']['database']), 'an engine Lenv does not know is left out');
+});

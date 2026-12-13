@@ -33,20 +33,58 @@ lenv_url() {
 
 set_env() {
   if grep -qE "^#? *$1=" .env; then
-    sed -i -E "s|^#? *$1=.*|$1=$2|" .env
+    # The value goes into a sed replacement: \, & and the | delimiter are escaped, so a password
+    # of the team's file reaches .env as it is.
+    value=$(printf '%s' "$2" | sed -e 's/[\\&|]/\\&/g')
+    sed -i -E "s|^#? *$1=.*|$1=$value|" .env
   else
     printf '%s=%s\n' "$1" "$2" >> .env
   fi
 }
 
+# The database as Lando runs it, one value per line: the connection, host, port, database, user
+# and password. Lando describes its services in LANDO_INFO; in an app with its own .lando.yml,
+# the database and its credentials are the team's. Nothing when LANDO_INFO has no database.
+lando_database() {
+  php -r '
+    $info = json_decode((string) getenv("LANDO_INFO"), true);
+    $db   = is_array($info) ? ($info["database"] ?? null) : null;
+    if (!is_array($db) || !isset($db["creds"])) {
+        exit(1);
+    }
+    $type = (string) ($db["type"] ?? "");
+    $connection = strpos($type, "postgres") !== false ? "pgsql" : (strpos($type, "mariadb") !== false ? "mariadb" : "mysql");
+    echo implode("\n", [$connection, $db["internal_connection"]["host"] ?? "database", $db["internal_connection"]["port"] ?? "",
+        $db["creds"]["database"] ?? "", $db["creds"]["user"] ?? "", $db["creds"]["password"] ?? ""]), "\n";
+  ' 2>/dev/null
+}
+
 point_env_at_lando() {
   set_env APP_URL "https://fx-laravel.lndo.site"
-  set_env DB_CONNECTION pgsql
-  set_env DB_HOST database
-  set_env DB_PORT 5432
-  set_env DB_DATABASE laravel
-  set_env DB_USERNAME postgres
-  set_env DB_PASSWORD ""
+
+  # The database Lando runs; Lenv's own settings when LANDO_INFO does not say.
+  DB_INFO=$(lando_database) || DB_INFO=""
+  if [ -n "$DB_INFO" ]; then
+    LENV_DB_CONNECTION=$(printf '%s\n' "$DB_INFO" | sed -n 1p)
+    LENV_DB_HOST=$(printf '%s\n' "$DB_INFO" | sed -n 2p)
+    LENV_DB_PORT=$(printf '%s\n' "$DB_INFO" | sed -n 3p)
+    LENV_DB_DATABASE=$(printf '%s\n' "$DB_INFO" | sed -n 4p)
+    LENV_DB_USERNAME=$(printf '%s\n' "$DB_INFO" | sed -n 5p)
+    LENV_DB_PASSWORD=$(printf '%s\n' "$DB_INFO" | sed -n 6p)
+  else
+    LENV_DB_CONNECTION=pgsql LENV_DB_HOST=database LENV_DB_PORT=5432
+    LENV_DB_DATABASE=laravel LENV_DB_USERNAME=postgres LENV_DB_PASSWORD=""
+  fi
+  # Laravel 10 and older have no mariadb connection: MariaDB goes through mysql there.
+  if [ "$LENV_DB_CONNECTION" = "mariadb" ] && ! grep -q "'mariadb'" config/database.php 2>/dev/null; then
+    LENV_DB_CONNECTION=mysql
+  fi
+  set_env DB_CONNECTION "$LENV_DB_CONNECTION"
+  set_env DB_HOST "$LENV_DB_HOST"
+  set_env DB_PORT "$LENV_DB_PORT"
+  set_env DB_DATABASE "$LENV_DB_DATABASE"
+  set_env DB_USERNAME "$LENV_DB_USERNAME"
+  set_env DB_PASSWORD "$LENV_DB_PASSWORD"
   set_env MAIL_MAILER smtp
   set_env MAIL_HOST mail
   set_env MAIL_PORT 1025

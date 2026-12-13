@@ -192,10 +192,12 @@ test('existing: a new Laravel project keeps Node 24 and the e2e combinations do 
  * Run a project's .lando/laravel-setup.sh with $app as /app, and fake composer, php and npm.
  * Returns [exit code, output, the fake commands' calls].
  */
-function run_laravel_setup(string $projectDir, string $app, bool $buildFails = false): array
+function run_laravel_setup(string $projectDir, string $app, bool $buildFails = false, ?array $landoInfo = null): array
 {
     shell_exec('cp -r ' . escapeshellarg($projectDir . '/.lando') . ' ' . escapeshellarg($app . '/'));
     $bin = fake_bin(['composer', 'php']);
+    // php -r runs for real (it reads LANDO_INFO); php artisan stays fake.
+    file_put_contents($bin . '/php', str_replace("#!/bin/sh\n", "#!/bin/sh\n[ \"\$1\" = -r ] && exec " . escapeshellarg(PHP_BINARY) . " \"\$@\"\n", file_get_contents($bin . '/php')));
     // npm records NODE_OPTIONS too, and its build fails when asked.
     file_put_contents($bin . '/npm', "#!/bin/sh\necho \"npm \$* (NODE_OPTIONS=\$NODE_OPTIONS)\" >> \"\$(dirname \"\$0\")/calls.log\"\n"
         . ($buildFails ? "[ \"\$1\" = run ] && exit 1\n" : '') . "exit 0\n");
@@ -203,7 +205,8 @@ function run_laravel_setup(string $projectDir, string $app, bool $buildFails = f
 
     $script = $app . '/setup.sh';
     file_put_contents($script, str_replace('/app', $app, file_get_contents($app . '/.lando/laravel-setup.sh')));
-    exec('cd / && PATH=' . escapeshellarg($bin . ':/usr/bin:/bin') . ' sh ' . escapeshellarg($script) . ' < /dev/null 2>&1', $output, $exit);
+    $info = $landoInfo !== null ? 'LANDO_INFO=' . escapeshellarg(json_encode($landoInfo)) . ' ' : '';
+    exec('cd / && ' . $info . 'PATH=' . escapeshellarg($bin . ':/usr/bin:/bin') . ' sh ' . escapeshellarg($script) . ' < /dev/null 2>&1', $output, $exit);
 
     return [$exit, implode("\n", $output), fake_bin_calls($bin)];
 }
@@ -421,4 +424,99 @@ test('existing: a folder name that is not a valid project name is not offered as
 
     assert_same(1, $result['exit']);
     assert_contains('Project name is required.', $result['output']);
+});
+
+test('existing: when lando destroy fails, lenv remove never suggests rm -rf for an app that existed before Lenv', function () {
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd);
+    $bin = fake_bin(['lando']);
+    run_lenv(['new', '--type=laravel', '--existing', '--folder=app', '--name=legacy', '--yes'], $cwd, '', ['bin' => $bin]);
+    file_put_contents($bin . '/lando.destroy.exit', "1\n");
+
+    $result = run_lenv(['remove', 'app', '--yes'], $cwd, '', ['bin' => $bin]);
+
+    assert_same(1, $result['exit'], $result['output']);
+    assert_not_contains('rm -rf', $result['output']);
+    assert_contains("app's own files", $result['output']);
+    assert_true(is_file($dir . '/artisan') && is_file($dir . '/.lando.yml'), 'nothing was touched');
+});
+
+test('existing: lenv new --existing on an app that already has Lenv is refused, and changes nothing', function () {
+    // An app without its own Landofile: the second run would take Lenv's .lando.yml for the team's.
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd);
+    new_existing($cwd);
+    $before = file_get_contents($dir . '/.lando.yml');
+
+    $again = new_existing($cwd);
+    assert_same(1, $again['exit'], $again['output']);
+    assert_contains('lenv update', $again['output']);
+    assert_same($before, file_get_contents($dir . '/.lando.yml'));
+    assert_true(!file_exists($dir . '/.lando.local.yml'), 'no .lando.local.yml over Lenv\'s own file');
+
+    // After --replace-lando-file: the second run would overwrite the copy of the team's file.
+    $cwd  = scratch_dir();
+    $team = "name: gateway\nrecipe: laravel\n";
+    $dir  = existing_laravel_app($cwd, 'app', ['.lando.yml' => $team]);
+    new_existing($cwd, ['--replace-lando-file']);
+
+    $again = new_existing($cwd, ['--replace-lando-file']);
+    assert_same(1, $again['exit'], $again['output']);
+    assert_same($team, file_get_contents($dir . '/.lando/original.lando.yml'));
+});
+
+/**
+ * LANDO_INFO with the database service Lando runs, as the containers see it.
+ */
+function lando_info_database(string $type, string $database, string $user, string $password, string $port): array
+{
+    return ['database' => [
+        'type'                => $type,
+        'creds'               => ['database' => $database, 'user' => $user, 'password' => $password],
+        'internal_connection' => ['host' => 'database', 'port' => $port],
+    ]];
+}
+
+test('existing: lando laravel-setup points .env at the database Lando runs, with the credentials of the team\'s file', function () {
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd, 'app', ['.env.example' => "APP_KEY=\nDB_CONNECTION=mysql\n"]);
+    new_existing($cwd, ['--database=mysql:8.0']);
+    $app = scratch_dir();
+    shell_exec('cp -r ' . escapeshellarg($dir) . '/. ' . escapeshellarg($app));
+
+    [$exit, $output] = run_laravel_setup($dir, $app, false, lando_info_database('laravel-mysql', 'gateway', 'gw', 'secret', '3306'));
+
+    assert_same(0, $exit, $output);
+    $env = file_get_contents($app . '/.env');
+    foreach (['DB_CONNECTION=mysql', 'DB_HOST=database', 'DB_PORT=3306', 'DB_DATABASE=gateway', 'DB_USERNAME=gw', 'DB_PASSWORD=secret'] as $line) {
+        assert_true((bool) preg_match('/^' . preg_quote($line, '/') . '$/m', $env), "{$line} in .env:\n{$env}");
+    }
+});
+
+test('existing: on MariaDB, an app without the mariadb connection (Laravel 10 and older) gets DB_CONNECTION=mysql', function () {
+    foreach (["<?php return ['connections' => ['mysql' => []]];" => 'mysql', "<?php return ['connections' => ['mysql' => [], 'mariadb' => []]];" => 'mariadb'] as $config => $expected) {
+        $cwd = scratch_dir();
+        $dir = existing_laravel_app($cwd, 'app', ['config/database.php' => $config]);
+        new_existing($cwd, ['--database=mariadb:10.6']);
+        $app = scratch_dir();
+        shell_exec('cp -r ' . escapeshellarg($dir) . '/. ' . escapeshellarg($app));
+
+        [$exit, $output] = run_laravel_setup($dir, $app, false, lando_info_database('laravel-mariadb', 'laravel', 'laravel', 'laravel', '3306'));
+
+        assert_same(0, $exit, $output);
+        assert_contains("DB_CONNECTION={$expected}\n", file_get_contents($app . '/.env'));
+    }
+});
+
+test('existing: a database password with & | or \\ reaches .env as it is', function () {
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd, 'app', ['.env.example' => "APP_KEY=\nDB_PASSWORD=old\n"]);
+    new_existing($cwd, ['--database=mysql:8.0']);
+    $app = scratch_dir();
+    shell_exec('cp -r ' . escapeshellarg($dir) . '/. ' . escapeshellarg($app));
+
+    [$exit, $output] = run_laravel_setup($dir, $app, false, lando_info_database('laravel-mysql', 'laravel', 'laravel', 'p&ss|w\\rd', '3306'));
+
+    assert_same(0, $exit, $output);
+    assert_contains("DB_PASSWORD=p&ss|w\\rd\n", file_get_contents($app . '/.env'));
 });

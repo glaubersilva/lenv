@@ -38,6 +38,14 @@ if (!ask_confirm($cli, 'Remove this project permanently?', 'n')) {
 echo "\nRemoving...\n";
 
 $error = destroy_lando_app($project['dir'], $project['name']);
+if ($error !== null && $existing) {
+    // The folder holds the app's own files, maybe work not in git: never suggest deleting it.
+    abort("{$error}\n\n"
+        . "  Nothing was deleted: Lenv's files are how Lando finds the app, and the folder has the app's own files.\n"
+        . "  Fix Lando and run lenv remove again. If the app never started, or is already gone, take only\n"
+        . "  Lenv's files out by hand: " . lando_file_name($project) . " and what Lenv wrote in .lando/ (a file of\n"
+        . "  the app's in .lando/ stays). When .lando/original.lando.yml is there, put it back as .lando.yml.");
+}
 if ($error !== null) {
     abort("{$error}\n\n"
         . "  Nothing was deleted: the folder is how Lando finds the app.\n"

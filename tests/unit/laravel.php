@@ -43,9 +43,10 @@ test('laravel: the install script carries the database values of the environment
     $script  = file_get_contents($dir . '/.lando/laravel-install.sh') . file_get_contents($dir . '/.lando/laravel-env.sh');
 
     assert_contains('--database=pgsql "$@"', $script);
-    assert_contains('set_env DB_PORT 5432', $script);
-    assert_contains('set_env DB_USERNAME postgres', $script);
-    assert_contains('set_env DB_PASSWORD ""', $script);
+    // Lenv's own database, used when LANDO_INFO does not describe the database Lando runs.
+    assert_contains('LENV_DB_PORT=5432', $script);
+    assert_contains('LENV_DB_USERNAME=postgres', $script);
+    assert_contains('LENV_DB_PASSWORD=""', $script);
     assert_contains('set_env MAIL_HOST mail', $script);
     assert_contains('set_env APP_URL "https://lara.lndo.site"', $script);
     assert_not_contains('__', $script);
@@ -79,9 +80,9 @@ foreach (['mysql:8.0' => 'mysql', 'mariadb:11.4' => 'mariadb'] as $database => $
         $script  = file_get_contents($dir . '/.lando/laravel-install.sh') . file_get_contents($dir . '/.lando/laravel-env.sh');
 
         assert_contains("--database={$connection} \"\$@\"", $script);
-        assert_contains('set_env DB_PORT 3306', $script);
-        assert_contains('set_env DB_USERNAME laravel', $script);
-        assert_contains('set_env DB_PASSWORD "laravel"', $script);
+        assert_contains('LENV_DB_PORT=3306', $script);
+        assert_contains('LENV_DB_USERNAME=laravel', $script);
+        assert_contains('LENV_DB_PASSWORD="laravel"', $script);
         assert_same(['adminer', 'phpmyadmin', 'none'], db_tool_options($database));
     });
 }

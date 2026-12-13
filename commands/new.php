@@ -88,6 +88,14 @@ if ($existing) {
         abort($error);
     }
 
+    // Lenv is already here: its own .lando.yml would pass for the team's, and a second
+    // --replace-lando-file would overwrite the copy of the team's file.
+    $lenvFile = lenv_lando_file($projectDir);
+    if ($lenvFile !== null && read_lenv_settings(file_get_contents($projectDir . '/' . $lenvFile)) !== []) {
+        abort("Lenv is already in this app ({$folderName}/{$lenvFile}).\n"
+            . "  Change its settings with lenv update, rewrite its files with lenv rebuild, or take it out with lenv remove.");
+    }
+
     // The app's own Lando file belongs to its team: Lenv adds to it in .lando.local.yml, and
     // replacing it is a choice, made explicit.
     $answers = ['existing' => 'yes'];
