@@ -40,7 +40,7 @@ function load_environment(string $name): array
 
 /**
  * The environment that declares itself the default. It is what `lenv new` offers first, and
- * the environment of a .lando.yml written before lenv saved the project type.
+ * the environment of a .lando.yml written before Lenv saved the project type.
  */
 function default_environment_name(?array $names = null): string
 {

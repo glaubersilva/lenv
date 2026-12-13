@@ -2,7 +2,7 @@
 // Finding a project, and reading and writing the choices saved in its .lando.yml.
 //
 // The choices live in `# lenv-<key>: <value>` comments right after the `name:` line. A file
-// written before lenv saved them belongs to the default environment, which reads its old
+// written before Lenv saved them belongs to the default environment, which reads its old
 // format through the definition's `legacy_values`.
 
 function validate_project_name(string $name): bool
@@ -206,7 +206,7 @@ function print_legacy_files_note(array $env, string $projectDir): void
 }
 
 /**
- * Where lenv keeps its own README in every project (with .lando/docs/ next to it).
+ * Where Lenv keeps its own README in every project (with .lando/docs/ next to it).
  */
 const LENV_README = '.lando/README.md';
 

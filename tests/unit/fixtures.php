@@ -1,7 +1,7 @@
 <?php
-// What `lenv new` writes for each webserver. tests/fixtures/<webserver>/ is what lenv wrote
+// What `lenv new` writes for each webserver. tests/fixtures/<webserver>/ is what Lenv wrote
 // before the reorganization (commit e475f01 plus the nginx and FrankenPHP fixes), frozen as the
-// old format. tests/snapshots/<webserver>/ is what lenv writes now.
+// old format. tests/snapshots/<webserver>/ is what Lenv writes now.
 
 function fixture_cases(): array
 {

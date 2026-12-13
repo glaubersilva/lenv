@@ -1,4 +1,4 @@
-// lenv php-react example: the React app of the example screen (resources/views/screens/example.blade.php).
+// Lenv php-react example: the React app of the example screen (resources/views/screens/example.blade.php).
 // It starts from the data the page printed, then reads the API on the same domain. The browser
 // sends the session cookie; for POST, PUT and DELETE, send the X-XSRF-TOKEN header too (axios
 // does it by itself from the XSRF-TOKEN cookie).

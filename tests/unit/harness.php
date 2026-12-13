@@ -1,7 +1,7 @@
 <?php
 // The test harness itself: a Lenv run in these tests never reaches the machine's Docker or Lando.
 
-test('harness: a lenv run reaches the fake docker, finds no lando and has an empty home', function () {
+test('harness: a Lenv run reaches the fake docker, finds no lando and has an empty home', function () {
     $bin    = fake_bin();
     $result = run_lenv(['doctor'], scratch_dir(), '', ['bin' => $bin]);
 

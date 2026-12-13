@@ -1,6 +1,6 @@
 #!/bin/sh
 # Ensure .lando.yml database creds (admin/admin) exist — needed when the MySQL
-# data volume was created before lenv creds or with Lando defaults (wordpress).
+# data volume was created before Lenv creds or with Lando defaults (wordpress).
 
 set -e
 

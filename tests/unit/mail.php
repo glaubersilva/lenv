@@ -13,7 +13,7 @@ foreach (['apache', 'nginx', 'frankenphp'] as $webserver) {
     });
 }
 
-test('mail: nothing lenv writes into a project mentions MailHog', function () {
+test('mail: nothing Lenv writes into a project mentions MailHog', function () {
     $cwd = scratch_dir();
     foreach (['apache', 'nginx', 'litespeed', 'frankenphp'] as $webserver) {
         run_lenv(['new', "--name=m-{$webserver}", "--webserver={$webserver}", '--yes'], $cwd);

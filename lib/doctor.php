@@ -280,7 +280,7 @@ function assert_wsl_interop_for_lando(): void
         . "Then reopen WSL and run:\n"
         . "  lenv doctor\n"
         . "  lenv fix\n\n"
-        . "This cannot be avoided via .lando.yml or lenv templates — it is Lando host setup.\n"
+        . "This cannot be avoided via .lando.yml or Lenv templates — it is Lando host setup.\n"
         . "See .lando/docs/troubleshooting.md in the project for more."
     );
 }

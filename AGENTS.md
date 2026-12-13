@@ -30,7 +30,7 @@ Inside the project, the app is installed without prompts too:
 
 ```bash
 lando wp-install                                     # WordPress
-lando laravel-install --ui=php-react --pest --npm    # Laravel: --ui is lenv's, the rest goes to `laravel new`
+lando laravel-install --ui=php-react --pest --npm    # Laravel: --ui is Lenv's, the rest goes to `laravel new`
 ```
 
 `lenv` and the commands above run from the parent folder with the folder name, or from inside

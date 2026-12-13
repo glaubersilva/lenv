@@ -37,7 +37,7 @@ test('structure: the saved comments win over the recipe config when reading a pr
 });
 
 /**
- * A project folder in the format lenv wrote before the reorganization, copied from a fixture.
+ * A project folder in the format Lenv wrote before the reorganization, copied from a fixture.
  */
 function legacy_project(string $cwd, string $fixture): string
 {
@@ -104,7 +104,7 @@ foreach (array_keys(fixture_cases()) as $fixture) {
 }
 
 /**
- * A copy of lenv in a scratch folder with one more environment, to see the common code pick it up.
+ * A copy of Lenv in a scratch folder with one more environment, to see the common code pick it up.
  */
 function lenv_copy_with_extra_environment(): string
 {

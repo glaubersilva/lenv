@@ -20,7 +20,7 @@ foreach (project_files($env, $values, ['lando', 'docs']) as $entry) {
     }
 }
 echo "\nCustom edits in .lando.yml are also lost (extra services, tooling, overrides, etc.).\n";
-echo "Files in .lando/ belong to lenv; the rest of the project is never touched.\n\n";
+echo "Files in .lando/ belong to Lenv; the rest of the project is never touched.\n\n";
 
 print_address_changes(file_get_contents($projectDir . '/.lando.yml'), render_lando_file($env, $values));
 

@@ -1,3 +1,3 @@
 <?php
-// lenv diagnostic file — local development only, do not commit
+// Lenv diagnostic file — local development only, do not commit
 phpinfo();

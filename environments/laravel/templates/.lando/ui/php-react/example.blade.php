@@ -1,5 +1,5 @@
 {{--
-    lenv php-react example: a PHP page that mounts a React app, like a plugin screen in the
+    Lenv php-react example: a PHP page that mounts a React app, like a plugin screen in the
     WordPress admin. The route is in routes/web.php; the React code is resources/js/screens/example.jsx.
     Copy this pair for each screen.
 --}}

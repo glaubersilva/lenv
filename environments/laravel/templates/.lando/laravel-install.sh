@@ -2,7 +2,7 @@
 # lando laravel-install [--ui=<choice>] [installer options]
 #
 # Creates the Laravel app in the project folder with the official installer, then points its
-# .env at this Lando environment and runs the migrations. lenv passes the database, which
+# .env at this Lando environment and runs the migrations. Lenv passes the database, which
 # belongs to the environment, and asks how the app draws its screens (--ui, explained in
 # .lando/ui/choices.txt). Every other option goes to `laravel new` (tests, Boost, npm...).
 
@@ -151,7 +151,7 @@ if [ "$LENV_REVERB" = "yes" ]; then
   fi
 fi
 
-# php-react and spa: an API with Sanctum, and lenv's example (.lando/ui/apply.php).
+# php-react and spa: an API with Sanctum, and Lenv's example (.lando/ui/apply.php).
 if [ "$UI" = "php-react" ] || [ "$UI" = "spa" ]; then
   echo "[lenv] Installing the API (Sanctum) and the $UI example..."
   php artisan install:api --no-interaction

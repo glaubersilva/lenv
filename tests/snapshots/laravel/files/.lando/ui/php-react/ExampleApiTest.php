@@ -1,6 +1,6 @@
 <?php
 
-// lenv php-react example: the private route answers both doors, the session and an API key.
+// Lenv php-react example: the private route answers both doors, the session and an API key.
 
 namespace Tests\Feature;
 

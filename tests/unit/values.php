@@ -2,7 +2,7 @@
 // Reading choices back from a .lando.yml, and the name rules.
 
 foreach (fixture_cases() as $fixture => $case) {
-    test("values: read_project_values reads the {$fixture} reference, written before lenv saved its choices", function () use ($fixture, $case) {
+    test("values: read_project_values reads the {$fixture} reference, written before Lenv saved its choices", function () use ($fixture, $case) {
         $lando  = file_get_contents(FIXTURE_DIR . "/{$fixture}/files/.lando.yml");
         $values = read_project_values($lando);
 
@@ -16,7 +16,7 @@ foreach (fixture_cases() as $fixture => $case) {
     });
 }
 
-test('values: a .lando.yml without lenv settings falls back to the defaults', function () {
+test('values: a .lando.yml without Lenv settings falls back to the defaults', function () {
     $values = read_project_values("name: bare\nrecipe: wordpress\n");
 
     // No phpMyAdmin service in the file: no database tool.

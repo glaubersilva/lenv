@@ -1,4 +1,4 @@
-// lenv spa example: three screens with React Router. Home reads a public endpoint, Login gets a
+// Lenv spa example: three screens with React Router. Home reads a public endpoint, Login gets a
 // token, Account reads the signed-in user.
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';

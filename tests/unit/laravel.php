@@ -50,7 +50,7 @@ test('laravel: the install script carries the database values of the environment
     assert_not_contains('__', $script);
 });
 
-test('laravel: the project gets the shared PHP files and the lenv README, without WordPress files', function () {
+test('laravel: the project gets the shared PHP files and the Lenv README, without WordPress files', function () {
     [, $dir] = new_laravel();
 
     foreach (['.lando/php.ini', '.lando/xdebug-on.sh', '.lando/xdebug-off.sh', '.lando/README.md', '.lando/docs/troubleshooting.md', '.lando/docs/xdebug.md'] as $file) {

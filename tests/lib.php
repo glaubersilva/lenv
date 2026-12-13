@@ -161,11 +161,11 @@ function fake_bin_calls(string $bin): string
 }
 
 /**
- * Run the lenv executable. Returns ['exit' => int, 'output' => stdout + stderr].
+ * Run the Lenv executable. Returns ['exit' => int, 'output' => stdout + stderr].
  *
  * It never reaches the machine's Docker, Lando or ~/.lando: the PATH starts with fake commands
  * and has no `lando`, and HOME is an empty folder. $host changes that for one run: `bin` (a
- * fake_bin() folder), `home` (a folder to use as HOME) and `lenv` (another lenv executable).
+ * fake_bin() folder), `home` (a folder to use as HOME) and `lenv` (another Lenv executable).
  */
 function run_lenv(array $args, string $cwd, string $stdin = '', array $host = []): array
 {
@@ -265,7 +265,7 @@ function first_difference(string $expected, string $actual): string
     return '(no line difference; trailing bytes differ)';
 }
 
-// The lenv functions, for unit tests that call them directly.
+// The Lenv functions, for unit tests that call them directly.
 foreach (glob(LENV_ROOT . '/lib/*.php') as $file) {
     require_once $file;
 }

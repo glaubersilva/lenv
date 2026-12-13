@@ -1,5 +1,5 @@
 <?php
-// lenv spa example: the API the React app in frontend/ talks to. The login gives a Sanctum token
+// Lenv spa example: the API the React app in frontend/ talks to. The login gives a Sanctum token
 // (like a JWT on a WordPress REST API); the app sends it as "Authorization: Bearer <token>".
 // GET /api/user, from install:api, answers with the signed-in user.
 Route::get('/example', function () {

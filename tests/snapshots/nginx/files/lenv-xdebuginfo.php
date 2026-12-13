@@ -1,5 +1,5 @@
 <?php
-// lenv diagnostic file — local development only, do not commit
+// Lenv diagnostic file — local development only, do not commit
 
 if (!extension_loaded('xdebug')) {
     echo '<h2 style="font-family:sans-serif;color:#c00">Xdebug is NOT loaded.</h2>';

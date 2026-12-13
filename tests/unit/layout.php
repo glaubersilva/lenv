@@ -1,9 +1,9 @@
 <?php
-// Where lenv puts its own files in a project: everything in .lando/ (README, docs, scripts), so
+// Where Lenv puts its own files in a project: everything in .lando/ (README, docs, scripts), so
 // the project root belongs to the project. Only WordPress's two diagnostic pages stay in the
 // web root.
 
-test('layout: a new WordPress project keeps the lenv README and docs in .lando/', function () {
+test('layout: a new WordPress project keeps the Lenv README and docs in .lando/', function () {
     $cwd = scratch_dir();
     run_lenv(['new', '--name=lay', '--yes'], $cwd);
     $dir = $cwd . '/lay.lndo.site';
@@ -51,7 +51,7 @@ test('layout: lenv rebuild fills the IDE path in the Xdebug guide, as lenv new d
     assert_contains($dir, $guide);
 });
 
-test('layout: lenv rebuild always rewrites .lando/README.md, which belongs to lenv', function () {
+test('layout: lenv rebuild always rewrites .lando/README.md, which belongs to Lenv', function () {
     $cwd = scratch_dir();
     run_lenv(['new', '--name=rw', '--yes'], $cwd);
     $dir = $cwd . '/rw.lndo.site';

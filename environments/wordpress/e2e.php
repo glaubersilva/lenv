@@ -16,13 +16,13 @@ return [
         ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'none', 'webserver' => 'frankenphp'],
     ],
 
-    // A project written by lenv before Mailpit and the database tool choice (tests/fixtures/apache):
+    // A project written by Lenv before Mailpit and the database tool choice (tests/fixtures/apache):
     // lenv rebuild keeps phpMyAdmin, then lenv update switches it to Adminer.
     'migrations' => [
         ['migrate-from' => 'apache', 'expect-db-tool' => 'phpmyadmin', 'update-to' => 'adminer'],
     ],
 
-    // What the older lenv wrote in the project root: lenv rebuild must leave it untouched.
+    // What the older Lenv wrote in the project root: lenv rebuild must leave it untouched.
     'migration_kept_files' => ['README.md', 'docs/environment.md', 'docs/troubleshooting.md', 'docs/xdebug.md'],
 
     'expected_files' => fn (E2eContext $ctx) => array_merge(

@@ -7,7 +7,7 @@ require __DIR__ . '/http.php';
 
 define('E2E_ROOT', dirname(__DIR__, 2));
 
-// The lenv code itself: the e2e reads environments and their options from the definitions.
+// The Lenv code itself: the e2e reads environments and their options from the definitions.
 foreach (glob(E2E_ROOT . '/lib/*.php') as $file) {
     require_once $file;
 }
@@ -162,7 +162,7 @@ function e2e_build_cases(string $set, array $filter): array
             'all'   => e2e_all_combinations($type),
         };
 
-        // The migration cases start from a .lando.yml in the format of an older lenv.
+        // The migration cases start from a .lando.yml in the format of an older Lenv.
         if (array_diff(array_keys($filter), ['type']) === []) {
             foreach ($spec['migrations'] ?? [] as $migration) {
                 $typeCases[] = $migration;
@@ -641,7 +641,7 @@ function e2e_step_destroy(E2eContext $ctx): void
 }
 
 // ---------------------------------------------------------------------------------------------
-// Migration: a project in an older lenv format, brought up to date by lenv rebuild and lenv update.
+// Migration: a project in an older Lenv format, brought up to date by lenv rebuild and lenv update.
 
 function e2e_migration_plan(E2eContext $ctx): array
 {
@@ -678,7 +678,7 @@ function e2e_migration_plan(E2eContext $ctx): array
         'files'    => function () use ($ctx, &$old) {
             foreach ($ctx->spec['migration_kept_files'] ?? [] as $file) {
                 if (!is_file($ctx->dir . '/' . $file) || file_get_contents($ctx->dir . '/' . $file) !== $old[$file]) {
-                    throw new E2eFailure("{$file} changed or disappeared; lenv must leave it as it was");
+                    throw new E2eFailure("{$file} changed or disappeared; Lenv must leave it as it was");
                 }
             }
         },

@@ -2,7 +2,7 @@
 // The Laravel PHP environment: Lando's laravel recipe with Node in the PHP container for Vite,
 // and `lando laravel-install` to create the app. See README.md in this folder.
 //
-// lenv sets up the environment (PHP, database, database tool, webserver, Xdebug); the Laravel
+// Lenv sets up the environment (PHP, database, database tool, webserver, Xdebug); the Laravel
 // installer owns the app's choices (starter kit, tests, Boost), passed to laravel-install.
 
 require_once LENV_DIR . '/shared/php/php.php';

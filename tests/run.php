@@ -1,12 +1,12 @@
 <?php
-// Fast logic tests for lenv. No Lando, no Docker, no Composer.
+// Fast logic tests for Lenv. No Lando, no Docker, no Composer.
 //
 //   php tests/run.php                    run every test
 //   php tests/run.php --filter=fixture   run the tests whose name contains "fixture"
 //   php tests/run.php --update-snapshots rewrite tests/snapshots/ from the current output
 //
-// tests/fixtures/ is frozen: what lenv wrote before the reorganization, the input of the
-// migration tests. tests/snapshots/ is what lenv writes now; rewrite it on purpose and review
+// tests/fixtures/ is frozen: what Lenv wrote before the reorganization, the input of the
+// migration tests. tests/snapshots/ is what Lenv writes now; rewrite it on purpose and review
 // the diff.
 
 require __DIR__ . '/lib.php';

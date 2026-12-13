@@ -1,6 +1,6 @@
 <?php
 // How a Laravel app draws its screens: lando laravel-install --ui=<choice>, explained in
-// .lando/ui/choices.txt and in the README, with lenv's php-react and spa examples.
+// .lando/ui/choices.txt and in the README, with Lenv's php-react and spa examples.
 
 function ui_choices(): array
 {
@@ -42,7 +42,7 @@ test('screens: laravel-install takes --ui out of the installer options and maps 
     assert_contains('*" --react "*|*" --vue "*|*" --svelte "*|*" --livewire "*|*" --using="*) KIT="yes" ;;', $script);
 });
 
-test('screens: php-react and spa install the API with Sanctum and lenv\'s example', function () {
+test('screens: php-react and spa install the API with Sanctum and Lenv\'s example', function () {
     [, $dir] = new_laravel();
     $script  = file_get_contents($dir . '/.lando/laravel-install.sh');
 

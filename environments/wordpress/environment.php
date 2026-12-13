@@ -103,7 +103,7 @@ return [
             ),
             php_lando_files($v, file_get_contents($templates . '/php.ini'))
         ),
-        // lenv's own README and guides live in .lando/, so the project root stays the project's.
+        // Lenv's own README and guides live in .lando/, so the project root stays the project's.
         'docs' => array_merge(
             [
                 ['dest' => '.lando/README.md', 'template' => $templates . '/README.md'],
@@ -120,7 +120,7 @@ return [
         ],
     ],
 
-    // What lenv wrote in the project root before its files moved to .lando/.
+    // What Lenv wrote in the project root before its files moved to .lando/.
     'legacy_files' => ['README.md', 'docs/environment.md', 'docs/troubleshooting.md', 'docs/xdebug.md'],
 
     'urls' => fn (array $v) => [
@@ -144,7 +144,7 @@ return [
         return $out;
     },
 
-    // A .lando.yml written before lenv saved its choices: read them from the recipe config, or
+    // A .lando.yml written before Lenv saved its choices: read them from the recipe config, or
     // from the FrankenPHP comments.
     'legacy_values' => function (string $content): array {
         if (str_contains($content, 'docker/frankenphp/Dockerfile')) {

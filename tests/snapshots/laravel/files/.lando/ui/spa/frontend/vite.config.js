@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // It runs in the Lando PHP container: listen on every interface, on the port the environment
-// publishes on the host (VITE_PORT, set by lenv; http://localhost:5173 here).
+// publishes on the host (VITE_PORT, set by Lenv; http://localhost:5173 here).
 export default defineConfig({
     plugins: [react()],
     server: {

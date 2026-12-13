@@ -1,5 +1,5 @@
 <?php
-// lenv php-react example: the data of the example screen. The browser calls it with the session
+// Lenv php-react example: the data of the example screen. The browser calls it with the session
 // cookie (statefulApi in bootstrap/app.php); another client can call it with an API key.
 Route::get('/example', function (Request $request) {
     return [
@@ -9,7 +9,7 @@ Route::get('/example', function (Request $request) {
     ];
 });
 
-// lenv php-react example: one route, two doors. The screens come in with the session of the
+// Lenv php-react example: one route, two doors. The screens come in with the session of the
 // Laravel login; integrations, CLIs and agents come in with an API key (a Sanctum token) limited
 // to some abilities. On a session request tokenCan() is always true, so what a person may do is
 // up to the policies; an API key is limited by its abilities and by the policies.
