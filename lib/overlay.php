@@ -252,6 +252,7 @@ function print_overlay_report(array $env, array $values, string $team, string $o
         foreach ($unresolved as $host) {
             echo "     echo '127.0.0.1 {$host}' | sudo tee -a /etc/hosts\n";
         }
+        echo "   More in .lando/docs/troubleshooting.md.\n";
     }
     echo "\n";
 }

@@ -53,6 +53,38 @@ This installs the CA into your system trust store (prompts for the `sudo` passwo
 
 ---
 
+## `lando start` lists an address as `ENOTFOUND`
+
+Symptom: at the end of `lando start`, one group of URLs has a warning, and one address fails while
+the others answer:
+
+```text
+⚠ APPSERVER NGINX URLS
+  ✖ getaddrinfo ENOTFOUND give-gateway.local.test
+  ✔ https://myapp.lndo.site/ [200]
+```
+
+**Cause:** after starting the app, Lando opens every address of its proxy from your machine. Every
+`*.lndo.site` name points to `127.0.0.1` in public DNS, so those always resolve. A name outside
+`lndo.site`, such as `give-gateway.local.test`, resolves only with a line in `/etc/hosts`. Without
+that line, the request never reaches the webserver.
+
+**The app works.** Open it at the addresses marked `✔`.
+
+**Fix, only when you need that address** (for example, an OAuth callback address registered with a
+payment provider). Point the name at Lando's proxy, which already routes it, with a certificate
+from the Lando CA:
+
+```bash
+echo '127.0.0.1 give-gateway.local.test' | sudo tee -a /etc/hosts
+```
+
+In an app with its own `.lando.yml`, the name usually comes from that file. Lenv's
+`.lando.local.yml` cannot take it away: Lando concatenates the lists of the two files
+([`legacy-merge.js`](https://github.com/lando/core/blob/main/utils/legacy-merge.js)).
+
+---
+
 ## WSL2 and Docker
 
 > **Windows + WSL2 only.** These issues apply to running Lando inside WSL2 with Docker Desktop on Windows — [officially supported by Lando](https://docs.lando.dev/install/wsl.html), but WSL2 ↔ Windows interop is fragile, especially after Docker Desktop or Windows updates.

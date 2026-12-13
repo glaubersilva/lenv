@@ -312,6 +312,14 @@ test('overlay: an address of the team\'s file that does not resolve is explained
     assert_contains("127.0.0.1 give-gateway.local.test", $output);
     assert_contains('/etc/hosts', $output);
     assert_contains('https://legacy.lndo.site', substr($output, strpos($output, 'give-gateway.local.test')));
+    assert_contains('.lando/docs/troubleshooting.md', substr($output, strpos($output, 'give-gateway.local.test')));
+});
+
+test('overlay: the troubleshooting guide written into every project explains an ENOTFOUND address', function () {
+    $guide = file_get_contents(LENV_ROOT . '/shared/templates/docs/troubleshooting.md');
+
+    assert_contains('ENOTFOUND', $guide);
+    assert_contains('/etc/hosts', $guide);
 });
 
 test('overlay: a team address on lndo.site needs no explanation', function () {

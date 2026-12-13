@@ -258,7 +258,9 @@ it. It writes its additions to `.lando.local.yml`, which
 as `ENOTFOUND`; the app still works at `https://myapp.lndo.site`. `.lando.local.yml` cannot take
 the address away, because Lando concatenates the lists of the two files. `lenv new` says so and
 prints the line that makes the team's address work too:
-`echo '127.0.0.1 give-gateway.local.test' | sudo tee -a /etc/hosts`.
+`echo '127.0.0.1 give-gateway.local.test' | sudo tee -a /etc/hosts`. The project's
+`.lando/docs/troubleshooting.md` explains it
+([source](../../shared/templates/docs/troubleshooting.md#lando-start-lists-an-address-as-enotfound)).
 
 **After a `git pull` that changes the team's `.lando.yml`,** run `lenv rebuild` and
 `lando rebuild -y`. Lenv follows the team's file: when the team moves to PHP 8.1, so does
