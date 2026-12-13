@@ -28,7 +28,10 @@ function select_lines(string $question, array $options, int $cursor, string $def
 {
     $color = getenv('NO_COLOR') === false;
     $width = max(array_map('strlen', $options));
-    $fit   = fn (string $text, int $room) => $columns > 0 && mb_strlen($text) > $room ? mb_substr($text, 0, max(1, $room - 1)) . '…' : $text;
+    // Characters, not bytes, counted with PCRE: mbstring is not part of php-cli on every system.
+    $fit   = fn (string $text, int $room) => $columns > 0 && preg_match_all('/./us', $text) > $room
+        ? preg_replace('/^(.{' . max(1, $room - 1) . '}).*$/us', '$1', $text) . '…'
+        : $text;
     $lines = [($color ? "\e[1m" : '') . $fit($question, $columns) . ($color ? "\e[0m" : '')];
 
     foreach (array_values($options) as $i => $option) {

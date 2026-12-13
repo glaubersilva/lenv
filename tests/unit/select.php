@@ -98,3 +98,14 @@ test('select: a line wider than the terminal is cut, so the list redraws in plac
     }
     assert_contains('…', $lines[0]);
 });
+
+test('select: lib/select.php needs no mbstring, which php-cli alone does not bring (Debian and Ubuntu ship it apart)', function () {
+    $code = file_get_contents(LENV_ROOT . '/lib/select.php');
+    assert_true(!preg_match('/\bmb_\w+\s*\(/', $code), 'no mb_* call in lib/select.php');
+
+    // php -n loads no extension from the ini files: what a host with only php-cli has.
+    $php = '$l = select_lines(str_repeat("Vite port… ", 12), ["5173", "5174"], 0, "5173", "default", [], 40); echo count($l), " ", preg_match_all("/./u", preg_replace("/\e\[[0-9;]*m/", "", $l[0]));';
+    exec(escapeshellarg(PHP_BINARY) . ' -n -r ' . escapeshellarg('require "' . LENV_ROOT . '/lib/select.php"; ' . $php) . ' 2>&1', $out, $exit);
+    assert_same(0, $exit, implode("\n", $out));
+    assert_same('3 40', trim(implode("\n", $out)));
+});
