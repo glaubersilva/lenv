@@ -9,6 +9,20 @@ require_once LENV_DIR . '/shared/php/php.php';
 
 $templates = __DIR__ . '/templates';
 
+// .lando/ui/: the screen choices of laravel-install and the php-react and spa examples, filled
+// like any template (the project name goes into the frontend's .env and package.json).
+$uiFiles = function () use ($templates): array {
+    $entries = [];
+    $items   = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($templates . '/.lando/ui', FilesystemIterator::SKIP_DOTS));
+    foreach ($items as $item) {
+        $relative  = substr($item->getPathname(), strlen($templates) + 1);
+        $entries[] = ['dest' => $relative, 'template' => $item->getPathname()];
+    }
+    usort($entries, fn ($a, $b) => strcmp($a['dest'], $b['dest']));
+
+    return $entries;
+};
+
 // What the app's .env needs for each database engine of the recipe.
 $databaseEnv = [
     'postgres' => ['connection' => 'pgsql', 'port' => '5432', 'username' => 'postgres', 'password' => ''],
@@ -108,6 +122,7 @@ return [
                 ['dest' => '.lando/laravel-install.sh', 'template' => $templates . '/.lando/laravel-install.sh'],
                 ['dest' => '.lando/compose.vite.yml', 'copy' => $templates . '/.lando/compose.vite.yml'],
             ],
+            $uiFiles(),
             php_lando_files($v)
         ),
         'docs' => array_merge(

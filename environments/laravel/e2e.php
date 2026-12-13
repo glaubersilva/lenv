@@ -2,6 +2,17 @@
 // End-to-end checks of the Laravel PHP environment, used by tests/e2e.php. The options and the
 // rules between them come from environment.php.
 
+// How the app draws its screens, from the laravel-install options of the run: a --ui choice, or
+// `kit` when a starter kit (with its login screens) is installed.
+$screens = function (E2eContext $ctx): string {
+    $args = $ctx->installerArgs ?? '--react --phpunit --npm --no-boost';
+    if (preg_match('/--ui=(\S+)/', $args, $m) && !in_array($m[1], ['inertia-react', 'inertia-vue', 'inertia-svelte', 'livewire'], true)) {
+        return $m[1];
+    }
+
+    return 'kit';
+};
+
 return [
     // Questions left at their default instead of multiplied: Xdebug is checked once per
     // webserver by the xdebug step.
@@ -18,7 +29,7 @@ return [
     // The app's choices belong to the Laravel installer; tests/e2e.php --installer-args="..." changes them.
     'install' => fn (E2eContext $ctx) => e2e_lando($ctx, 'laravel-install ' . ($ctx->installerArgs ?? '--react --phpunit --npm --no-boost'), 1800),
 
-    'check_site' => function (E2eContext $ctx): void {
+    'check_site' => function (E2eContext $ctx) use ($screens): void {
         $url = 'https://' . $ctx->host();
         e2e_wait(120, function () use ($url) {
             $home = http_request($url . '/');
@@ -28,19 +39,22 @@ return [
             return true;
         }, "{$url}/ to answer 200 over valid HTTPS");
 
-        $dashboard = http_request($url . '/dashboard');
-        if ($dashboard['status'] !== 302 || !str_contains($dashboard['body'] . $dashboard['url'], 'login')) {
-            // The redirect target is in the Location header; curl reports it in the body for Laravel.
-            $location = http_request($url . '/dashboard', ['follow' => true])['url'];
-            if (!str_ends_with($location, '/login')) {
-                throw new E2eFailure("{$url}/dashboard did not redirect to the login (status {$dashboard['status']}, ended at {$location})");
-            }
+        // A route other than the home page: the webserver hands it to Laravel (nginx rewrites).
+        $health = http_request($url . '/up');
+        if ($health['status'] !== 200) {
+            throw new E2eFailure("{$url}/up returned {$health['status']}");
         }
 
-        // A route other than the home page: the webserver hands it to Laravel (nginx rewrites).
-        $login = http_request($url . '/login');
-        if ($login['status'] !== 200) {
-            throw new E2eFailure("{$url}/login returned {$login['status']}");
+        // The starter kits bring the login screens.
+        if ($screens($ctx) === 'kit') {
+            $location = http_request($url . '/dashboard', ['follow' => true])['url'];
+            if (!str_ends_with($location, '/login')) {
+                throw new E2eFailure("{$url}/dashboard did not redirect to the login (ended at {$location})");
+            }
+            $login = http_request($url . '/login');
+            if ($login['status'] !== 200) {
+                throw new E2eFailure("{$url}/login returned {$login['status']}");
+            }
         }
 
         e2e_lando($ctx, 'artisan test', 600);
@@ -57,6 +71,60 @@ return [
     // With Redis, a value cached by the app shows up in Redis and a queued job runs. The Vite dev
     // server is reached from the host, and the page points at it.
     'extra_steps' => [
+        // php-react: the example page mounts React, which reads the API with the session.
+        // spa: the API answers another origin, the token login works, and the frontend builds.
+        // With Chrome on the machine, the screen is also rendered as a browser would.
+        'screens' => function (E2eContext $ctx) use ($screens): ?bool {
+            $url = 'https://' . $ctx->host();
+
+            if ($screens($ctx) === 'php-react') {
+                $page = http_request($url . '/example');
+                if ($page['status'] !== 200 || !str_contains($page['body'], 'id="lenv-example"') || !preg_match('#/build/assets/example-[^"]+\.js#', $page['body'])) {
+                    throw new E2eFailure("{$url}/example is not the React page with its built bundle (status {$page['status']})");
+                }
+                $api = json_decode(http_request($url . '/api/example', ['headers' => ['Accept: application/json']])['body'], true);
+                if (($api['message'] ?? '') !== 'Hello from the Laravel API') {
+                    throw new E2eFailure("{$url}/api/example did not answer the example JSON");
+                }
+                $dom = browser_dom($url . '/example');
+                if ($dom !== null && !str_contains($dom, 'data-testid="message">Hello from the Laravel API')) {
+                    throw new E2eFailure("Chrome does not show the API message on {$url}/example:\n" . substr($dom, 0, 500));
+                }
+
+                return null;
+            }
+
+            if ($screens($ctx) === 'spa') {
+                $example = http_request($url . '/api/example', ['headers' => ['Accept: application/json', 'Origin: http://localhost:5173']]);
+                if (($example['headers']['access-control-allow-origin'] ?? '') === '') {
+                    throw new E2eFailure("{$url}/api/example has no CORS header for http://localhost:5173");
+                }
+
+                $login = json_decode(http_request($url . '/api/login', [
+                    'headers' => ['Accept: application/json', 'Content-Type: application/json'],
+                    'post'    => json_encode(['email' => 'test@example.com', 'password' => 'password']),
+                ])['body'], true);
+                $token = $login['token'] ?? '';
+                if ($token === '') {
+                    throw new E2eFailure("POST {$url}/api/login gave no token for the test user");
+                }
+                $user = json_decode(http_request($url . '/api/user', ['headers' => ['Accept: application/json', "Authorization: Bearer {$token}"]])['body'], true);
+                if (($user['email'] ?? '') !== 'test@example.com') {
+                    throw new E2eFailure("GET {$url}/api/user with the token did not answer the test user");
+                }
+                $anonymous = http_request($url . '/api/user', ['headers' => ['Accept: application/json']]);
+                if ($anonymous['status'] !== 401) {
+                    throw new E2eFailure("GET {$url}/api/user without a token answered {$anonymous['status']}, not 401");
+                }
+                if (!is_file($ctx->dir . '/frontend/dist/index.html')) {
+                    throw new E2eFailure('frontend/dist/index.html is missing: the React app did not build');
+                }
+
+                return null;
+            }
+
+            return false;
+        },
         'redis' => function (E2eContext $ctx): ?bool {
             if (($ctx->case['redis'] ?? 'no') !== 'yes') {
                 return false;
@@ -81,11 +149,27 @@ return [
 
             return null;
         },
-        'vite' => function (E2eContext $ctx): void {
+        'vite' => function (E2eContext $ctx) use ($screens): void {
+            // spa: the dev server is the frontend's, and the React app reads the API from it.
+            if ($screens($ctx) === 'spa') {
+                $vite = e2e_background($ctx, 'lando npm run dev', $ctx->dir . '/frontend');
+                try {
+                    e2e_wait(120, fn () => str_contains(http_request('http://localhost:5173/')['body'], 'id="root"'), 'the frontend on http://localhost:5173');
+                    $dom = browser_dom('http://localhost:5173/');
+                    if ($dom !== null && !str_contains($dom, 'data-testid="message">Hello from the Laravel API')) {
+                        throw new E2eFailure("Chrome does not show the API message on http://localhost:5173/:\n" . substr($dom, 0, 500));
+                    }
+                } finally {
+                    e2e_exec($ctx, 'lando ssh -s appserver -c ' . escapeshellarg('pkill -f vite; true'), $ctx->dir, 120);
+                    e2e_stop_background($vite);
+                }
+                return;
+            }
+
             $vite = e2e_background($ctx, 'lando npm run dev', $ctx->dir);
             try {
                 e2e_wait(120, fn () => http_request('http://localhost:5173/@vite/client')['status'] === 200, 'Vite on http://localhost:5173');
-                $page = http_request('https://' . $ctx->host() . '/');
+                $page = http_request('https://' . $ctx->host() . ($screens($ctx) === 'php-react' ? '/example' : '/'));
                 if (!str_contains($page['body'], 'localhost:5173')) {
                     throw new E2eFailure('the page does not load its scripts from the Vite dev server');
                 }

@@ -39,6 +39,7 @@ php tests/e2e.php --type=laravel --database=postgres:16 --webserver=nginx --db-t
 php tests/e2e.php smoke --webserver=nginx        # a ready-made set, filtered
 php tests/e2e.php pairs --list                   # print the cases without running them
 php tests/e2e.php --type=laravel --php=8.3 --installer-args="--vue --pest --npm"
+php tests/e2e.php --type=laravel --webserver=nginx --installer-args="--ui=php-react --pest"
 ```
 
 The options of `lenv new` are the filter. Options not given vary over every value; a filter
@@ -50,6 +51,11 @@ the questions, their options (which may depend on earlier answers) and the rules
 A new option enters the tests by itself. Each environment's `e2e.php` lists what stays out
 (LiteSpeed, which fails on Lando 3.26) and what is not multiplied (Xdebug).
 
+The screen choice of a Laravel case comes from `--installer-args` (`--ui=<choice>`, or a
+starter kit option; the default is `--react --phpunit --npm --no-boost`). When Chrome is on the
+machine (`google-chrome` or `chromium`), the `screens` and `vite` steps also render the page
+headless and look for the data React put there; without Chrome they skip that part.
+
 ### What each case checks
 
 | Step | WordPress | Laravel |
@@ -57,10 +63,11 @@ A new option enters the tests by itself. Each environment's `e2e.php` lists what
 | create | `lenv new` with the options; the expected files exist | Same |
 | start | `lando start` (tried twice: Docker can be slow on a first pull) | Same |
 | install | `lando wp-install` | `lando laravel-install --react --phpunit --npm --no-boost` (or `--installer-args`) |
-| site | HTTPS with a valid certificate, the login page | HTTPS, `/dashboard` redirects to the login, `/login` opens, `lando artisan test` passes |
+| site | HTTPS with a valid certificate, the login page | HTTPS, `/up` opens (a route other than the home page), `lando artisan test` passes; with a starter kit, `/dashboard` redirects to the login and `/login` opens |
 | email | Mailpit at `mail.<name>` opens; `wp_mail` and the password reset email arrive (Mailpit search API) | An email sent with `Mail::raw` arrives |
 | db-tool | `db.<name>` logs in and shows the app tables (Adminer, phpMyAdmin); with "none" the address answers 404 | Same, plus pgAdmin opens with the server registered |
-| vite | | `lando npm run dev`: `http://localhost:5173` answers and the page loads its scripts from it |
+| screens | | `--ui=php-react`: `/example` is the React page with its built bundle, `/api/example` answers, and Chrome shows the API data on the page. `--ui=spa`: `/api/example` answers another origin (CORS), `POST /api/login` gives a token, `/api/user` answers with it and 401 without it, and `frontend/dist/` was built |
+| vite | | `lando npm run dev`: `http://localhost:5173` answers and the page loads its scripts from it. With `--ui=spa`, the frontend's dev server answers there and Chrome shows the API data |
 | redis | | With Redis: a cached value is in Redis, and a queued job (`cache:clear`) runs |
 | reverb | | With Reverb: `lando reverb` starts the server, and a WebSocket handshake through the proxy (`wss://reverb.<name>.lndo.site`, TLS verified) gets Reverb's `connection_established` |
 | status | `lenv status` shows the choices | Same |

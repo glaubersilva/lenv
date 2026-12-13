@@ -4,7 +4,7 @@
 
 /**
  * @param array{method?: string, post?: array|string, cookies?: string, follow?: bool, timeout?: int, headers?: array} $options
- * @return array{status: int, body: string, url: string, error: string}
+ * @return array{status: int, body: string, url: string, error: string, headers: array<string, string>}
  */
 function http_request(string $url, array $options = []): array
 {
@@ -18,6 +18,15 @@ function http_request(string $url, array $options = []): array
         CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_HTTPHEADER     => $options['headers'] ?? [],
     ]);
+
+    $headers = [];
+    curl_setopt($curl, CURLOPT_HEADERFUNCTION, function ($curl, string $line) use (&$headers): int {
+        if (str_contains($line, ':')) {
+            [$name, $value] = explode(':', $line, 2);
+            $headers[strtolower(trim($name))] = trim($value);
+        }
+        return strlen($line);
+    });
 
     if (isset($options['cookies'])) {
         curl_setopt($curl, CURLOPT_COOKIEJAR, $options['cookies']);
@@ -34,6 +43,7 @@ function http_request(string $url, array $options = []): array
         'body'   => is_string($body) ? $body : '',
         'url'    => (string) curl_getinfo($curl, CURLINFO_EFFECTIVE_URL),
         'error'  => curl_error($curl),
+        'headers' => $headers,
     ];
     curl_close($curl);
 
@@ -127,4 +137,25 @@ function websocket_hello(string $host, string $path): string
     fclose($socket);
 
     return $data;
+}
+
+/**
+ * The page as a browser renders it (headless Chrome, JavaScript run), or null when the machine has
+ * no Chrome. Chrome checks HTTPS against the certificates the host trusts.
+ */
+function browser_dom(string $url): ?string
+{
+    foreach (['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'] as $binary) {
+        $path = trim((string) shell_exec('command -v ' . escapeshellarg($binary) . ' 2>/dev/null'));
+        if ($path !== '') {
+            $profile = sys_get_temp_dir() . '/lenv-e2e-chrome-' . bin2hex(random_bytes(4));
+            $dom     = (string) shell_exec('timeout 90 ' . escapeshellarg($path) . ' --headless=new --disable-gpu --no-first-run '
+                . '--user-data-dir=' . escapeshellarg($profile) . ' --virtual-time-budget=10000 --dump-dom ' . escapeshellarg($url) . ' 2>/dev/null');
+            shell_exec('rm -rf ' . escapeshellarg($profile));
+
+            return $dom;
+        }
+    }
+
+    return null;
 }

@@ -37,6 +37,19 @@ questions. lenv only passes the database, which belongs to the environment.
 The command creates the app in a temporary folder, moves it here, points `.env` at Lando (the
 `database` service, Mailpit on `mail:1025`, `APP_URL`) and runs the migrations.
 
+How the app draws its screens is the first thing `laravel-install` asks (or `--ui=<choice>`):
+
+| `--ui` | In short |
+|---|---|
+| `inertia-react` | React pages served by Laravel, no API in between, login ready (official starter kit) |
+| `inertia-vue`, `inertia-svelte` | The same, with Vue or Svelte |
+| `livewire` | Components in PHP, updated by the server, login ready |
+| `blade` | Server-rendered PHP pages, no JavaScript build, no login |
+| `php-react` | PHP pages that mount a React app, which reads a JSON API on the same domain with the session, like plugin screens in the WordPress admin. Example at `/example` |
+| `spa` | A separate React app in `frontend/` over a Laravel JSON API, with a token login, like a React app over the WordPress REST API |
+
+The full explanation is in `.lando/ui/choices.txt` and in lenv's Laravel README.
+
 **3. Work on the app:**
 
 ```bash
@@ -45,6 +58,11 @@ lando composer run dev
 
 It starts Vite (the page reloads when a file changes), the queue worker and the logs. The site
 opens without it too, from the last `npm run build`.
+
+With `--ui=spa`, the screens are in `frontend/`: `cd frontend && lando npm run dev` serves them
+on http://localhost:5173 (log in as `test@example.com` / `password`), and Laravel only answers
+the API at https://__PROJECT_NAME__.lndo.site/api. Do not run both Vite servers at once: they
+share port 5173.
 
 ## Day to day
 

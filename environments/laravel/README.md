@@ -11,15 +11,54 @@ lando laravel-install --react --pest --npm
 lando composer run dev         # Vite on http://localhost:5173, queue and logs
 ```
 
+## Screens: how the app draws them
+
+`lando laravel-install --ui=<choice>` picks how the app draws its screens. In a terminal,
+without `--ui`, it shows these choices explained and asks (the text is in `.lando/ui/choices.txt`).
+A starter kit option given straight to the installer (`--react`, `--livewire`...) also answers it.
+
+| `--ui` | How it works | Login | Changing screens | Closest thing in WordPress |
+|---|---|---|---|---|
+| `inertia-react` (default in the menu) | The pages are React components. Routes, data and login stay in Laravel; each controller hands its page the data, with no API in between. Official starter kit, with shadcn/ui and typed routes | Ready (starter kit) | No reload | — |
+| `inertia-vue`, `inertia-svelte` | The same, with Vue or Svelte | Ready | No reload | — |
+| `livewire` | Components written in PHP. The server renders them and updates parts of the page on each interaction, without writing JavaScript | Ready | Partial updates | — |
+| `blade` | PHP templates rendered by the server; every click is a new page. No JavaScript to build | Not included | Reload | A classic PHP theme |
+| `php-react` | Laravel owns the routes and the session. Each screen is a Blade page with an empty `div`; `@vite` loads the React bundle, and React reads a JSON API on the same domain with the session cookie. The API also takes Sanctum tokens, so another client can use it | Not included (add Fortify, or Socialite for GitHub); the session then covers the pages and the API | Reload between pages; inside a page, React can change the URL without reloading | Plugin screens in the admin (Give): `add_menu_page` + `wp_enqueue_script` + REST API with the cookie and a nonce |
+| `spa` | A separate React app in `frontend/` (Vite, React Router) that only talks to a Laravel JSON API. React owns the screens, the routes and the login | A Sanctum token, kept by the React app and sent as `Authorization: Bearer` | No reload | A React app over the WordPress REST API with a JWT, like [wapuus](https://github.com/glaubersilva/wapuus) |
+
+Every other option goes to the installer (`--pest`, `--npm`, `--boost`...). For `blade`,
+`php-react` and `spa` there is no starter kit, so the installer runs with `--no-interaction`:
+pass the choices you want as options.
+
+What lenv adds for `php-react`:
+
+- `php artisan install:api` (Sanctum and `routes/api.php`), the `HasApiTokens` trait on `User`,
+  and `statefulApi()` in `bootstrap/app.php`, so the API accepts the browser's session.
+- React in the app's own Vite build (`@vitejs/plugin-react`, `@viteReactRefresh`).
+- An example screen to copy: `/example` (`resources/views/screens/example.blade.php` and
+  `resources/js/screens/example.jsx`, with the page data in `data-initial`, like
+  `wp_localize_script`) reading `/api/example`.
+- Daily work is the same as any Laravel app: `lando composer run dev`.
+
+What lenv adds for `spa`:
+
+- `php artisan install:api`, `HasApiTokens`, and the routes `POST /api/login` (email and password
+  → token), `GET /api/user` and `POST /api/logout`, plus `GET /api/example`.
+- The React app in `frontend/`, with `VITE_API_URL=https://<name>.lndo.site/api` in
+  `frontend/.env`, and a test user (`test@example.com` / `password`).
+- Develop with `cd frontend && lando npm run dev` (http://localhost:5173, the port the
+  environment publishes, so not at the same time as Laravel's own Vite), and build with
+  `lando npm run build` into `frontend/dist/`, which can be hosted anywhere. Laravel's default
+  CORS settings let it call `/api/*` from another origin.
+
 ## Who decides what
 
 | `lenv new` (the environment) | `lando laravel-install` (the app) |
 |---|---|
-| PHP, database, database tool, webserver, Xdebug | Starter kit, tests, Boost, npm, and whatever else the Laravel installer asks |
+| PHP, database, database tool, webserver, Redis, Reverb, Xdebug | How the app draws its screens (`--ui`, above), and through the installer: tests, Boost, npm, and whatever else it asks |
 
-Everything after `lando laravel-install` goes to `laravel new`. lenv only passes the database
-(`--database`), which belongs to the environment. Without options, the installer asks its own
-questions.
+Everything after `lando laravel-install`, apart from `--ui`, goes to `laravel new`. lenv passes
+the database (`--database`), which belongs to the environment.
 
 The install script creates the app in a temporary folder (the installer refuses a folder that
 is not empty), moves it to the project root, points `.env` at Lando and runs the migrations:
@@ -46,8 +85,9 @@ is not empty), moves it to the project root, points `.env` at Lando and runs the
 | Reverb | `no`, `yes` — WebSockets on `wss://reverb.<name>.lndo.site`; `lando reverb` starts the server | `no` |
 | Xdebug | `off`, `debug` | `off` |
 
-Starter kits checked end to end through `lando laravel-install`: React, Vue, Svelte and
-Livewire, with PHPUnit or Pest. Laravel Boost installs too (see Known limits).
+Screens checked end to end through `lando laravel-install`: every `--ui` choice (the Inertia
+kits for React, Vue and Svelte, Livewire, Blade, php-react and spa), with PHPUnit or Pest.
+Laravel Boost installs too (see Known limits).
 
 A setting with a single option is not asked. Each option was added only after it passed the
 end-to-end tests (`tests/e2e.php`).

@@ -1,10 +1,10 @@
 #!/bin/sh
-# lando laravel-install [installer options]
+# lando laravel-install [--ui=<choice>] [installer options]
 #
 # Creates the Laravel app in the project folder with the official installer, then points its
-# .env at this Lando environment and runs the migrations. Every option goes to `laravel new`
-# (starter kit, tests, Boost, npm...); lenv only passes the database, which belongs to the
-# environment. Without options, the installer asks its own questions.
+# .env at this Lando environment and runs the migrations. lenv passes the database, which
+# belongs to the environment, and asks how the app draws its screens (--ui, explained in
+# .lando/ui/choices.txt). Every other option goes to `laravel new` (tests, Boost, npm...).
 
 set -e
 
@@ -14,6 +14,45 @@ if [ -f artisan ]; then
   echo "[lenv] There is already an artisan file here: the Laravel app is installed."
   exit 1
 fi
+
+# --ui: how the app draws its screens. Taken out of the options before they reach the installer.
+UI=""
+for arg do
+  shift
+  case "$arg" in
+    --ui=*) UI="${arg#--ui=}" ;;
+    *) set -- "$@" "$arg" ;;
+  esac
+done
+
+# A starter kit option given to the installer already answers the question.
+if [ -z "$UI" ]; then
+  case " $* " in
+    *" --react "*|*" --vue "*|*" --svelte "*|*" --livewire "*) UI="installer" ;;
+  esac
+fi
+
+# In a terminal, explain the choices and ask; without one, the installer decides as before.
+if [ -z "$UI" ] && [ -t 0 ]; then
+  cat /app/.lando/ui/choices.txt
+  printf "Screens [inertia-react]: "
+  read -r UI
+  UI="${UI:-inertia-react}"
+fi
+
+case "$UI" in
+  inertia-react) set -- --react "$@" ;;
+  inertia-vue) set -- --vue "$@" ;;
+  inertia-svelte) set -- --svelte "$@" ;;
+  livewire) set -- --livewire "$@" ;;
+  # No starter kit: --no-interaction makes the installer skip its starter kit question.
+  blade|php-react|spa) set -- --no-interaction "$@" ;;
+  ""|installer) ;;
+  *)
+    echo "[lenv] Unknown --ui=$UI. Choose from: inertia-react, inertia-vue, inertia-svelte, livewire, blade, php-react, spa (see .lando/ui/choices.txt)."
+    exit 1
+    ;;
+esac
 
 echo "[lenv] Updating the Laravel installer..."
 composer global require laravel/installer --no-interaction --quiet
@@ -82,12 +121,52 @@ if [ "$LENV_REVERB" = "yes" ]; then
   fi
 fi
 
+# php-react and spa: an API with Sanctum, and lenv's example (.lando/ui/apply.php).
+if [ "$UI" = "php-react" ] || [ "$UI" = "spa" ]; then
+  echo "[lenv] Installing the API (Sanctum) and the $UI example..."
+  php artisan install:api --no-interaction
+  php /app/.lando/ui/apply.php "$UI"
+fi
+
+if [ "$UI" = "php-react" ]; then
+  npm install --no-audit --no-fund
+  npm install --no-audit --no-fund react react-dom
+  npm install --no-audit --no-fund --save-dev @vitejs/plugin-react
+  npm run build
+fi
+
+if [ "$UI" = "spa" ]; then
+  (
+    cd frontend
+    npm install --no-audit --no-fund react react-dom react-router-dom
+    npm install --no-audit --no-fund --save-dev vite @vitejs/plugin-react
+    npm run build
+  )
+fi
+
 php artisan config:clear --quiet
 php artisan migrate --force
 
+if [ "$UI" = "spa" ]; then
+  # The test user of the example login: test@example.com / password.
+  php artisan db:seed --force
+fi
+
 echo ""
 echo "[lenv] Laravel is installed: https://fx-laravel.lndo.site"
-echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:5173, queue and logs)"
+case "$UI" in
+  php-react)
+    echo "[lenv] Example screen: https://fx-laravel.lndo.site/example (API: /api/example)"
+    echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:5173, queue and logs)"
+    ;;
+  spa)
+    echo "[lenv] The React app is in frontend/. API: https://fx-laravel.lndo.site/api"
+    echo "[lenv] Next: cd frontend && lando npm run dev   (http://localhost:5173, log in as test@example.com / password)"
+    ;;
+  *)
+    echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:5173, queue and logs)"
+    ;;
+esac
 if [ "$LENV_REVERB" = "yes" ]; then
   echo "[lenv]       lando reverb            (WebSockets on wss://reverb.fx-laravel.lndo.site)"
 fi

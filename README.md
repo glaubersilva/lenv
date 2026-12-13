@@ -87,6 +87,11 @@ lando laravel-install --react --pest --npm   # Laravel PHP: options go to the La
 Then open `https://mysite.lndo.site`. If `lando start` fails on WSL2 (especially after a Docker
 Desktop update), run `lenv doctor` then `lenv fix`.
 
+For Laravel, `lando laravel-install` first asks how the app draws its screens, with each choice
+explained: Inertia with React, Vue or Svelte, Livewire, Blade, **PHP pages with a React app
+mounted** (like plugin screens in the WordPress admin) or a **separate React app over a JSON
+API**. See [environments/laravel/README.md](environments/laravel/README.md#screens-how-the-app-draws-them).
+
 Every question can be answered as an option, for scripts and AI agents:
 
 ```bash
