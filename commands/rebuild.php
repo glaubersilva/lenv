@@ -24,17 +24,7 @@ echo "Files in .lando/ belong to lenv; the rest of the project is never touched.
 
 print_address_changes(file_get_contents($projectDir . '/.lando.yml'), render_lando_file($env, $values));
 
-// Files an older lenv wrote in the project root. lenv cannot know whether they were edited, so
-// it leaves them; their current versions now live in .lando/.
-$older = array_values(array_filter($env['legacy_files'] ?? [], fn ($file) => is_file($projectDir . '/' . $file)));
-if ($older !== []) {
-    echo "ℹ  An older lenv wrote these files in the project root. lenv no longer updates them\n";
-    echo "   (the current ones are in .lando/). If you did not edit them, you can delete them:\n";
-    foreach ($older as $file) {
-        echo "     {$file}\n";
-    }
-    echo "\n";
-}
+print_legacy_files_note($env, $projectDir);
 
 if (!ask_confirm($cli, "Proceed?")) {
     abort("Aborted.");

@@ -186,6 +186,26 @@ function print_address_changes(string $before, string $after): void
 }
 
 /**
+ * Name the files an older Lenv wrote in the project root (the definition's `legacy_files`) that
+ * are still there. Lenv cannot know whether they were edited, so it leaves them; their current
+ * versions live in .lando/.
+ */
+function print_legacy_files_note(array $env, string $projectDir): void
+{
+    $older = array_values(array_filter($env['legacy_files'] ?? [], fn ($file) => is_file($projectDir . '/' . $file)));
+    if ($older === []) {
+        return;
+    }
+
+    echo "ℹ  An older Lenv wrote these files in the project root. Lenv no longer updates them\n";
+    echo "   (the current ones are in .lando/). If you did not edit them, you can delete them:\n";
+    foreach ($older as $file) {
+        echo "     {$file}\n";
+    }
+    echo "\n";
+}
+
+/**
  * Where lenv keeps its own README in every project (with .lando/docs/ next to it).
  */
 const LENV_README = '.lando/README.md';

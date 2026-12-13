@@ -86,8 +86,8 @@ The rules of the organization:
 | `fragments` | `fn (array $values): array` — the shared services to insert (`shared/fragments/`) |
 | `landofile` | `fn (string $content, array $values): string` — the edits to the Landofile template for these answers (the recipe's `config` keys, the proxy service, extra tooling). It only ever sees the `.lando.yml` |
 | `apply` | `fn (string $content, array $values): string` — the environment's own placeholders, replaced in every file made from a template (the Landofile, scripts, the README). Keep it to placeholders: a pattern meant for the Landofile would also rewrite the examples in the docs |
-| `files` | `fn (array $values): array` — the files per group: `lando` (new, update, rebuild), `docs` (new, rebuild: `.lando/README.md` and `.lando/docs/`) and `extras` (new only) |
-| `legacy_files` | Files an older Lenv wrote in the project root; `lenv rebuild` lists the ones that exist and leaves them |
+| `files` | `fn (array $values): array` — the files per group: `lando` (what Lando needs: scripts, `php.ini`) and `docs` (`.lando/README.md` and `.lando/docs/`), both written by new, update and rebuild, and `extras` (new only) |
+| `legacy_files` | Files an older Lenv wrote in the project root; `lenv update` and `lenv rebuild` list the ones that exist and leave them |
 | `urls`, `next_steps` | What the `lenv new` summary and `lenv status` show, and the steps after `lando start` |
 | `update_warnings` | What `lenv update` warns before applying |
 | `legacy_values` | How to read a `.lando.yml` written before Lenv saved its choices |
@@ -178,8 +178,8 @@ Then inside the project: `lando rebuild -y`
 |---|---|
 | `lenv new` | Wizard — asks the type (when there is more than one environment), name, folder and the environment's questions; writes the project |
 | `lenv status` | Show the project type, URLs, saved choices and Xdebug state (`[folder]` optional) |
-| `lenv update` | Ask the environment's questions again with the current answers as defaults; rewrites the `lando` group |
-| `lenv rebuild` | Rewrites the `lando` and `docs` groups; keeps `README.md` unless you opt in to replace it |
+| `lenv update` | Ask the environment's questions again with the current answers as defaults; rewrites the `lando` and `docs` groups, so the project README shows the new answers |
+| `lenv rebuild` | Rewrites the `lando` and `docs` groups with the saved answers. A `README.md` or `docs/` in the project root is never touched |
 | `lenv remove` | Runs `lando destroy`, removes what it leaves (the Docker volumes of services an update removed, the images built from a Dockerfile, the app's certificates in `~/.lando/certs`), then deletes the project folder without following symbolic links; asks for confirmation (default: no). It stops before deleting anything when `lando` is missing or `lando destroy` fails |
 | `lenv doctor` | Check Docker/Lando/WSL readiness; orphan build-engine `.exe` files are warnings only |
 | `lenv fix` | WSL2 recovery wrapper (clean orphans, `lando update`, then `lando start`) |

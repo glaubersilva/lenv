@@ -38,13 +38,16 @@ if (isset($env['update_warnings'])) {
     echo $env['update_warnings']($project, $values);
 }
 print_address_changes(file_get_contents($projectDir . '/.lando.yml'), render_lando_file($env, $values));
+print_legacy_files_note($env, $projectDir);
 
 if (!ask_confirm($cli, "Apply changes?")) {
     abort("Aborted.");
 }
 
 echo "\n";
-foreach (write_project_files($projectDir, $env, $values, ['lando']) as $label) {
+// The README and the guides in .lando/ show the answers, so they are rewritten with them.
+$extra = ['__PROJECT_IDE_PATH__' => ide_project_path($projectDir)];
+foreach (write_project_files($projectDir, $env, $values, ['lando', 'docs'], $extra) as $label) {
     echo "  ✔ {$label}\n";
 }
 
