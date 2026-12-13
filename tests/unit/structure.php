@@ -23,16 +23,16 @@ test('structure: lenv new saves the type and every answer as # lenv- comments af
     $lando = file_get_contents($cwd . '/saved.lndo.site/.lando.yml');
 
     assert_contains(
-        "name: saved\n# lenv-type: wordpress\n# lenv-php: 8.1\n# lenv-database: mysql:8.0\n# lenv-webserver: nginx\n# lenv-xdebug: debug\n",
+        "name: saved\n# lenv-type: wordpress\n# lenv-php: 8.1\n# lenv-database: mysql:8.0\n# lenv-db-tool: adminer\n# lenv-webserver: nginx\n# lenv-xdebug: debug\n",
         $lando
     );
 });
 
 test('structure: the saved comments win over the recipe config when reading a project back', function () {
-    $lando  = "name: x\n# lenv-type: wordpress\n# lenv-php: 8.0\n# lenv-database: mariadb:10.6\n# lenv-webserver: nginx\n# lenv-xdebug: off\nconfig:\n  php: '8.3'\n  via: apache\n";
+    $lando  = "name: x\n# lenv-type: wordpress\n# lenv-php: 8.0\n# lenv-database: mariadb:10.6\n# lenv-db-tool: adminer\n# lenv-webserver: nginx\n# lenv-xdebug: off\nconfig:\n  php: '8.3'\n  via: apache\n";
     $values = read_project_values($lando);
 
-    assert_same(['type' => 'wordpress', 'name' => 'x', 'php' => '8.0', 'database' => 'mariadb:10.6', 'webserver' => 'nginx', 'xdebug' => 'off'], $values);
+    assert_same(['type' => 'wordpress', 'name' => 'x', 'php' => '8.0', 'database' => 'mariadb:10.6', 'db-tool' => 'adminer', 'webserver' => 'nginx', 'xdebug' => 'off'], $values);
 });
 
 /**
@@ -73,7 +73,7 @@ test('structure: lenv update on a project in the old format keeps its choices an
 
     assert_same(0, $result['exit'], $result['output']);
     $values = read_project_values(file_get_contents($dir . '/.lando.yml'));
-    assert_same(['type' => 'wordpress', 'name' => 'fx-frankenphp', 'php' => '8.3', 'database' => 'mariadb:10.6', 'webserver' => 'frankenphp', 'xdebug' => 'debug'], $values);
+    assert_same(['type' => 'wordpress', 'name' => 'fx-frankenphp', 'php' => '8.3', 'database' => 'mariadb:10.6', 'db-tool' => 'phpmyadmin', 'webserver' => 'frankenphp', 'xdebug' => 'debug'], $values);
     assert_contains('# lenv-type: wordpress', file_get_contents($dir . '/.lando.yml'));
 });
 
@@ -86,8 +86,18 @@ foreach (array_keys(fixture_cases()) as $fixture) {
         $result = run_lenv(['rebuild', 'legacy.lndo.site', '--yes'], $cwd);
 
         assert_same(0, $result['exit'], $result['output']);
+
+        // The same choices through lenv new, in another folder.
+        $values = read_project_values(file_get_contents($dir . '/.lando.yml'));
+        $fresh  = scratch_dir();
+        $args   = ['new', '--name=' . $values['name'], '--folder=fresh', '--yes'];
+        foreach (array_diff_key($values, ['type' => 1, 'name' => 1]) as $key => $value) {
+            $args[] = "--{$key}={$value}";
+        }
+        run_lenv($args, $fresh);
+
         foreach (['.lando.yml', '.lando/php.ini', '.lando/ensure-db-creds.sh', 'docs/environment.md', 'docs/troubleshooting.md'] as $file) {
-            assert_same(file_get_contents(SNAPSHOT_DIR . "/{$fixture}/files/{$file}"), file_get_contents($dir . '/' . $file), $file);
+            assert_same(file_get_contents($fresh . '/fresh/' . $file), file_get_contents($dir . '/' . $file), $file);
         }
     });
 }
@@ -170,4 +180,10 @@ test('structure: lenv xdebug refuses an environment that does not declare it', f
 
     assert_same(1, $result['exit']);
     assert_contains('not available for Sample projects', $result['output']);
+});
+
+test('structure: the Docker Compose project name drops dashes, dots and underscores like Lando does', function () {
+    assert_same('mysite', lando_compose_project('mysite'));
+    assert_same('localmysite', lando_compose_project('local.my-site'));
+    assert_same('lenve2e12', lando_compose_project('lenv-e2e-12'));
 });

@@ -2,6 +2,7 @@ name: fx-litespeed
 # lenv-type: wordpress
 # lenv-php: 8.1
 # lenv-database: mysql:5.7
+# lenv-db-tool: none
 # lenv-webserver: litespeed
 # lenv-xdebug: off
 recipe: wordpress
@@ -18,8 +19,6 @@ proxy:
     - fx-litespeed.lndo.site
   mail:
     - mail.fx-litespeed.lndo.site
-  phpmyadmin:
-    - phpmyadmin.fx-litespeed.lndo.site:80
 
 services:
   database:
@@ -51,12 +50,6 @@ services:
     type: mailpit
     mailFrom:
       - appserver
-
-  # Database manager
-  phpmyadmin:
-    type: phpmyadmin
-    hosts:
-      - database
 
 tooling:
   # lando composer <command> — runs inside the container (correct PHP + extensions)

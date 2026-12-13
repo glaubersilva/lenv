@@ -50,6 +50,6 @@ foreach (environment_names() as $type) {
     });
 }
 
-test('e2e sets: WordPress has 56 combinations (5 PHP x 4 databases x 3 webservers, minus FrankenPHP with PHP 7.4)', function () {
-    assert_same(56, count(e2e_all_combinations('wordpress')));
+test('e2e sets: WordPress has 168 combinations (5 PHP x 4 databases x 3 tools x 3 webservers, minus FrankenPHP with PHP 7.4)', function () {
+    assert_same(168, count(e2e_all_combinations('wordpress')));
 });

@@ -2,6 +2,7 @@ name: fx-apache
 # lenv-type: wordpress
 # lenv-php: 8.3
 # lenv-database: mysql:8.0
+# lenv-db-tool: adminer
 # lenv-webserver: apache
 # lenv-xdebug: off
 recipe: wordpress
@@ -18,8 +19,8 @@ proxy:
     - fx-apache.lndo.site
   mail:
     - mail.fx-apache.lndo.site
-  phpmyadmin:
-    - phpmyadmin.fx-apache.lndo.site:80
+  adminer:
+    - db.fx-apache.lndo.site:8080
 
 services:
   database:
@@ -52,11 +53,17 @@ services:
     mailFrom:
       - appserver
 
-  # Database manager
-  phpmyadmin:
-    type: phpmyadmin
-    hosts:
-      - database
+  # Database manager: Adminer (server: database; it does not accept an empty password)
+  adminer:
+    api: 3
+    type: lando
+    services:
+      image: adminer:6
+      command: docker-php-entrypoint php -S 0.0.0.0:8080 -t /var/www/html
+      ports:
+        - "8080"
+      environment:
+        ADMINER_DEFAULT_SERVER: database
 
 tooling:
   # lando composer <command> — runs inside the container (correct PHP + extensions)

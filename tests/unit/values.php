@@ -10,7 +10,8 @@ foreach (fixture_cases() as $fixture => $case) {
 
         assert_same($case['name'], $values['name']);
         foreach ($case['values'] as $key => $expected) {
-            assert_same($expected, $values[$key], "{$key} in {$fixture}");
+            // Every project of the old format has phpMyAdmin, whatever the case creates today.
+            assert_same($key === 'db-tool' ? 'phpmyadmin' : $expected, $values[$key], "{$key} in {$fixture}");
         }
     });
 }
@@ -18,7 +19,8 @@ foreach (fixture_cases() as $fixture => $case) {
 test('values: a .lando.yml without lenv settings falls back to the defaults', function () {
     $values = read_project_values("name: bare\nrecipe: wordpress\n");
 
-    assert_same(['type' => 'wordpress', 'name' => 'bare', 'php' => '8.3', 'database' => 'mysql:8.0', 'webserver' => 'apache', 'xdebug' => 'off'], $values);
+    // No phpMyAdmin service in the file: no database tool.
+    assert_same(['type' => 'wordpress', 'name' => 'bare', 'php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'none', 'webserver' => 'apache', 'xdebug' => 'off'], $values);
 });
 
 test('values: project names allow lowercase letters, digits, dots and hyphens', function () {

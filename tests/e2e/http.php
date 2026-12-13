@@ -71,3 +71,29 @@ function phpmyadmin_lists_database(string $url, string $database): bool
         && str_contains($list['body'], 'route=/logout')
         && preg_match('/data-filter-row="' . preg_quote(strtoupper($database), '/') . '"|>' . preg_quote($database, '/') . '</', $list['body']) === 1;
 }
+
+/**
+ * Log in to Adminer with its form and confirm the database page shows $expect (a table name).
+ * $driver is Adminer's driver name: `server` for MySQL and MariaDB, `pgsql` for PostgreSQL.
+ */
+function adminer_login(string $url, string $driver, string $user, string $password, string $database, string $expect): bool
+{
+    $jar   = http_cookie_jar();
+    $form  = http_request($url . '/', ['cookies' => $jar]);
+    $token = html_input_value(str_replace("'", '"', $form['body']), 'token') ?? '';
+    http_request($url . '/', [
+        'cookies' => $jar,
+        'follow'  => true,
+        'post'    => [
+            'auth'  => ['driver' => $driver, 'server' => 'database', 'username' => $user, 'password' => $password, 'db' => $database],
+            'token' => $token,
+        ],
+    ]);
+
+    $query = http_build_query([$driver => 'database', 'username' => $user, 'db' => $database]);
+    $page  = http_request($url . '/?' . $query, ['cookies' => $jar, 'follow' => true]);
+
+    return $page['status'] === 200
+        && !str_contains($page['body'], 'name="auth[password]"')
+        && str_contains($page['body'], $expect);
+}

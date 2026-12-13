@@ -38,9 +38,13 @@ final class E2eContext
     }
 }
 
-/** The step names, in order, as columns of the result table. */
-function e2e_steps(): array
+/** The step names of a regular case and of a migration case, in order. */
+function e2e_steps(array $case): array
 {
+    if (isset($case['migrate-from'])) {
+        return ['create', 'start', 'install', 'old-urls', 'rebuild', 'site', 'email', 'db-tool', 'gone', 'files', 'update', 'destroy'];
+    }
+
     return ['create', 'start', 'install', 'site', 'email', 'db-tool', 'status', 'xdebug', 'update', 'destroy'];
 }
 
@@ -80,7 +84,7 @@ function e2e_main(array $argv): int
     foreach ($cases as $i => $case) {
         $ctx = new E2eContext($workspace, $case, e2e_spec($case['type']), $i + 1, $logDir);
         // Xdebug and "change an option" run once per webserver of each environment.
-        $groupKey = $case['type'] . '/' . $case['webserver'];
+        $groupKey = $case['type'] . '/' . ($case['webserver'] ?? 'migration');
         $once     = !isset($seen[$groupKey]);
         $seen[$groupKey] = true;
 
@@ -152,6 +156,13 @@ function e2e_build_cases(string $set, array $filter): array
             'pairs' => e2e_pairwise(e2e_all_combinations($type)),
             'all'   => e2e_all_combinations($type),
         };
+
+        // The migration cases start from a .lando.yml in the format of an older lenv.
+        if (array_diff(array_keys($filter), ['type']) === []) {
+            foreach ($spec['migrations'] ?? [] as $migration) {
+                $typeCases[] = $migration;
+            }
+        }
 
         foreach ($typeCases as $case) {
             $case = ['type' => $type] + $case;
@@ -345,13 +356,13 @@ function e2e_wait(int $seconds, callable $check, string $what): void
 
 function e2e_run_case(E2eContext $ctx, bool $once): array
 {
-    $steps = array_fill_keys(e2e_steps(), '-');
+    $steps = array_fill_keys(e2e_steps($ctx->case), '-');
     e2e_say('▶ ' . $ctx->name . ': ' . case_label($ctx->case));
     file_put_contents($ctx->log, '# ' . case_label($ctx->case) . "\n");
 
     e2e_cleanup_leftovers($ctx);
 
-    $plan = [
+    $plan = isset($ctx->case['migrate-from']) ? e2e_migration_plan($ctx) : [
         'create'  => fn () => e2e_step_create($ctx),
         'start'   => fn () => e2e_step_start($ctx),
         'install' => fn () => ($ctx->spec['install'])($ctx),
@@ -488,17 +499,38 @@ function e2e_step_db_tool(E2eContext $ctx): void
 }
 
 /**
- * Log in to the database tool of the project and confirm it lists the app database.
+ * Log in to the database tool of the project and confirm it shows the app database. The tool
+ * answers on db.<project>.lndo.site whatever it is (decision 1 of the plan); with `none` that
+ * address must not exist.
  */
 function e2e_check_db_tool(E2eContext $ctx, array $tool): void
 {
-    $url = 'http://' . $ctx->host($tool['subdomain']);
+    $url = 'http://' . $ctx->host($tool['subdomain'] ?? 'db');
+
+    if ($tool['tool'] === 'none') {
+        $response = http_request($url . '/');
+        if ($response['status'] !== 404) {
+            throw new E2eFailure("{$url} answered {$response['status']}, but the project has no database tool");
+        }
+        return;
+    }
+
+    // Right after a rebuild the tool may answer before the database accepts connections.
+    if ($tool['tool'] === 'adminer') {
+        e2e_wait(
+            120,
+            fn () => adminer_login($url, $tool['driver'], $tool['user'], $tool['password'], $tool['database'], $tool['expect']),
+            "Adminer at {$url} to log in as {$tool['user']} and show {$tool['expect']} in {$tool['database']}"
+        );
+        return;
+    }
 
     if ($tool['tool'] === 'phpmyadmin') {
-        e2e_wait(90, fn () => http_request($url . '/')['status'] === 200, "{$url} to answer");
-        if (!phpmyadmin_lists_database($url, $tool['database'])) {
-            throw new E2eFailure("phpMyAdmin at {$url} is not signed in or does not list {$tool['database']}");
-        }
+        e2e_wait(
+            120,
+            fn () => phpmyadmin_lists_database($url, $tool['database']),
+            "phpMyAdmin at {$url} to be signed in and list {$tool['database']}"
+        );
         return;
     }
 
@@ -566,12 +598,102 @@ function e2e_step_destroy(E2eContext $ctx): void
 }
 
 // ---------------------------------------------------------------------------------------------
+// Migration: a project in an older lenv format, brought up to date by lenv rebuild and lenv update.
+
+function e2e_migration_plan(E2eContext $ctx): array
+{
+    $fixture = E2E_ROOT . '/tests/fixtures/' . $ctx->case['migrate-from'] . '/files';
+    $old     = [];
+
+    return [
+        'create'   => function () use ($ctx, $fixture, &$old) {
+            $old = e2e_copy_fixture($ctx, $fixture);
+        },
+        'start'    => fn () => e2e_step_start($ctx),
+        'install'  => fn () => ($ctx->spec['install'])($ctx),
+        'old-urls' => function () use ($ctx, &$old) {
+            foreach (e2e_service_hosts($ctx, $old['.lando.yml']) as $host) {
+                e2e_wait(90, fn () => http_request("http://{$host}/")['status'] === 200, "http://{$host} to answer before the rebuild");
+            }
+        },
+        'rebuild'  => function () use ($ctx) {
+            e2e_lenv($ctx, ['rebuild', $ctx->folder, '--yes']);
+            e2e_lando($ctx, 'rebuild -y', 1500);
+        },
+        'site'     => fn () => ($ctx->spec['check_site'])($ctx),
+        'email'    => fn () => e2e_step_email($ctx),
+        'db-tool'  => fn () => e2e_check_db_tool($ctx, ($ctx->spec['db_tool'])($ctx, $ctx->case['expect-db-tool'])),
+        'gone'     => function () use ($ctx, &$old) {
+            $now = file_get_contents($ctx->dir . '/.lando.yml');
+            foreach (array_diff(e2e_service_hosts($ctx, $old['.lando.yml']), proxy_hosts($now)) as $host) {
+                $status = http_request("http://{$host}/")['status'];
+                if ($status !== 404) {
+                    throw new E2eFailure("http://{$host} still answers {$status} after the rebuild");
+                }
+            }
+        },
+        'files'    => function () use ($ctx, &$old) {
+            foreach ($ctx->spec['migration_kept_files'] ?? [] as $file) {
+                if (!is_file($ctx->dir . '/' . $file) || file_get_contents($ctx->dir . '/' . $file) !== $old[$file]) {
+                    throw new E2eFailure("{$file} changed or disappeared; lenv must leave it as it was");
+                }
+            }
+        },
+        'update'   => function () use ($ctx) {
+            $change = $ctx->case['update-to'];
+            e2e_lenv($ctx, ['update', $ctx->folder, '--yes', "--db-tool={$change}"]);
+            e2e_lando($ctx, 'rebuild -y', 1500);
+            e2e_check_db_tool($ctx, ($ctx->spec['db_tool'])($ctx, $change));
+        },
+    ];
+}
+
+/**
+ * Copy a fixture project into the workspace under this case's name. Returns the original files.
+ */
+function e2e_copy_fixture(E2eContext $ctx, string $fixture): array
+{
+    $files   = [];
+    $items   = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($fixture, FilesystemIterator::SKIP_DOTS));
+    $oldName = null;
+    foreach ($items as $item) {
+        if ($item->isFile()) {
+            $files[substr($item->getPathname(), strlen($fixture) + 1)] = file_get_contents($item->getPathname());
+        }
+    }
+
+    preg_match('/^name:\s*(.+)$/m', $files['.lando.yml'], $m);
+    $oldName = trim($m[1]);
+
+    $copied = [];
+    foreach ($files as $path => $content) {
+        $content = str_replace(['__FIXTURE_PROJECT_DIR__', $oldName], [$ctx->dir, $ctx->name], $content);
+        $target  = $ctx->dir . '/' . $path;
+        if (!is_dir(dirname($target))) {
+            mkdir(dirname($target), 0755, true);
+        }
+        file_put_contents($target, $content);
+        $copied[$path] = $content;
+    }
+
+    return $copied;
+}
+
+/**
+ * The hostnames of a .lando.yml other than the site itself: the shared services.
+ */
+function e2e_service_hosts(E2eContext $ctx, string $lando): array
+{
+    return array_values(array_filter(proxy_hosts($lando), fn ($host) => $host !== $ctx->host()));
+}
+
+// ---------------------------------------------------------------------------------------------
 // Cleanup. Only ever touches lenv-e2e- projects inside the run's workspace.
 
 /** The Docker Compose project name Lando derives from the app name. */
 function e2e_compose_project(E2eContext $ctx): string
 {
-    return preg_replace('/[-_.]+/', '', strtolower($ctx->name));
+    return lando_compose_project($ctx->name);
 }
 
 function e2e_docker_leftovers(E2eContext $ctx): string
@@ -613,17 +735,25 @@ function e2e_destroy(E2eContext $ctx): void
 
 function e2e_print_table(array $results): void
 {
-    $steps  = e2e_steps();
     $labels = array_map(fn ($r) => case_label($r['case']), $results);
     $width  = max(array_map('strlen', array_merge($labels, ['case'])));
 
-    echo "\n" . str_pad('case', $width) . '  ' . implode('  ', array_map(fn ($s) => str_pad($s, 7), $steps)) . "\n";
+    // One table per kind of case (regular, migration), each with its own steps as columns.
+    $kinds = [];
     foreach ($results as $i => $result) {
-        $cells = array_map(
-            fn ($s) => str_pad(['ok' => '✔', 'fail' => '✖', '-' => '-', '·' => '·'][$result['steps'][$s]], 7 + 2),
-            $steps
-        );
-        echo str_pad($labels[$i], $width) . '  ' . implode('', $cells) . "\n";
+        $kinds[implode(',', array_keys($result['steps']))][] = $i;
+    }
+
+    foreach ($kinds as $columns => $indexes) {
+        $steps = explode(',', $columns);
+        echo "\n" . str_pad('case', $width) . '  ' . implode('  ', array_map(fn ($s) => str_pad($s, 8), $steps)) . "\n";
+        foreach ($indexes as $i) {
+            $cells = array_map(
+                fn ($s) => str_pad(['ok' => '✔', 'fail' => '✖', '-' => '-', '·' => '·'][$results[$i]['steps'][$s]], 8 + 4),
+                $steps
+            );
+            echo str_pad($labels[$i], $width) . '  ' . implode('', $cells) . "\n";
+        }
     }
     echo "\n✔ passed  ✖ failed  - not reached  · not run in this case (once per webserver)\n";
 }

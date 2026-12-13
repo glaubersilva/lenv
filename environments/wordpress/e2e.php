@@ -11,9 +11,15 @@ return [
     'fixed' => ['xdebug'],
 
     'smoke' => [
-        ['php' => '8.3', 'database' => 'mysql:8.0', 'webserver' => 'apache'],
-        ['php' => '8.3', 'database' => 'mariadb:11.4', 'webserver' => 'nginx'],
-        ['php' => '8.3', 'database' => 'mysql:8.0', 'webserver' => 'frankenphp'],
+        ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'adminer', 'webserver' => 'apache'],
+        ['php' => '8.3', 'database' => 'mariadb:11.4', 'db-tool' => 'phpmyadmin', 'webserver' => 'nginx'],
+        ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'none', 'webserver' => 'frankenphp'],
+    ],
+
+    // A project written by lenv before Mailpit and the database tool choice (tests/fixtures/apache):
+    // lenv rebuild keeps phpMyAdmin, then lenv update switches it to Adminer.
+    'migrations' => [
+        ['migrate-from' => 'apache', 'expect-db-tool' => 'phpmyadmin', 'update-to' => 'adminer'],
     ],
 
     'expected_files' => fn (E2eContext $ctx) => array_merge(
@@ -53,12 +59,13 @@ return [
         },
     ],
 
-    'db_tool' => fn (E2eContext $ctx) => [
-        'tool'      => 'phpmyadmin',
-        'subdomain' => 'phpmyadmin',
-        'user'      => 'admin',
-        'password'  => 'admin',
-        'database'  => 'wordpress',
+    'db_tool' => fn (E2eContext $ctx, ?string $tool = null) => [
+        'tool'     => $tool ?? $ctx->case['db-tool'],
+        'driver'   => 'server',
+        'user'     => 'admin',
+        'password' => 'admin',
+        'database' => 'wordpress',
+        'expect'   => 'wp_options',
     ],
 
     'status_lines' => fn (E2eContext $ctx) => [
@@ -67,5 +74,15 @@ return [
         'Webserver:   ' . $ctx->case['webserver'],
     ],
 
-    'update_change' => fn (E2eContext $ctx) => ['args' => ['--xdebug=debug'], 'status' => 'configured:  debug'],
+    // Switch to the next database tool the database offers.
+    'update_change' => function (E2eContext $ctx): array {
+        $options = db_tool_options($ctx->case['database']);
+        $next    = $options[(array_search($ctx->case['db-tool'], $options, true) + 1) % count($options)];
+
+        return [
+            'args'    => ["--db-tool={$next}"],
+            'status'  => 'DB tool:     ' . $next,
+            'db_tool' => ($ctx->spec['db_tool'])($ctx, $next),
+        ];
+    },
 ];

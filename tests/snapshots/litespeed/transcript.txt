@@ -13,6 +13,8 @@ Folder name [fx-litespeed.lndo.site]:
 PHP version [8.3]: 
   ⓘ  Press Enter to use default. Options: mysql:8.0, mysql:5.7, mariadb:11.4, mariadb:10.6
 Database [mysql:8.0]: 
+  ⓘ  Press Enter to use default. Options: adminer, phpmyadmin, none
+Database tool [adminer]: 
   ⓘ  Press Enter to use default. Options: apache, nginx, litespeed, frankenphp
   ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
 Webserver [apache]: 
@@ -33,13 +35,13 @@ Xdebug [off]:
 │  Folder:     fx-litespeed.lndo.site/
 │  PHP:        8.1
 │  Database:   mysql:5.7
+│  DB tool:    none
 │  Webserver:  litespeed
 │  Xdebug:     off
 ├─────────────────────────────────────────────────────────
 │  URLs
 │    Site:       https://fx-litespeed.lndo.site
 │    WP Admin:   https://fx-litespeed.lndo.site/wp-admin
-│    phpMyAdmin: http://phpmyadmin.fx-litespeed.lndo.site
 │    Mailpit:    http://mail.fx-litespeed.lndo.site
 └─────────────────────────────────────────────────────────
 

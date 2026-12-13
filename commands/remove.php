@@ -20,7 +20,7 @@ if (!ask_confirm($cli, 'Remove this project permanently?', 'n')) {
 
 echo "\nRemoving...\n";
 
-destroy_lando_app($project['dir']);
+destroy_lando_app($project['dir'], $project['name']);
 echo "  ✔ lando destroy\n";
 
 remove_lenv_project($project['dir']);

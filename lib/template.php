@@ -70,30 +70,6 @@ function apply_template(string $content, array $env, array $values, array $extra
 }
 
 /**
- * Metadata of every fragment: its kind (mail or dbtool), the label shown to people and the
- * subdomain it answers on.
- */
-function fragment_catalog(): array
-{
-    static $catalog = null;
-
-    return $catalog ??= require LENV_DIR . '/shared/fragments/fragments.php';
-}
-
-/**
- * The shared services of a project, in the order they go into the .lando.yml.
- */
-function project_services(array $env, array $values): array
-{
-    $services = [];
-    foreach ($env['fragments']($values) as $name) {
-        $services[$name] = ['name' => $name] + fragment_catalog()[$name];
-    }
-
-    return $services;
-}
-
-/**
  * The `proxy:` and `services:` bodies of a fragment file.
  */
 function read_fragment(string $name): array

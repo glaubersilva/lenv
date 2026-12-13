@@ -2,6 +2,7 @@ name: local.fx-nginx
 # lenv-type: wordpress
 # lenv-php: 8.2
 # lenv-database: mariadb:11.4
+# lenv-db-tool: phpmyadmin
 # lenv-webserver: nginx
 # lenv-xdebug: debug
 recipe: wordpress
@@ -19,7 +20,7 @@ proxy:
   mail:
     - mail.local.fx-nginx.lndo.site
   phpmyadmin:
-    - phpmyadmin.local.fx-nginx.lndo.site:80
+    - db.local.fx-nginx.lndo.site:80
 
 services:
   database:
@@ -52,7 +53,7 @@ services:
     mailFrom:
       - appserver
 
-  # Database manager
+  # Database manager: phpMyAdmin, signed in as root
   phpmyadmin:
     type: phpmyadmin
     hosts:

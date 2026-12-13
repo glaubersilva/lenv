@@ -37,6 +37,7 @@ return [
             'options' => ['mysql:8.0', 'mysql:5.7', 'mariadb:11.4', 'mariadb:10.6'],
             'default' => 'mysql:8.0',
         ],
+        'db-tool' => db_tool_question($answers['database'] ?? 'mysql:8.0'),
         'webserver' => [
             'label'   => 'Webserver',
             'invalid' => 'webserver',
@@ -68,7 +69,7 @@ return [
 
     'template' => fn (array $v) => $templates . ($v['webserver'] === 'frankenphp' ? '/.lando.frankenphp.yml' : '/.lando.yml'),
 
-    'fragments' => fn (array $v) => ['mailpit', 'phpmyadmin'],
+    'fragments' => fn (array $v) => shared_service_fragments('mailpit', $v['db-tool']),
 
     // Substitutions in every file this environment fills: the recipe's config keys, or the
     // FrankenPHP build arguments and services.
@@ -155,6 +156,7 @@ return [
                 'database'  => isset($database[1]) ? trim($database[1]) : null,
                 'webserver' => 'frankenphp',
                 'xdebug'    => isset($xdebug[1]) ? trim($xdebug[1]) : null,
+                'db-tool'   => str_contains($content, 'type: phpmyadmin') ? 'phpmyadmin' : 'none',
             ]);
         }
 
@@ -168,6 +170,8 @@ return [
             'database'  => isset($database[1]) ? trim($database[1]) : null,
             'webserver' => isset($via[1]) ? trim($via[1]) : null,
             'xdebug'    => isset($xdebug[1]) ? trim($xdebug[1]) : null,
+            // Before the choice existed every project had phpMyAdmin; a rebuild keeps it.
+            'db-tool'   => str_contains($content, 'type: phpmyadmin') ? 'phpmyadmin' : 'none',
         ]);
     },
 

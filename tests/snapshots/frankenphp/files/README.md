@@ -18,7 +18,7 @@ Docker Desktop → Settings → Resources → WSL Integration → enable Ubuntu.
 |------------|-------------------------------------------|---------------------------------|
 | Site       | https://fx-frankenphp.lndo.site             | —                               |
 | WP Admin   | https://fx-frankenphp.lndo.site/wp-admin    | admin / admin                   |
-| phpMyAdmin | http://phpmyadmin.fx-frankenphp.lndo.site   | admin / admin                   |
+| DB tool    | http://db.fx-frankenphp.lndo.site           | Adminer: server `database`, admin / admin. phpMyAdmin signs in by itself |
 | Mailpit    | http://mail.fx-frankenphp.lndo.site         | —                               |
 | PHP info   | https://fx-frankenphp.lndo.site/lenv-phpinfo.php | — |
 | Xdebug info | https://fx-frankenphp.lndo.site/lenv-xdebuginfo.php | — |
@@ -107,7 +107,7 @@ Password: admin
 Database: wordpress        (or wordpress_tests)
 ```
 
-Or just use **phpMyAdmin** at http://phpmyadmin.fx-frankenphp.lndo.site — no port lookup needed.
+Or just use the database tool at http://db.fx-frankenphp.lndo.site — no port lookup needed. With Adminer, log in to server `database` as `admin` / `admin`. Change the tool (Adminer, phpMyAdmin or none) with `lenv update`.
 
 ---
 

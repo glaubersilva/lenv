@@ -1,9 +1,9 @@
 proxy:
   phpmyadmin:
-    - phpmyadmin.__PROJECT_NAME__.lndo.site:80
+    - db.__PROJECT_NAME__.lndo.site:80
 
 services:
-  # Database manager
+  # Database manager: phpMyAdmin, signed in as root
   phpmyadmin:
     type: phpmyadmin
     hosts:

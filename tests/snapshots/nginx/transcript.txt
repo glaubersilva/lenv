@@ -13,6 +13,8 @@ Folder name [local.fx-nginx.lndo.site]:
 PHP version [8.3]: 
   ⓘ  Press Enter to use default. Options: mysql:8.0, mysql:5.7, mariadb:11.4, mariadb:10.6
 Database [mysql:8.0]: 
+  ⓘ  Press Enter to use default. Options: adminer, phpmyadmin, none
+Database tool [adminer]: 
   ⓘ  Press Enter to use default. Options: apache, nginx, litespeed, frankenphp
   ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
 Webserver [apache]: 
@@ -25,13 +27,14 @@ Xdebug [off]:
 │  Folder:     nginx_site/
 │  PHP:        8.2
 │  Database:   mariadb:11.4
+│  DB tool:    phpmyadmin
 │  Webserver:  nginx
 │  Xdebug:     debug
 ├─────────────────────────────────────────────────────────
 │  URLs
 │    Site:       https://local.fx-nginx.lndo.site
 │    WP Admin:   https://local.fx-nginx.lndo.site/wp-admin
-│    phpMyAdmin: http://phpmyadmin.local.fx-nginx.lndo.site
+│    phpMyAdmin: http://db.local.fx-nginx.lndo.site
 │    Mailpit:    http://mail.local.fx-nginx.lndo.site
 └─────────────────────────────────────────────────────────
 

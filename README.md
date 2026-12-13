@@ -14,7 +14,7 @@ Every project created by `lenv new` is a self-contained Lando stack:
 |---|---|
 | **WordPress** | Core installed via `lando wp-install`, pretty permalinks, `WP_DEBUG` enabled |
 | **Database** | MySQL or MariaDB (configurable), plus a `wordpress_tests` database for PHPUnit |
-| **phpMyAdmin** | Web UI at `http://phpmyadmin.mysite.lndo.site` — credentials `admin` / `admin` |
+| **Database tool** | Adminer (default), phpMyAdmin or none, at `http://db.mysite.lndo.site` |
 | **Mailpit** | Captures all outgoing email at `http://mail.mysite.lndo.site` |
 | **Xdebug** | Off by default; enable with `lenv update` or `lenv xdebug on` |
 | **IDE integration** | `PHP_IDE_CONFIG` and path mappings pre-configured for PhpStorm / VS Code |
@@ -29,7 +29,7 @@ Every project created by `lenv new` is a self-contained Lando stack:
 |---|---|---|
 | Site | `https://mysite.lndo.site` | — |
 | WP Admin | `https://mysite.lndo.site/wp-admin` | `admin` / `admin` |
-| phpMyAdmin | `http://phpmyadmin.mysite.lndo.site` | `admin` / `admin` |
+| Database tool | `http://db.mysite.lndo.site` | Adminer: server `database`, `admin` / `admin`. phpMyAdmin signs in by itself |
 | Mailpit | `http://mail.mysite.lndo.site` | — |
 
 Project names can include dots (e.g. `local.mysite`) when a plugin requires a `local.*` domain for licensing.
@@ -96,6 +96,7 @@ Then open `https://mysite.lndo.site` to verify the install.
 | **Folder name** | `{name}.lndo.site` | letters, numbers, hyphens, dots, underscores | Where the project is created on disk |
 | **PHP** | `8.3` | `8.3`, `8.2`, `8.1`, `8.0`, `7.4` | FrankenPHP requires **8.0+** |
 | **Database** | `mysql:8.0` | `mysql:8.0`, `mysql:5.7`, `mariadb:11.4`, `mariadb:10.6` | Changing engine in `lenv update` **destroys data** |
+| **Database tool** | `adminer` | `adminer`, `phpmyadmin`, `none` | Always at `http://db.{name}.lndo.site`. A project created before this option keeps phpMyAdmin |
 | **Webserver** | `apache` | `apache`, `nginx`, `litespeed`, `frankenphp` | See below |
 | **Xdebug** | `off` | `off`, `debug` | Use `lenv xdebug on/off` at runtime without rebuild |
 
