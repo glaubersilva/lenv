@@ -107,6 +107,9 @@ other options go to the Laravel installer: `lando laravel-install --ui=inertia-r
 See
 [environments/laravel/README.md](environments/laravel/README.md#screens-how-the-app-draws-them).
 
+To run a Laravel app that already exists (a repository you cloned), see
+[environments/laravel/README.md](environments/laravel/README.md#an-existing-laravel-app).
+
 Every question can be answered as an option, for scripts and AI agents:
 
 ```bash

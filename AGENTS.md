@@ -105,6 +105,15 @@ running project can use each port. Give each one its own, from 5173 to 5182:
 `lando rebuild -y`. Vite then answers on `http://localhost:5174`. WordPress environments have no
 fixed host port and run side by side.
 
+### An existing Laravel app
+
+For a Laravel repository you cloned, follow
+[environments/laravel/README.md#an-existing-laravel-app](environments/laravel/README.md#an-existing-laravel-app).
+In short: the repository is the project root. If it has its own `.lando.yml`, use it and put your
+changes in a `.lando.local.yml`; never run `lenv rebuild` there. Otherwise copy the files of a
+scratch `lenv new` into it, then `lenv rebuild --yes`, `lando start`, `lando composer install`,
+the `.env` and `lando artisan migrate`. Never run `lando laravel-install` in it.
+
 ### What is shared
 
 - **The Lando proxy** (ports 80 and 443) serves every running app. `lando poweroff` stops every

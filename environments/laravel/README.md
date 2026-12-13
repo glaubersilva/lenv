@@ -94,6 +94,70 @@ except `.lando.yml` and `.lando/` and run it again.
 | With Redis: `REDIS_HOST`, `CACHE_STORE`, `QUEUE_CONNECTION` | `cache` (the recipe's Redis service), `redis`, `redis`. The session stays in the database |
 | With Reverb | `php artisan install:broadcasting --reverb`, then `REVERB_HOST=localhost`, `REVERB_PORT=8080`, `REVERB_SCHEME=http` (the app talks to Reverb inside the container) and `VITE_REVERB_HOST=reverb.<name>.lndo.site`, `VITE_REVERB_PORT=443`, `VITE_REVERB_SCHEME=https` (the browser goes through the Lando proxy) |
 
+## An existing Laravel app
+
+`lando laravel-install` creates a new app. For an app that already exists (a repository you
+cloned), the repository is the project: the Lando files go in its root, next to `artisan`, and
+`public/` is a folder of the repository. Do not clone it into `public/`.
+
+**1. Read what the app asks for.** The Laravel version is `laravel/framework` in `composer.lock`;
+the PHP version is `require.php` (and `config.platform.php`) in `composer.json`, and the CI's PHP.
+The database is `DB_CONNECTION` in `.env.example`. Each Laravel version supports these PHP
+versions ([support policy](https://laravel.com/docs/13.x/releases#support-policy)):
+
+| Laravel | PHP |
+|---|---|
+| 8 | 7.3 to 8.1 |
+| 9 | 8.0 to 8.2 |
+| 10 | 8.1 to 8.3 |
+| 11 | 8.2 to 8.4 |
+| 12 | 8.2 to 8.5 |
+| 13 | 8.3 to 8.6 |
+
+**2. Pick the environment.**
+
+| The repository has | Use |
+|---|---|
+| A `.lando.yml` | The team's. Put your own changes (another address, say) in a `.lando.local.yml`, which [Lando reads after the `.lando.yml`](https://docs.lando.dev/landofile/), and keep it out of git with `.git/info/exclude`. Do not use Lenv there: `lenv rebuild` would rewrite the team's `.lando.yml` |
+| Nothing, and the app runs on PHP 8.3 or 8.4 | Lenv, below |
+| Nothing, and the app needs an older PHP | A `.lando.yml` written by hand with Lando's `laravel` recipe and the right `php:`. Lenv offers PHP 8.3 and 8.4 only |
+
+**3. With Lenv.** Write the Lenv files in a scratch folder, copy them into the clone, and rebuild
+there so they point at the right folder:
+
+```bash
+git clone <repository> myapp
+lenv new --type=laravel --name=myapp --folder=myapp-lenv --php=8.3 --database=postgres:16 --yes
+cp -r myapp-lenv/.lando.yml myapp-lenv/.lando myapp/
+rm -rf myapp-lenv
+cd myapp
+lenv rebuild --yes
+printf '.lando.yml\n.lando/\n' >> .git/info/exclude   # keeps Lenv's files out of git status
+lando start
+lando composer install
+lando npm ci && lando npm run build                  # when the app has a package.json
+cp .env.example .env                                 # then set the values below
+lando artisan key:generate
+lando artisan migrate                                # --seed if the app has development seeders
+```
+
+Use the database the app runs in production. In `.env`, point the app at Lando with the values of
+the [`.env` table](#who-decides-what) (the database, `MAIL_HOST=mail`, `APP_URL`); in a recent
+`.env.example` the `DB_*` lines are commented out and `DB_CONNECTION` is `sqlite`. Values the code
+reads that `.env.example` does not list (API keys of third-party services) come from the team:
+
+```bash
+grep -rhoE "env\('[A-Z0-9_]+'" config | sed -E "s/env\('//; s/'$//" | sort -u > /tmp/read
+grep -oE "^[A-Z0-9_]+" .env.example | sort -u > /tmp/listed
+comm -23 /tmp/read /tmp/listed
+```
+
+`lando laravel-install` refuses a folder that has `artisan`.
+
+Both paths were checked by hand on 2026-12-13: a Laravel 8 app with its own `.lando.yml` (PHP 8.0,
+MySQL) through a `.lando.local.yml`, and a Laravel 13 app without Lando files through Lenv. Site,
+migrations and the app's tests passed in both.
+
 ## Options
 
 | Setting | Options | Default |
