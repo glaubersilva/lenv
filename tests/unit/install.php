@@ -267,3 +267,43 @@ test('install: without a terminal, Lenv\'s messages are plain text', function ()
     assert_contains("[lenv] Skip the installer's", $plain);
     assert_not_contains("\e[", $plain);
 });
+
+test('install: every address Lenv prints is whole and stands alone, so a terminal can open it', function () {
+    // spa needs the frontend/ folder that the real apply.php writes; the check below covers its lines.
+    foreach (['blade', 'php-react'] as $ui) {
+        [, $exit, $output] = run_laravel_install(["--ui={$ui}", '--pest', '--no-boost']);
+
+        assert_same(0, $exit, $output);
+        // No punctuation stuck to an address: it would become part of the link.
+        preg_match_all('#https?://\S+#', $output, $urls);
+        assert_true($urls[0] !== [], 'addresses are printed');
+        foreach ($urls[0] as $url) {
+            assert_true((bool) preg_match('#^https?://[\w.:-]+(/[\w./-]*)?$#', $url), "--ui={$ui}: a whole address with nothing stuck to it: {$url}");
+        }
+        assert_true((bool) preg_match('#^\[lenv\] .*http://localhost:5173$#m', $output), "--ui={$ui}: the Vite address ends its line:\n{$output}");
+        assert_contains('https://shop.lndo.site/lenv-xdebuginfo.php', $output);
+    }
+});
+
+test('install: on a terminal, the addresses are links (OSC 8) you can click', function () {
+    [, $exit, $output] = run_laravel_install(['--ui=blade', '--pest', '--no-boost'], [], null, '');
+
+    assert_same(0, $exit, $output);
+    assert_contains("\e]8;;http://localhost:5173\e\\http://localhost:5173\e]8;;\e\\", $output);
+    assert_contains("\e]8;;https://shop.lndo.site\e\\https://shop.lndo.site\e]8;;\e\\", $output);
+});
+
+test('install: in the Laravel scripts, every address in a Lenv message goes through lenv_url', function () {
+    [, $dir] = new_laravel();
+
+    foreach (['laravel-install.sh', 'laravel-setup.sh', 'laravel-env.sh'] as $script) {
+        foreach (explode("\n", file_get_contents($dir . '/.lando/' . $script)) as $line) {
+            if (!preg_match('/^\s*lenv_(say|step|note|error|ok) /', $line)) {
+                continue;
+            }
+            preg_match_all('#https?://[^\s)"]+#', $line, $all);
+            preg_match_all('#\$\(lenv_url https?://[^\s)"]+\)#', $line, $linked);
+            assert_same(count($all[0]), count($linked[0]), "{$script}: an address outside lenv_url: {$line}");
+        }
+    }
+});

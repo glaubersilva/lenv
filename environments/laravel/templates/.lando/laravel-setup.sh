@@ -104,5 +104,6 @@ if [ -n "$BUILD_FAILED" ]; then
   lenv_note "then lando laravel-setup again."
   exit 1
 fi
-lenv_ok "The app is set up: https://__PROJECT_NAME__.lndo.site"
-lenv_say "Tests: lando artisan test. Emails: http://mail.__PROJECT_NAME__.lndo.site"
+lenv_ok "The app is set up: $(lenv_url https://__PROJECT_NAME__.lndo.site)"
+lenv_say "Tests: lando artisan test"
+lenv_say "Emails: $(lenv_url http://mail.__PROJECT_NAME__.lndo.site)"

@@ -193,19 +193,23 @@ if [ "$UI" = "php-react" ] || [ "$UI" = "spa" ]; then
 fi
 
 echo ""
-lenv_ok "Laravel is installed: https://fx-laravel.lndo.site"
+lenv_ok "Laravel is installed: $(lenv_url https://fx-laravel.lndo.site)"
 case "$UI" in
   php-react)
-    lenv_say "Example screen: https://fx-laravel.lndo.site/example (API: /api/example)"
+    lenv_say "Example screen: $(lenv_url https://fx-laravel.lndo.site/example)"
+    lenv_say "Its API: $(lenv_url https://fx-laravel.lndo.site/api/example)"
     lenv_say "API key for /api/example/private: lando artisan example:api-key test@example.com --ability=example:read"
-    lenv_say "Next: lando composer run dev   (Vite on http://localhost:5173, queue and logs)"
+    lenv_say "Next: lando composer run dev   (starts Vite, the queue and the logs)"
+    lenv_say "Vite, while it runs: $(lenv_url http://localhost:5173)"
     ;;
   spa)
-    lenv_say "The React app is in frontend/. API: https://fx-laravel.lndo.site/api"
-    lenv_say "Next: cd frontend && lando npm run dev   (http://localhost:5173, log in as test@example.com / password)"
+    lenv_say "The React app is in frontend/. Its API: $(lenv_url https://fx-laravel.lndo.site/api)"
+    lenv_say "Next: cd frontend && lando npm run dev   (log in as test@example.com, password: password)"
+    lenv_say "The React app, while it runs: $(lenv_url http://localhost:5173)"
     ;;
   *)
-    lenv_say "Next: lando composer run dev   (Vite on http://localhost:5173, queue and logs)"
+    lenv_say "Next: lando composer run dev   (starts Vite, the queue and the logs)"
+    lenv_say "Vite, while it runs: $(lenv_url http://localhost:5173)"
     ;;
 esac
 if [ "$LENV_REVERB" = "yes" ]; then
