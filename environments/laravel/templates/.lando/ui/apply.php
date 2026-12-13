@@ -57,6 +57,10 @@ if ($choice === 'php-react') {
     lenv_copy("{$source}/example.blade.php", 'resources/views/screens/example.blade.php');
     lenv_copy("{$source}/example.jsx", 'resources/js/screens/example.jsx');
     lenv_append_routes('routes/web.php', "{$source}/routes-web.php");
+
+    // The second door: API keys (php artisan example:api-key), and an app test of both doors.
+    lenv_append_routes('routes/console.php', "{$source}/routes-console.php");
+    lenv_copy("{$source}/ExampleApiTest.php", 'tests/Feature/ExampleApiTest.php');
 }
 
 if ($choice === 'spa') {

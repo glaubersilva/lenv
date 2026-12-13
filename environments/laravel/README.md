@@ -19,11 +19,11 @@ A starter kit option given straight to the installer (`--react`, `--livewire`...
 
 | `--ui` | How it works | Login | Changing screens | Closest thing in WordPress |
 |---|---|---|---|---|
-| `inertia-react` (default in the menu) | The pages are React components. Routes, data and login stay in Laravel; each controller hands its page the data, with no API in between. Official starter kit, with shadcn/ui and typed routes | Ready (starter kit) | No reload | — |
+| `inertia-react` | The pages are React components. Routes, data and login stay in Laravel; each controller hands its page the data, with no API in between. Official starter kit, with shadcn/ui and typed routes | Ready (starter kit) | No reload | — |
 | `inertia-vue`, `inertia-svelte` | The same, with Vue or Svelte | Ready | No reload | — |
 | `livewire` | Components written in PHP. The server renders them and updates parts of the page on each interaction, without writing JavaScript | Ready | Partial updates | — |
 | `blade` | PHP templates rendered by the server; every click is a new page. No JavaScript to build | Not included | Reload | A classic PHP theme |
-| `php-react` | Laravel owns the routes and the session. Each screen is a Blade page with an empty `div`; `@vite` loads the React bundle, and React reads a JSON API on the same domain with the session cookie. The API also takes Sanctum tokens, so another client can use it | Not included (add Fortify, or Socialite for GitHub); the session then covers the pages and the API | Reload between pages; inside a page, React can change the URL without reloading | Plugin screens in the admin (Give): `add_menu_page` + `wp_enqueue_script` + REST API with the cookie and a nonce |
+| `php-react` (default in the menu) | Laravel owns the routes and the session. Each screen is a Blade page with an empty `div`; `@vite` loads the React bundle, and React reads a JSON API on the same domain with the session cookie. The API also takes Sanctum tokens, so another client can use it | Not included (add Fortify, or Socialite for GitHub); the session then covers the pages and the API | Reload between pages; inside a page, React can change the URL without reloading | Plugin screens in the admin (Give): `add_menu_page` + `wp_enqueue_script` + REST API with the cookie and a nonce |
 | `spa` | A separate React app in `frontend/` (Vite, React Router) that only talks to a Laravel JSON API. React owns the screens, the routes and the login | A Sanctum token, kept by the React app and sent as `Authorization: Bearer` | No reload | A React app over the WordPress REST API with a JWT, like [wapuus](https://github.com/glaubersilva/wapuus) |
 
 Every other option goes to the installer (`--pest`, `--npm`, `--boost`...). For `blade`,
@@ -38,6 +38,16 @@ What lenv adds for `php-react`:
 - An example screen to copy: `/example` (`resources/views/screens/example.blade.php` and
   `resources/js/screens/example.jsx`, with the page data in `data-initial`, like
   `wp_localize_script`) reading `/api/example`.
+- **One API, two doors:** `GET /api/example/private` (`auth:sanctum`) answers the screens through
+  the session of the Laravel login, and integrations, CLIs and agents through an **API key** (a
+  Sanctum token) limited to some abilities. The route checks `tokenCan('example:read')`: a key
+  without that ability gets a 403, nothing at all gets a 401. On a session request `tokenCan()`
+  is always true, so what a person may do is up to the policies; a key is limited by its
+  abilities and by the policies. Create a key with
+  `lando artisan example:api-key test@example.com --ability=example:read` (in the app, this
+  becomes an "API keys" screen: create, show once, revoke). `tests/Feature/ExampleApiTest.php`
+  checks the four cases, and `lando artisan test` runs it.
+- The test user `test@example.com` / `password` (`db:seed`).
 - Daily work is the same as any Laravel app: `lando composer run dev`.
 
 What lenv adds for `spa`:

@@ -35,9 +35,9 @@ fi
 # In a terminal, explain the choices and ask; without one, the installer decides as before.
 if [ -z "$UI" ] && [ -t 0 ]; then
   cat /app/.lando/ui/choices.txt
-  printf "Screens [inertia-react]: "
+  printf "Screens [php-react]: "
   read -r UI
-  UI="${UI:-inertia-react}"
+  UI="${UI:-php-react}"
 fi
 
 case "$UI" in
@@ -147,8 +147,8 @@ fi
 php artisan config:clear --quiet
 php artisan migrate --force
 
-if [ "$UI" = "spa" ]; then
-  # The test user of the example login: test@example.com / password.
+if [ "$UI" = "php-react" ] || [ "$UI" = "spa" ]; then
+  # The test user of the examples: test@example.com / password.
   php artisan db:seed --force
 fi
 
@@ -157,6 +157,7 @@ echo "[lenv] Laravel is installed: https://fx-laravel.lndo.site"
 case "$UI" in
   php-react)
     echo "[lenv] Example screen: https://fx-laravel.lndo.site/example (API: /api/example)"
+    echo "[lenv] API key for /api/example/private: lando artisan example:api-key test@example.com --ability=example:read"
     echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:5173, queue and logs)"
     ;;
   spa)

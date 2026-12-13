@@ -45,7 +45,7 @@ How the app draws its screens is the first thing `laravel-install` asks (or `--u
 | `inertia-vue`, `inertia-svelte` | The same, with Vue or Svelte |
 | `livewire` | Components in PHP, updated by the server, login ready |
 | `blade` | Server-rendered PHP pages, no JavaScript build, no login |
-| `php-react` | PHP pages that mount a React app, which reads a JSON API on the same domain with the session, like plugin screens in the WordPress admin. Example at `/example` |
+| `php-react` (default) | PHP pages that mount a React app, which reads a JSON API on the same domain with the session, like plugin screens in the WordPress admin. The same API takes API keys limited to some abilities (`lando artisan example:api-key test@example.com --ability=example:read`, then `Authorization: Bearer <key>` on `/api/example/private`). Example at `/example` |
 | `spa` | A separate React app in `frontend/` over a Laravel JSON API, with a token login, like a React app over the WordPress REST API |
 
 The full explanation is in `.lando/ui/choices.txt` and in lenv's Laravel README.

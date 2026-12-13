@@ -78,6 +78,7 @@ function laravel_skeleton(string $root): void
         'vite.config.js'       => "import { defineConfig } from 'vite';\nimport laravel from 'laravel-vite-plugin';\nimport tailwindcss from '@tailwindcss/vite';\n\nexport default defineConfig({\n    plugins: [\n        laravel({\n            input: ['resources/css/app.css', 'resources/js/app.js'],\n            refresh: true,\n        }),\n        tailwindcss(),\n    ],\n});\n",
         'routes/web.php'       => "<?php\n\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/', function () {\n    return view('welcome');\n});\n",
         'routes/api.php'       => "<?php\n\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n",
+        'routes/console.php'   => "<?php\n\nuse Illuminate\\Foundation\\Inspiring;\nuse Illuminate\\Support\\Facades\\Artisan;\n",
     ];
     foreach ($files as $path => $content) {
         if (!is_dir(dirname($root . '/' . $path))) {
@@ -144,4 +145,38 @@ test('screens: apply.php stops with a clear message when the skeleton is not the
 
     assert_same(1, $exit);
     assert_contains('does not have the expected text', implode("\n", $output));
+});
+
+test('screens: php-react is the default of the laravel-install menu, and listed first', function () {
+    [, $dir] = new_laravel();
+    $script  = file_get_contents($dir . '/.lando/laravel-install.sh');
+    $menu    = file_get_contents($dir . '/.lando/ui/choices.txt');
+
+    assert_contains('printf "Screens [php-react]: "', $script);
+    assert_contains('UI="${UI:-php-react}"', $script);
+    assert_true(strpos($menu, '  php-react ') < strpos($menu, '  inertia-react '), 'php-react comes first in choices.txt');
+    assert_contains('`php-react` (default in the menu)', file_get_contents(LENV_ROOT . '/environments/laravel/README.md'));
+});
+
+test('screens: the php-react example has a private route for both doors: the session, or an API key with an ability', function () {
+    [, $dir] = new_laravel();
+    $api     = file_get_contents($dir . '/.lando/ui/php-react/routes-api.php');
+
+    assert_contains("Route::get('/example/private'", $api);
+    assert_contains("->middleware('auth:sanctum')", $api);
+    assert_contains("tokenCan('example:read')", $api);
+    assert_contains("Artisan::command('example:api-key", file_get_contents($dir . '/.lando/ui/php-react/routes-console.php'));
+    // The session door is checked by a test that ships with the app (lando artisan test).
+    $test = file_get_contents($dir . '/.lando/ui/php-react/ExampleApiTest.php');
+    assert_contains('actingAs($user)', $test);
+    assert_contains('createToken', $test);
+});
+
+test('screens: apply.php php-react adds the API key command and the app test of both doors', function () {
+    [, $dir] = new_laravel();
+    [$app, $exit, $output] = run_apply($dir, 'php-react');
+
+    assert_same(0, $exit, $output);
+    assert_contains("Artisan::command('example:api-key", file_get_contents($app . '/routes/console.php'));
+    assert_true(is_file($app . '/tests/Feature/ExampleApiTest.php'), 'tests/Feature/ExampleApiTest.php');
 });

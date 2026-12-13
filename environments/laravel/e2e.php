@@ -91,6 +91,32 @@ return [
                     throw new E2eFailure("Chrome does not show the API message on {$url}/example:\n" . substr($dom, 0, 500));
                 }
 
+                // The second door: API keys limited by abilities, on the same API.
+                $private = fn (?string $key) => http_request($url . '/api/example/private', [
+                    'headers' => array_merge(['Accept: application/json'], $key ? ["Authorization: Bearer {$key}"] : []),
+                ]);
+                $newKey = fn (string $ability) => trim((string) array_slice(explode("\n", trim(e2e_lando($ctx, 'artisan example:api-key test@example.com --ability=' . $ability, 180))), -1)[0]);
+
+                $allowed = $private($newKey('example:read'));
+                $json    = json_decode($allowed['body'], true);
+                if ($allowed['status'] !== 200 || ($json['via'] ?? '') !== 'api key') {
+                    throw new E2eFailure("an API key with example:read got {$allowed['status']} on /api/example/private: " . substr($allowed['body'], 0, 200));
+                }
+                $refused = $private($newKey('releases:read'))['status'];
+                if ($refused !== 403) {
+                    throw new E2eFailure("an API key without example:read got {$refused}, not 403");
+                }
+                $anonymous = $private(null)['status'];
+                if ($anonymous !== 401) {
+                    throw new E2eFailure("/api/example/private without a session or a key answered {$anonymous}, not 401");
+                }
+
+                // The session door, through the app's own test of both doors.
+                $doors = preg_replace('/\e\[[0-9;]*m/', '', e2e_lando($ctx, 'artisan test --filter=ExampleApiTest', 300));
+                if (!preg_match('/\b4 passed\b/', $doors)) {
+                    throw new E2eFailure("tests/Feature/ExampleApiTest.php did not pass its 4 tests:\n" . e2e_tail($doors));
+                }
+
                 return null;
             }
 
