@@ -35,3 +35,11 @@ point_env_at_lando() {
     set_env QUEUE_CONNECTION redis
   fi
 }
+
+# Lenv's diagnostic pages, copied from .lando/ into public/, the web root. They answer only inside
+# Lando (LANDO=ON), and .git/info/exclude keeps them out of git.
+copy_diagnostic_pages() {
+  [ -d public ] || return 0
+  cp .lando/lenv-phpinfo.php .lando/lenv-xdebuginfo.php public/
+  echo "[lenv] Diagnostic pages: https://__PROJECT_NAME__.lndo.site/lenv-phpinfo.php and /lenv-xdebuginfo.php"
+}

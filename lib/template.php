@@ -186,12 +186,17 @@ function project_files(array $env, array $values, array $groups): array
 }
 
 /**
- * Take away the files an environment writes for $values (the `lando` and `docs` groups) from
- * $projectDir, and the folders they leave empty. Anything else stays, inside `.lando/` too. Used
- * for an app that existed before Lenv (lenv new --existing), whose folder is not Lenv's to delete.
+ * Take away the files an environment writes for $values (the `lando` and `docs` groups) and the
+ * ones its scripts copy into the app (`app_files`) from $projectDir, and the folders Lenv's files
+ * leave empty. Anything else stays, inside `.lando/` too. Used for an app that existed before Lenv
+ * (lenv new --existing), whose folder is not Lenv's to delete.
  */
 function remove_project_files(string $projectDir, array $env, array $values): void
 {
+    foreach ($env['app_files'] ?? [] as $file) {
+        @unlink($projectDir . '/' . $file);
+    }
+
     $dirs = [];
     foreach (project_files($env, $values, ['lando', 'docs']) as $entry) {
         if (!empty($entry['remove'])) {
@@ -214,7 +219,8 @@ function remove_project_files(string $projectDir, array $env, array $values): vo
 
 /**
  * What the given groups put in the project root, once each: files by name, folders with a
- * trailing slash (`.lando.yml`, `.lando/`, `lenv-phpinfo.php`). The list for .git/info/exclude.
+ * trailing slash (`.lando.yml`, `.lando/`, `lenv-phpinfo.php`), then the files the environment's
+ * scripts copy into the app (`app_files`). The list for .git/info/exclude.
  */
 function project_root_entries(array $env, array $values, array $groups): array
 {
@@ -228,7 +234,7 @@ function project_root_entries(array $env, array $values, array $groups): array
         $root[$parts[0] . ($isDir ? '/' : '')] = true;
     }
 
-    return array_keys($root);
+    return array_merge(array_keys($root), $env['app_files'] ?? []);
 }
 
 /**

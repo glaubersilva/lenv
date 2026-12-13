@@ -42,8 +42,10 @@ in parallel, and remove it afterwards. [AGENTS.md](AGENTS.md) explains how.
 | **Project docs** | `.lando/README.md` with the URLs, credentials and commands, and `.lando/docs/` with troubleshooting and Xdebug guides |
 
 Lenv keeps its own files in `.lando/` (README, guides and scripts), so the project root stays
-yours. Only WordPress's two diagnostic pages (`lenv-phpinfo.php`, `lenv-xdebuginfo.php`) live
-in the root, which is served.
+yours. The two diagnostic pages (`lenv-phpinfo.php`, `lenv-xdebuginfo.php`) must be in the web
+root: WordPress gets them in the project root, and Laravel's scripts copy them into `public/`.
+They answer only inside Lando (`LANDO=ON`): a copy committed by mistake answers 404 in
+production.
 
 Project names can include dots (e.g. `local.mysite`) when a plugin requires a `local.*` domain for licensing.
 
@@ -148,8 +150,8 @@ a change to the project's `.gitignore`. Run the line for your case from the proj
 | Project | Command |
 |---|---|
 | New WordPress project | `printf '.lando.yml\n.lando/\nlenv-phpinfo.php\nlenv-xdebuginfo.php\n' >> .git/info/exclude` |
-| New Laravel project, or an existing app without `.lando.yml` | `printf '.lando.yml\n.lando/\n' >> .git/info/exclude` |
-| Existing app with its own `.lando.yml` | `printf '.lando.local.yml\n.lando/\n' >> .git/info/exclude` |
+| New Laravel project, or an existing app without `.lando.yml` | `printf '.lando.yml\n.lando/\npublic/lenv-phpinfo.php\npublic/lenv-xdebuginfo.php\n' >> .git/info/exclude` |
+| Existing app with its own `.lando.yml` | `printf '.lando.local.yml\n.lando/\npublic/lenv-phpinfo.php\npublic/lenv-xdebuginfo.php\n' >> .git/info/exclude` |
 
 `lenv new` prints the right line at the end, too. `.git/info/exclude` cannot hide a file git
 already tracks, which is why the team's `.lando.yml` is never on it.

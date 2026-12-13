@@ -37,7 +37,6 @@ lenv/
         php.ini               <- WordPress's lines of the project's .lando/php.ini (uopz)
         README.md             <- the project's .lando/README.md
         docs/                 <- the project's .lando/docs/environment.md and troubleshooting-wordpress.md
-        lenv-phpinfo.php, lenv-xdebuginfo.php <- diagnostic pages served from the web root
     laravel/
       environment.php, e2e.php, README.md
       templates/
@@ -52,8 +51,9 @@ lenv/
       <name>.yml          <- the fragment: a `proxy:` and a `services:` section
       adminer-password.php, pgadmin-servers.json <- files the fragments bring into .lando/
     php/                  <- what any PHP environment uses
-      php.php             <- the Xdebug question and the php.ini / Xdebug files
+      php.php             <- the Xdebug question, the php.ini / Xdebug files and the diagnostic pages
       php.ini, php-xdebug.ini, xdebug-on.sh, xdebug-off.sh, docs/xdebug.md
+      lenv-phpinfo.php, lenv-xdebuginfo.php <- diagnostic pages; they answer only when LANDO=ON
     templates/docs/troubleshooting.md <- the Lando, Docker and WSL2 troubleshooting guide, for every project
   scripts/windows/        <- WSL interop recovery (see scripts/windows/README.md)
   docs/                   <- this documentation
@@ -98,6 +98,7 @@ The rules of the organization:
 | `update_warnings` | What `lenv update` warns before applying |
 | `legacy_values` | How to read a `.lando.yml` written before Lenv saved its choices |
 | `supports` | Common commands the environment supports, e.g. `xdebug` |
+| `app_files` | Optional. Files the environment's scripts copy into the app, outside Lenv's files (Laravel's diagnostic pages in `public/`): listed on the `.git/info/exclude` line, and removed by `lenv remove` from an app added with `lenv new --existing` |
 | `existing` | Optional. Support for `lenv new --existing` (Lenv's files added to an app that already exists): `check` (`fn (string $dir): ?string`, an error when the folder is not such an app), `suggest` (`fn (string $dir): array`, the suggested answers and a note on where each came from) and `next_steps`. The questions receive `existing => 'yes'` in their answers, and may offer more options then (legacy versions, not covered by the end-to-end tests). For an app with its own `.lando.yml` (see below): `check_lando_file` (`fn (string $team): ?string`, an error when Lenv cannot add to that file), `team_values` (`fn (string $team): array`, the answers the team's file sets) and `config_keys` (`[question => Lando config key]`) |
 
 ## Saved choices: the `# lenv-...` comments

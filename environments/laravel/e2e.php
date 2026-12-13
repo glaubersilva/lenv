@@ -59,6 +59,9 @@ return [
             }
         }
 
+        // Copied into public/ by laravel-install.
+        e2e_check_diagnostic_pages($ctx);
+
         e2e_lando($ctx, 'artisan test', 600);
     },
 

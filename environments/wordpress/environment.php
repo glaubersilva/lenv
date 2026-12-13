@@ -113,11 +113,8 @@ return [
             ],
             php_doc_files('.lando/docs')
         ),
-        // Diagnostic pages, served from the web root.
-        'extras' => [
-            ['dest' => 'lenv-phpinfo.php', 'copy' => $templates . '/lenv-phpinfo.php'],
-            ['dest' => 'lenv-xdebuginfo.php', 'copy' => $templates . '/lenv-xdebuginfo.php'],
-        ],
+        // Diagnostic pages, served from the web root (the project root).
+        'extras' => php_diagnostic_files(),
     ],
 
     // What Lenv wrote in the project root before its files moved to .lando/.

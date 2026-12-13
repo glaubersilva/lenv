@@ -53,6 +53,8 @@ return [
         if (!str_contains($login['body'], "https://{$ctx->host()}/wp-") || str_contains($login['body'], "http://{$ctx->host()}/")) {
             throw new E2eFailure("{$url}/wp-login.php links assets over http://: the wp-config HTTPS snippet is not working");
         }
+
+        e2e_check_diagnostic_pages($ctx);
     },
 
     'send_email' => function (E2eContext $ctx, string $subject): void {

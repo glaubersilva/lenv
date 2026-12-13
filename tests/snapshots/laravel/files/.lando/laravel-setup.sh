@@ -36,6 +36,7 @@ fi
 
 php artisan config:clear --quiet
 php artisan migrate --force
+copy_diagnostic_pages
 
 # The front end comes last: the app runs without its build, and a failure here is reported at the
 # end without stopping the rest.

@@ -14,6 +14,8 @@ project root.
 | Mailpit       | http://mail.__PROJECT_NAME__.lndo.site | Every email the app sends |
 | Reverb        | wss://reverb.__PROJECT_NAME__.lndo.site | Only with Reverb, while `lando reverb` runs |
 | Database tool | http://db.__PROJECT_NAME__.lndo.site   | Adminer: server `database`, database `laravel`; on PostgreSQL user `postgres`, password `lenv`; on MySQL/MariaDB user `laravel`, password `laravel`. pgAdmin opens without a login; phpMyAdmin signs in by itself |
+| PHP info      | https://__PROJECT_NAME__.lndo.site/lenv-phpinfo.php | `public/lenv-phpinfo.php`, copied from `.lando/` by `lando laravel-install` and `lando laravel-setup`. Answers only inside Lando |
+| Xdebug info   | https://__PROJECT_NAME__.lndo.site/lenv-xdebuginfo.php | `public/lenv-xdebuginfo.php`, the same way |
 
 ## First time setup
 
@@ -126,11 +128,11 @@ starts.
 
 ## Git
 
-Lenv's files are `__LANDO_FILE__` and `.lando/`. To keep them out of git on this machine only, without
-changing the app's `.gitignore`:
+Lenv's files are `__LANDO_FILE__`, `.lando/` and the two diagnostic pages its scripts copy into
+`public/`. To keep them out of git on this machine only, without changing the app's `.gitignore`:
 
 ```bash
-printf '__LANDO_FILE__\n.lando/\n' >> .git/info/exclude
+printf '__LANDO_FILE__\n.lando/\npublic/lenv-phpinfo.php\npublic/lenv-xdebuginfo.php\n' >> .git/info/exclude
 ```
 
 `.git/info/exclude` works like `.gitignore`, but stays in your clone. It cannot hide a file git

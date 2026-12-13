@@ -18,7 +18,7 @@ lando wp-install               # downloads WordPress, creates wp-config.php, ins
 | **WP-CLI & Composer** | `lando wp` and `lando composer` run inside the container with the project's PHP |
 | **Dev PHP extensions** | `uopz` (plugin test suites), Git `safe.directory` for WSL bind mounts |
 | **HTTPS behind the proxy** | `wp-config.php` trusts `X-Forwarded-Proto`, so assets load over HTTPS |
-| **Diagnostic pages** | `lenv-phpinfo.php` and `lenv-xdebuginfo.php` in the web root |
+| **Diagnostic pages** | `lenv-phpinfo.php` and `lenv-xdebuginfo.php` in the web root. They answer only inside Lando (`LANDO=ON`): a copy committed by mistake answers 404 in production |
 
 ## What a project looks like
 

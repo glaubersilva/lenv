@@ -499,6 +499,23 @@ function e2e_step_email(E2eContext $ctx): void
 /**
  * The mail catcher answers on mail.<project>.lndo.site, whatever the tool (decision 1 of the plan).
  */
+/**
+ * The diagnostic pages answer through the webserver: Lando's LANDO=ON reaches the PHP that serves
+ * them, so their guard lets them through.
+ */
+function e2e_check_diagnostic_pages(E2eContext $ctx): void
+{
+    $url     = 'https://' . $ctx->host();
+    $phpinfo = http_request($url . '/lenv-phpinfo.php');
+    if ($phpinfo['status'] !== 200 || !str_contains($phpinfo['body'], 'PHP Version')) {
+        throw new E2eFailure("{$url}/lenv-phpinfo.php returned {$phpinfo['status']} without phpinfo()");
+    }
+    $xdebug = http_request($url . '/lenv-xdebuginfo.php');
+    if ($xdebug['status'] !== 200 || !str_contains($xdebug['body'], 'Xdebug')) {
+        throw new E2eFailure("{$url}/lenv-xdebuginfo.php returned {$xdebug['status']} without the Xdebug page");
+    }
+}
+
 function e2e_mail_url(E2eContext $ctx): string
 {
     return 'http://' . $ctx->host('mail');

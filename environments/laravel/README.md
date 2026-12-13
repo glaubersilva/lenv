@@ -16,7 +16,8 @@ lando composer run dev         # Vite on http://localhost:5173, queue and logs
 
 In WordPress your code goes inside the site, in `wp-content/`. In Laravel the whole folder is your
 app: the code, the configuration and the dependencies. Right after `lenv new` the folder has only
-Lenv's files (`.lando.yml` and `.lando/`); `lando laravel-install` creates the app around them.
+Lenv's files (`.lando.yml` and `.lando/`); `lando laravel-install` creates the app around them,
+and copies Lenv's two diagnostic pages into `public/`.
 
 A project after `lando laravel-install --ui=inertia-react` (the React starter kit), checked on
 2026-12-13. `<- Lenv` marks what Lenv adds; the rest is the Laravel app.
@@ -39,6 +40,8 @@ myapp.lndo.site/
     seeders/              sample data (php artisan db:seed)
     database.sqlite       made by the installer; unused here, the app uses Lando's database
   public/                 the only folder the webserver serves: index.php, build/ (the built assets)
+    lenv-phpinfo.php      <- Lenv: diagnostic page, https://myapp.lndo.site/lenv-phpinfo.php
+    lenv-xdebuginfo.php   <- Lenv: diagnostic page for Xdebug
   resources/
     js/                   the kit: React pages, components and layouts (Inertia), and the typed routes
     css/                  the styles (Tailwind)
@@ -71,17 +74,18 @@ What Lenv and Lando add, beyond the Laravel app:
 | The Vite port, published from the PHP container | `.lando/compose.vite.yml` | Lenv |
 | Adminer's password plugin, or pgAdmin's servers file | `.lando/adminer-password.php`, `.lando/pgadmin-servers.json` | Lenv, with that tool |
 | The project's README and guides | `.lando/README.md`, `.lando/docs/` | Lenv |
+| The diagnostic pages: `phpinfo()` and `xdebug_info()` | `public/lenv-phpinfo.php`, `public/lenv-xdebuginfo.php` | Lenv keeps them in `.lando/`; `lando laravel-install` and `lando laravel-setup` copy them into `public/`, the web root. They answer only inside Lando (`LANDO=ON`), so a copy committed by mistake answers 404 in production |
 | The database, Mailpit and `APP_URL` lines | `.env` | `lando laravel-install` or `lando laravel-setup` |
 | Containers, volumes and certificates | Outside the folder: Docker, and `~/.lando` | Lando |
 
-Everything Lenv writes is `.lando.yml` or inside `.lando/`. `lenv remove` deletes the project folder. For an app added with `lenv new --existing`, it removes only Lenv's files, puts back the app's own `.lando.yml` and keeps the folder.
+Everything Lenv writes is `.lando.yml` or inside `.lando/`; only the diagnostic pages are copied out, into `public/`. `lenv remove` deletes the project folder. For an app added with `lenv new --existing`, it removes only Lenv's files and the two pages, puts back the app's own `.lando.yml` and keeps the folder.
 
 **Lenv's files and git.** A Laravel project is often a git repository from its root, so Lenv's
 files sit inside it. To keep them out of git on this machine only, without adding them to the
 project's `.gitignore` nor committing them:
 
 ```bash
-printf '.lando.yml\n.lando/\n' >> .git/info/exclude
+printf '.lando.yml\n.lando/\npublic/lenv-phpinfo.php\npublic/lenv-xdebuginfo.php\n' >> .git/info/exclude
 ```
 
 `.git/info/exclude` works like `.gitignore` (same syntax), but stays in your clone. It cannot hide
@@ -197,7 +201,7 @@ cd ~/Dev/sites
 git clone <repository> myapp.lndo.site       # the project folder: ~/Dev/sites/myapp.lndo.site
 cd myapp.lndo.site
 lenv new --existing --yes                    # the same as --type=laravel --name=myapp --folder=.
-printf '.lando.yml\n.lando/\n' >> .git/info/exclude   # keeps Lenv's files out of git status
+printf '.lando.yml\n.lando/\npublic/lenv-phpinfo.php\npublic/lenv-xdebuginfo.php\n' >> .git/info/exclude   # keeps Lenv's files out of git status
 lando start
 lando laravel-setup
 ```
@@ -239,7 +243,7 @@ it. It writes its additions to `.lando.local.yml`, which
 3. Keep Lenv's files out of git, on this machine only:
 
    ```bash
-   printf '.lando.local.yml\n.lando/\n' >> .git/info/exclude
+   printf '.lando.local.yml\n.lando/\npublic/lenv-phpinfo.php\npublic/lenv-xdebuginfo.php\n' >> .git/info/exclude
    ```
 
 4. Start the app and set it up:
@@ -345,7 +349,7 @@ Each Laravel version runs on these PHP versions
 2. `.env` from `.env.example` when there is none, pointed at Lando (the database, Mailpit and
    `APP_URL`, and Redis when the environment has it; the other lines stay);
 3. the app key, when it is empty;
-4. the migrations;
+4. the migrations, and the diagnostic pages copied into `public/`;
 5. the front end: `npm ci` (or `npm install`), then `npm run build`, or `npm run production` for
    Laravel Mix. A Mix build runs with `NODE_OPTIONS=--openssl-legacy-provider`: Mix 6 locks may pin
    a webpack older than 5.61, which Node 17 and newer refuse (`ERR_OSSL_EVP_UNSUPPORTED`). A

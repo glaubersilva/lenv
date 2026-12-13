@@ -51,6 +51,18 @@ function php_lando_files(array $values, string $ini = ''): array
 }
 
 /**
+ * The diagnostic pages (phpinfo() and xdebug_info()), written into $dir: the web root, or a folder
+ * an environment copies them from. They answer only inside Lando.
+ */
+function php_diagnostic_files(string $dir = ''): array
+{
+    return array_map(
+        fn (string $page) => ['dest' => ltrim($dir . '/' . $page, '/'), 'copy' => __DIR__ . '/' . $page],
+        ['lenv-phpinfo.php', 'lenv-xdebuginfo.php']
+    );
+}
+
+/**
  * The Xdebug guide, for an environment's `docs` group.
  */
 function php_doc_files(string $docsDir): array

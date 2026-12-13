@@ -172,7 +172,9 @@ return [
                 ['dest' => '.lando/compose.vite.yml', 'template' => $templates . '/.lando/compose.vite.yml'],
             ],
             $uiFiles(),
-            php_lando_files($v)
+            php_lando_files($v),
+            // The diagnostic pages: laravel-install and laravel-setup copy them into public/.
+            php_diagnostic_files('.lando')
         ),
         'docs' => array_merge(
             [
@@ -182,6 +184,10 @@ return [
             php_doc_files('.lando/docs')
         ),
     ],
+
+    // What the scripts copy into the app (the diagnostic pages in public/, the web root): on the
+    // .git/info/exclude line, and removed by lenv remove from an app that existed before Lenv.
+    'app_files' => ['public/lenv-phpinfo.php', 'public/lenv-xdebuginfo.php'],
 
     'urls' => fn (array $v) => [
         'Site' => "https://{$v['name']}.lndo.site",

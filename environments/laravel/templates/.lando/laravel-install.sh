@@ -152,6 +152,7 @@ fi
 
 php artisan config:clear --quiet
 php artisan migrate --force
+copy_diagnostic_pages
 
 if [ "$UI" = "php-react" ] || [ "$UI" = "spa" ]; then
   # The test user of the examples: test@example.com / password.

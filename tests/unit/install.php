@@ -20,8 +20,8 @@ function run_laravel_install(array $args, array $newOptions = [], ?callable $pre
     file_put_contents($bin . '/laravel', <<<'SH'
 #!/bin/sh
 echo "laravel $*" >> "$(dirname "$0")/calls.log"
-mkdir -p "$2/app" "$2/routes"
-touch "$2/artisan" "$2/app/Model.php"
+mkdir -p "$2/app" "$2/routes" "$2/public"
+touch "$2/artisan" "$2/app/Model.php" "$2/public/index.php"
 echo "# The app" > "$2/README.md"
 echo "/vendor" > "$2/.gitignore"
 cat > "$2/.env" <<'ENV'

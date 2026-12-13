@@ -146,7 +146,7 @@ test('overlay: lenv new lists what .lando.local.yml adds and keeps .lando.local.
     assert_contains('.lando.local.yml adds to the app\'s .lando.yml', $output);
     assert_contains('legacy.lndo.site', $output);
     assert_contains('laravel-setup', $output);
-    assert_contains("printf '.lando.local.yml\\n.lando/\\n' >> .git/info/exclude", $output);
+    assert_contains("printf '.lando.local.yml\\n.lando/\\npublic/lenv-phpinfo.php\\npublic/lenv-xdebuginfo.php\\n' >> .git/info/exclude", $output);
     assert_not_contains('git restore .lando.yml', $output);
 });
 
