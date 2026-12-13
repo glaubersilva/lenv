@@ -211,17 +211,17 @@ case "$UI" in
     lenv_say "Example screen: $(lenv_url https://__PROJECT_NAME__.lndo.site/example)"
     lenv_say "Its API: $(lenv_url https://__PROJECT_NAME__.lndo.site/api/example)"
     lenv_say "API key for /api/example/private: lando artisan example:api-key test@example.com --ability=example:read"
-    lenv_say "Next: lando composer run dev   (starts Vite, the queue and the logs)"
-    lenv_say "Vite, while it runs: $(lenv_url http://localhost:__VITE_PORT__)"
+    lenv_say "Next: lando composer run dev   (keep it running: Vite, the queue and the logs)"
+    lenv_note "Vite answers only while lando composer run dev runs: $(lenv_url http://localhost:__VITE_PORT__)"
     ;;
   spa)
     lenv_say "The React app is in frontend/. Its API: $(lenv_url https://__PROJECT_NAME__.lndo.site/api)"
-    lenv_say "Next: cd frontend && lando npm run dev   (log in as test@example.com, password: password)"
-    lenv_say "The React app, while it runs: $(lenv_url http://localhost:__VITE_PORT__)"
+    lenv_say "Next: cd frontend && lando npm run dev   (keep it running; log in as test@example.com, password: password)"
+    lenv_note "The React app answers only while lando npm run dev runs in frontend/: $(lenv_url http://localhost:__VITE_PORT__)"
     ;;
   *)
-    lenv_say "Next: lando composer run dev   (starts Vite, the queue and the logs)"
-    lenv_say "Vite, while it runs: $(lenv_url http://localhost:__VITE_PORT__)"
+    lenv_say "Next: lando composer run dev   (keep it running: Vite, the queue and the logs)"
+    lenv_note "Vite answers only while lando composer run dev runs: $(lenv_url http://localhost:__VITE_PORT__)"
     ;;
 esac
 if [ "$LENV_REVERB" = "yes" ]; then

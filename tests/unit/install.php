@@ -327,3 +327,12 @@ test('install: the project README gives the admin user\'s login and password', f
     assert_contains('admin@lndo.site', $readme);
     assert_contains('`admin`', $readme);
 });
+
+test('install: the Vite address comes with a note in yellow: it answers only while the dev server runs', function () {
+    [, , $plain] = run_laravel_install(['--ui=blade', '--pest', '--no-boost']);
+    assert_contains('[lenv] Vite answers only while lando composer run dev runs: http://localhost:5173', $plain);
+
+    [, $exit, $output] = run_laravel_install(['--ui=blade', '--pest', '--no-boost'], [], null, '');
+    assert_same(0, $exit, $output);
+    assert_true((bool) preg_match('/\e\[1;33mVite answers only while lando composer run dev runs: /', $output), 'the note is yellow');
+});
