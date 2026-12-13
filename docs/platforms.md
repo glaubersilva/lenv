@@ -1,6 +1,6 @@
 # Platform differences
 
-Internal notes on how **Windows + WSL2 (Ubuntu)** and **macOS** behave differently when running Lando environments created by `lenv`. This document justifies template decisions — it is **not** copied to generated projects.
+Internal notes on how **Windows + WSL2 (Ubuntu)** and **macOS** behave differently when running Lando environments created by Lenv. This document justifies template decisions — it is **not** copied to generated projects.
 
 For end-user troubleshooting, see `shared/templates/docs/troubleshooting.md` (synced to projects via `lenv rebuild`).
 
@@ -19,11 +19,11 @@ Both platforms share the same templates. Differences are handled inside the cont
 
 ### Web server options
 
-| Server | Supported in lenv | How |
+| Server | Supported in Lenv | How |
 |---|---|---|
 | Apache | Yes | `config.via: apache` (default) |
 | Nginx | Yes | `config.via: nginx` |
-| LiteSpeed | Experimental | `config.via: litespeed` — known to fail on Lando 3.26.x; lenv warns before applying |
+| LiteSpeed | Experimental | `config.via: litespeed` — known to fail on Lando 3.26.x; Lenv warns before applying |
 | FrankenPHP | Yes | Custom `type: lando` template with `docker/frankenphp/` |
 
 `lenv new` and `lenv update` support all four options. Switching to or from FrankenPHP replaces `.lando.yml` and syncs or removes `docker/`.
@@ -46,7 +46,7 @@ Notes behind the templates:
 - Each database tool keeps its own service name (`adminer`, `phpmyadmin`, `pgadmin`) on the shared
   `db.` address: Lando mounts a home volume per service at `/var/www`, where phpMyAdmin and
   Adminer keep their code, so a shared service name kept serving the old tool after a switch.
-- Lando's Postgres accepts any password, and Adminer refuses such servers. lenv mounts
+- Lando's Postgres accepts any password, and Adminer refuses such servers. Lenv mounts
   Adminer's `Password` plugin: the password `lenv` is checked by Adminer, which connects without
   one. MySQL and MariaDB logins (`admin`/`admin`, `laravel`/`laravel`) work as usual.
 - pgAdmin runs in desktop mode (no login). The database is registered from
@@ -60,9 +60,9 @@ These were checked on Linux only (Lando 3.26.9, Docker 29.10); WSL2 and macOS we
 
 ### Project names with dots
 
-Lando's default recipe proxy strips dots from the app name (`local.mysite` → `localmysite.lndo.site`). lenv registers `proxy.appserver: __PROJECT_NAME__.lndo.site` in the wordpress recipe template so the documented URL matches WordPress `siteurl` / `home`. FrankenPHP already used an explicit appserver proxy.
+Lando's default recipe proxy strips dots from the app name (`local.mysite` → `localmysite.lndo.site`). Lenv registers `proxy.appserver: __PROJECT_NAME__.lndo.site` in the wordpress recipe template so the documented URL matches WordPress `siteurl` / `home`. FrankenPHP already used an explicit appserver proxy.
 
-### lenv CLI (host-side)
+### Lenv CLI (host-side)
 
 | Command | Notes |
 |---|---|
@@ -236,7 +236,7 @@ Same template, different substitution at scaffold time.
 
 | Document | Audience | Updated by |
 |---|---|---|
-| `docs/platforms.md` (this file) | lenv developers | Manual — repo only |
+| `docs/platforms.md` (this file) | Lenv developers | Manual — repo only |
 | `shared/templates/docs/troubleshooting.md` | End users | `lenv rebuild` → projects |
 
 **Why:** WSL-specific Lando host issues are long and change with Docker Desktop updates. They belong in project docs users can refresh. Platform rationale and template design choices belong here.

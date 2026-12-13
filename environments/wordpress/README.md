@@ -38,7 +38,7 @@ lando wp-install               # downloads WordPress, creates wp-config.php, ins
 |---|---|
 | `apache` | Lando `wordpress` recipe (`config.via: apache`) |
 | `nginx` | Lando `wordpress` recipe (`config.via: nginx`) |
-| `litespeed` | Lando `wordpress` recipe (`config.via: litespeed`) — **experimental** on Lando 3.26.x; lenv warns before applying |
+| `litespeed` | Lando `wordpress` recipe (`config.via: litespeed`) — **experimental** on Lando 3.26.x; Lenv warns before applying |
 | `frankenphp` | Custom `type: lando` appserver with `docker/frankenphp/` (Caddy + FrankenPHP) |
 
 Switching to or from **FrankenPHP** replaces `.lando.yml` and adds or removes `docker/`. Other webserver changes replace `.lando.yml` only.

@@ -1,7 +1,7 @@
 # fx-apache — Local Environment
 
 Isolated WordPress development environment for **fx-apache**, created by
-[lenv](https://github.com/glaubersilva/lenv). This file and `.lando/docs/` belong to lenv:
+[Lenv](https://github.com/glaubersilva/lenv). This file and `.lando/docs/` belong to Lenv:
 `lenv rebuild` rewrites them. The project root is yours.
 
 ## Requirements
@@ -69,7 +69,7 @@ Install PHP dependencies with **`lando composer`** (inside the container), not t
 lando composer install
 ```
 
-> **Always use `lando composer`.** Many plugin test suites require PHP extensions (e.g. `uopz`) that lenv installs in the container but are usually missing on the host. Running `composer install` on the host can fail with missing extensions, Git "dubious ownership" errors on WSL, or the wrong PHP version.
+> **Always use `lando composer`.** Many plugin test suites require PHP extensions (e.g. `uopz`) that Lenv installs in the container but are usually missing on the host. Running `composer install` on the host can fail with missing extensions, Git "dubious ownership" errors on WSL, or the wrong PHP version.
 
 If the repo uses Git submodules or has nested packages (e.g. a `common/` folder with its own `composer.json`), install in each directory:
 
@@ -138,7 +138,7 @@ config:
   xdebug: off
 ```
 
-**FrankenPHP** — stored as a lenv comment in `.lando.yml`:
+**FrankenPHP** — stored as a Lenv comment in `.lando.yml`:
 
 ```yaml
 # lenv-xdebug: off
@@ -175,7 +175,7 @@ Then `lando rebuild -y` — the run script auto-configures Composer auth inside 
 
 ---
 
-## lenv commands
+## Lenv commands
 
 Run these **from the host** to change project configuration (see [docs/environment.md](docs/environment.md)). Most commands accept an optional `[folder]` — run inside the project or pass the folder name from the parent directory (e.g. `lenv status fx-apache.lndo.site`).
 
@@ -183,7 +183,7 @@ Run these **from the host** to change project configuration (see [docs/environme
 |----------------------|-------------------------------------------------------|
 | `lenv status`        | Show current project configuration                    |
 | `lenv update`        | Change PHP, database, webserver, or Xdebug setting    |
-| `lenv rebuild`       | Re-apply lenv templates; then run `lando rebuild -y`  |
+| `lenv rebuild`       | Re-apply Lenv templates; then run `lando rebuild -y`  |
 | `lenv remove`        | Destroy the Lando app and delete this project folder  |
 | `lenv doctor`        | Check Docker/Lando/WSL readiness before start         |
 | `lenv fix`           | WSL2 recovery: clean orphans, `lando update`, then `lando start` |

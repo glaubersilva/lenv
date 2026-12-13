@@ -3,7 +3,7 @@ How should the app draw its screens? (lando laravel-install --ui=<choice>)
   php-react       (default) PHP pages with a React app mounted, the way plugin screens work in
                   the WordPress admin. Laravel owns the routes and the session; each page is a
                   Blade view with an empty div, @vite loads the React bundle, and React reads a
-                  JSON API on the same domain with the session cookie. lenv adds an example screen
+                  JSON API on the same domain with the session cookie. Lenv adds an example screen
                   at /example and the API at /api/example (Sanctum). The same API takes API
                   keys limited to some abilities, for integrations, CLIs and agents. One API
                   for the screens and for everyone else. No login screens.
@@ -21,6 +21,6 @@ How should the app draw its screens? (lando laravel-install --ui=<choice>)
   spa             A separate React app in frontend/ that only talks to a Laravel JSON API, like
                   a React app over the WordPress REST API. React owns the screens, the routes
                   (React Router) and the login, with a Sanctum token instead of the session.
-                  It runs on http://localhost:5173; lenv adds /api/login, /api/user and
+                  It runs on http://localhost:5173; Lenv adds /api/login, /api/user and
                   /api/example, and a test user (test@example.com / password).
 

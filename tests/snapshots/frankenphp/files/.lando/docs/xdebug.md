@@ -123,7 +123,7 @@ netsh advfirewall firewall delete rule name="Xdebug WSL2 Port 9003"
 
 ## Enabling and disabling Xdebug
 
-Xdebug slows PHP down. **Default for new lenv projects:** `off`.
+Xdebug slows PHP down. **Default for new Lenv projects:** `off`.
 
 ### Persistent setting (survives rebuild)
 

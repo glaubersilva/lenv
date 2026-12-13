@@ -1,4 +1,4 @@
-# Windows scripts for lenv / WSL2
+# Windows scripts for Lenv / WSL2
 
 Scripts to run **on Windows** (not inside WSL) when `lenv doctor` reports broken WSL ↔ Windows interop.
 
@@ -24,7 +24,7 @@ Full recovery (via the `.ps1`): stops WSL and Docker, restarts the `LxssManager`
    - `fix-wsl-interop.bat`
    - `fix-wsl-interop.ps1`
 
-   From your lenv clone via Explorer:
+   From your Lenv clone via Explorer:
    ```
    \\wsl$\Ubuntu\home\<you>\Dev\tools\lenv\scripts\windows\
    ```
@@ -66,7 +66,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
   ```
 - Restarts Docker Desktop
 
-It does **not** modify lenv projects or Lando configuration.
+It does **not** modify Lenv projects or Lando configuration.
 
 ## wslconfig.example / wslconfig.example-small
 
@@ -88,4 +88,4 @@ See `templates/docs/troubleshooting.md` → **WSL2 resource limits** for the ful
 
 ## See also
 
-- `templates/docs/troubleshooting.md` in the lenv repo — full WSL2 troubleshooting guide (copied to each project's `docs/troubleshooting.md`)
+- `templates/docs/troubleshooting.md` in the Lenv repo — full WSL2 troubleshooting guide (copied to each project's `docs/troubleshooting.md`)

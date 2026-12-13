@@ -22,7 +22,7 @@ Symptom: project name contains a dot (e.g. `local.mysite`), the README says `htt
 - `wp-login.php` returns **404**, or
 - the site loads but the browser console shows **CORS** errors loading CSS/JS from a different hostname (often with dots stripped: `localmysite.lndo.site` vs `local.mysite.lndo.site`)
 
-**Cause:** Lando's default recipe proxy strips dots from the app name. WordPress is installed with the documented URL, but the proxy may only route the sanitized hostname unless `proxy.appserver` is set explicitly (current lenv templates do this).
+**Cause:** Lando's default recipe proxy strips dots from the app name. WordPress is installed with the documented URL, but the proxy may only route the sanitized hostname unless `proxy.appserver` is set explicitly (current Lenv templates do this).
 
 **Fix:**
 
@@ -77,7 +77,7 @@ Access denied for user 'admin'@'...' (using password: YES)
 
 **Cause:** The MySQL **data volume persisted** from an older setup (often with Lando's default user `wordpress`, not `admin`). Changing `services.database.creds` in `.lando.yml` does not update users inside an existing volume.
 
-**Fix:** Current lenv templates run `.lando/ensure-db-creds.sh` on appserver start and at the beginning of `lando wp-install` to create/sync the `admin` user. After `lenv rebuild`, run:
+**Fix:** Current Lenv templates run `.lando/ensure-db-creds.sh` on appserver start and at the beginning of `lando wp-install` to create/sync the `admin` user. After `lenv rebuild`, run:
 
 ```bash
 lando rebuild -y
@@ -94,7 +94,7 @@ Symptom: plugins or the block editor fail with **The response is not a valid JSO
 
 **Cause:** WordPress pretty permalinks are set (`/%postname%/`) but Apache has no `.htaccess` rewrite rules. WP-CLI's `rewrite flush --hard` often warns that it cannot regenerate `.htaccess` inside Lando.
 
-**Fix:** Current lenv templates run `.lando/ensure-wp-rewrites.sh` at the end of `lando wp-install`. After `lenv rebuild`, either re-run install steps or run the script once:
+**Fix:** Current Lenv templates run `.lando/ensure-wp-rewrites.sh` at the end of `lando wp-install`. After `lenv rebuild`, either re-run install steps or run the script once:
 
 ```bash
 lenv rebuild
@@ -122,20 +122,20 @@ slope-it/clock-mock requires ext-uopz >=6.1.1 -> it is missing from your system
 
 **Cause:**
 
-- Plugin test dependencies require the **`uopz`** PHP extension, which lenv installs in the container — not on the host.
+- Plugin test dependencies require the **`uopz`** PHP extension, which Lenv installs in the container — not on the host.
 - On WSL, Git repos bind-mounted from the host have different ownership inside the container.
 
 **Fix:**
 
 1. Use **`lando composer install`**, never host `composer` inside plugin folders.
-2. Sync the latest lenv templates and rebuild:
+2. Sync the latest Lenv templates and rebuild:
 
 ```bash
 lenv rebuild
 lando rebuild -y
 ```
 
-On the **first start** after rebuild, lenv runs `.lando/ensure-dev-extensions.sh`, which compiles `uopz` once (may take ~1 minute) and configures Git `safe.directory`.
+On the **first start** after rebuild, Lenv runs `.lando/ensure-dev-extensions.sh`, which compiles `uopz` once (may take ~1 minute) and configures Git `safe.directory`.
 
 Verify:
 
@@ -158,9 +158,9 @@ function "die" not found or invalid function name
 
 Stack traces often mention a plugin helper such as `tribe_exit()` — common in StellarWP / The Events Calendar family plugins that redirect during admin bootstrap.
 
-**Cause:** lenv installs the **`uopz`** extension (for `composer install` / plugin test suites). By default **`uopz.exit=0`**, which disables PHP `exit`/`die`. Code that calls `exit()` after a redirect is blocked, falls through to `call_user_func('die')`, and fatals because `die` is not callable under uopz.
+**Cause:** Lenv installs the **`uopz`** extension (for `composer install` / plugin test suites). By default **`uopz.exit=0`**, which disables PHP `exit`/`die`. Code that calls `exit()` after a redirect is blocked, falls through to `call_user_func('die')`, and fatals because `die` is not callable under uopz.
 
-**Fix:** lenv projects should ship `uopz.exit=1` in `.lando/php.ini` (from the lenv template). Sync templates and restart:
+**Fix:** Lenv projects should ship `uopz.exit=1` in `.lando/php.ini` (from the Lenv template). Sync templates and restart:
 
 ```bash
 lenv rebuild
@@ -244,7 +244,7 @@ Lando on WSL is a **hybrid** — your terminal is Linux, but setup calls Windows
 | Docker engine | Docker Desktop (Windows) |
 | Lando build engine, CA install | Windows (`.exe` + PowerShell via interop) |
 
-**lenv cannot disable this** — it is not controlled by `.lando.yml` or project templates.
+**Lenv cannot disable this** — it is not controlled by `.lando.yml` or project templates.
 
 #### Recovery ladder
 
@@ -299,7 +299,7 @@ Only if `lenv doctor` still shows ✖ PowerShell after Level 2 (e.g. `powershell
 
 A normal `wsl --shutdown` stops distros but does not restart the `LxssManager` service, update the WSL kernel, or re-apply `/etc/wsl.conf`.
 
-Copy **both** scripts from the lenv repo to the same Windows folder (e.g. Desktop) — they must stay together:
+Copy **both** scripts from the Lenv repo to the same Windows folder (e.g. Desktop) — they must stay together:
 
 - `fix-wsl-interop.bat` — **double-click** and accept UAC (Administrator)
 - `fix-wsl-interop.ps1` — called by the `.bat`
@@ -434,7 +434,7 @@ Check host RAM in Windows: Task Manager → **Performance** → **Memory**, or S
 
 **Rule of thumb:** host RAM ≈ Windows (~4 GB) + Docker Desktop (~2–4 GB) + WSL (`memory` ceiling). If the total exceeds what you have, lower `memory` or `processors`.
 
-Copy-paste templates in the lenv repo:
+Copy-paste templates in the Lenv repo:
 
 - `scripts/windows/wslconfig.example` — 16 GB+ hosts (8 / 4 / 4)
 - `scripts/windows/wslconfig.example-small` — 8–12 GB hosts (4 / 2 / 4)

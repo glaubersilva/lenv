@@ -1,16 +1,16 @@
 # Agent instructions
 
-`lenv` is an abstraction of an abstraction: Docker runs containers, Lando turns a `.lando.yml`
-into containers, and lenv writes that `.lando.yml` (plus scripts and docs in `.lando/`) from
-recipes tested end to end. Anything lenv writes could be written by hand in Lando; lenv makes it
+Lenv is an abstraction of an abstraction: Docker runs containers, Lando turns a `.lando.yml`
+into containers, and Lenv writes that `.lando.yml` (plus scripts and docs in `.lando/`) from
+recipes tested end to end. Anything Lenv writes could be written by hand in Lando; Lenv makes it
 one command that gives the same tested environment every time.
 
-This file has two parts: **using lenv** from an agent working on some other project (throwaway
-environments, one environment per git worktree), and **working on lenv** itself.
+This file has two parts: **using Lenv** from an agent working on some other project (throwaway
+environments, one environment per git worktree), and **working on Lenv** itself.
 
 ---
 
-## Part 1: using lenv from an agent
+## Part 1: using Lenv from an agent
 
 ### Never wait for a prompt
 
@@ -38,7 +38,7 @@ the project without it. Run `lenv` with no command for the full list.
 
 ### Find `lando`
 
-In a non-interactive shell `lando` is often not in `PATH`. lenv calls `lando` itself (`remove`,
+In a non-interactive shell `lando` is often not in `PATH`. Lenv calls `lando` itself (`remove`,
 `status`, `xdebug`), so put it there first:
 
 ```bash
@@ -62,7 +62,7 @@ or theme under test in `wp-content/plugins/<slug>` (clone it there, or copy the 
 symlink to a folder outside the project is not visible inside the container.
 
 **The settings of a running project, in a worktree.** When the worktree is the app (a Laravel
-app, a whole site), reuse the main checkout's lenv files:
+app, a whole site), reuse the main checkout's Lenv files:
 
 ```bash
 cp -r ../main/.lando.yml ../main/.lando .            # from the worktree root
@@ -112,13 +112,13 @@ without hyphens and dots). Remove only the ones for names you created.
 
 ---
 
-## Part 2: working on lenv
+## Part 2: working on Lenv
 
 Read [README.md](README.md), [docs/architecture.md](docs/architecture.md) (the organization by
 environment, the definitions, the fragments, how to add an environment) and
 [docs/testing.md](docs/testing.md) before changing code.
 
-- **Code, comments and docs are in English.** lenv needs only `php-cli` on the host: no
+- **Code, comments and docs are in English.** Lenv needs only `php-cli` on the host: no
   Composer, no dependencies.
 - **`commands/` and `lib/` never name an environment.** They ask the definition in
   `environments/<name>/environment.php`. A test fails otherwise.

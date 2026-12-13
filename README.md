@@ -1,16 +1,16 @@
-# lenv - local dev environments with Lando.
+# Lenv - local dev environments with Lando.
 
-> **Early development:** `lenv` is experimental and under active development. Expect breaking changes, rough edges, and docs that may lag behind the code.
+> **Early development:** Lenv is experimental and under active development. Expect breaking changes, rough edges, and docs that may lag behind the code.
 
-`lenv` is short for "Lando environments", and it is **an abstraction of an abstraction**:
+Lenv is short for "Lando environments", and it is **an abstraction of an abstraction**:
 
 | Layer | What it does for you |
 |---|---|
 | [Docker](https://www.docker.com) | Runs each service (PHP, the web server, the database...) in an isolated container |
 | [Lando](https://lando.dev) | Turns one `.lando.yml` into those containers: recipes for WordPress and Laravel, a proxy with HTTPS on `*.lndo.site`, and commands like `lando wp` and `lando artisan` |
-| **lenv** | Writes the `.lando.yml` and the scripts around it for you, from recipes tested end to end |
+| **Lenv** | Writes the `.lando.yml` and the scripts around it for you, from recipes tested end to end |
 
-Everything lenv writes, you could write by hand in Lando. What lenv adds is one command that
+Everything Lenv writes, you could write by hand in Lando. What Lenv adds is one command that
 produces the same tested environment every time: `lenv new` asks what you want (or takes the
 answers as options), writes the project folder, and `lando start` brings it up, with HTTPS,
 email capture, a database tool and Xdebug ready.
@@ -41,7 +41,7 @@ in parallel, and remove it afterwards. [AGENTS.md](AGENTS.md) explains how.
 | **IDE integration** | `PHP_IDE_CONFIG` and path mappings pre-configured for PhpStorm / VS Code |
 | **Project docs** | `.lando/README.md` with the URLs, credentials and commands, and `.lando/docs/` with troubleshooting and Xdebug guides |
 
-lenv keeps its own files in `.lando/` (README, guides and scripts), so the project root stays
+Lenv keeps its own files in `.lando/` (README, guides and scripts), so the project root stays
 yours. Only WordPress's two diagnostic pages (`lenv-phpinfo.php`, `lenv-xdebuginfo.php`) live
 in the root, which is served.
 
@@ -115,7 +115,7 @@ lenv remove myapp.lndo.site --yes
 `--yes` accepts the default of every question that was not given. An option the chosen
 environment does not ask is refused.
 
-## Upgrading a project from an older lenv
+## Upgrading a project from an older Lenv
 
 Run `lenv rebuild` in the project (it lists what changes and asks first), then `lando rebuild -y`:
 
@@ -124,7 +124,7 @@ Run `lenv rebuild` in the project (it lists what changes and asks first), then `
 - **Database tool:** the project keeps phpMyAdmin, now at `db.<name>.lndo.site`
   (`phpmyadmin.<name>.lndo.site` stops answering). Switch to Adminer with
   `lenv update --db-tool=adminer`.
-- **Files:** lenv's README and guides are now written to `.lando/README.md` and `.lando/docs/`.
+- **Files:** Lenv's README and guides are now written to `.lando/README.md` and `.lando/docs/`.
   The old `README.md` and `docs/` in the project root are left as they are; delete them by hand
   if you did not edit them.
 - **Settings:** the choices are saved as `# lenv-...` comments at the top of `.lando.yml`.
@@ -148,7 +148,7 @@ lenv status mysite.lndo.site # from the parent directory
 | `lenv update [folder]` | Change the settings of a project (not its type); then `lando rebuild -y` |
 | `lenv rebuild [folder]` | Rewrite `.lando.yml` and `.lando/` from the current templates, keeping the settings; then `lando rebuild -y` |
 | `lenv remove [folder]` | `lando destroy`, the Docker volumes it leaves, and the project folder. Asks first (default: no) |
-| `lenv doctor [folder]` | Check Docker, Lando, the Lando plugins lenv needs, and WSL2 interop |
+| `lenv doctor [folder]` | Check Docker, Lando, the Lando plugins Lenv needs, and WSL2 interop |
 | `lenv fix [folder]` | WSL2 recovery: clean orphans, `lando update`, then `lando start` |
 | `lenv cert [status]` | Trust the Lando CA so `https://*.lndo.site` is valid HTTPS |
 | `lenv xdebug <on\|off\|status> [folder]` | Toggle or inspect Xdebug in the running container |
@@ -215,6 +215,6 @@ checks them and destroys them. See [docs/testing.md](docs/testing.md).
 - [docs/architecture.md](docs/architecture.md) — repository layout, environment definitions, fragments, and how to add an environment
 - [docs/platforms.md](docs/platforms.md) — WSL vs macOS differences and why templates are built the way they are
 - [docs/testing.md](docs/testing.md) — the two layers of tests
-- [AGENTS.md](AGENTS.md) — for AI agents: environments without prompts, one per git worktree, cleaning up, and working on lenv itself
+- [AGENTS.md](AGENTS.md) — for AI agents: environments without prompts, one per git worktree, cleaning up, and working on Lenv itself
 
 Each generated project also includes `.lando/README.md` and `.lando/docs/` with troubleshooting, Xdebug setup and environment configuration.

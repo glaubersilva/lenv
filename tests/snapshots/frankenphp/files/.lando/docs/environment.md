@@ -16,7 +16,7 @@ Other host-side commands:
 |---|---|
 | `lenv status [folder]` | Show current PHP, database, database tool, webserver, and Xdebug settings |
 | `lenv update [folder]` | Change PHP, database, webserver, or Xdebug setting |
-| `lenv rebuild [folder]` | Re-apply lenv templates; then run `lando rebuild -y` |
+| `lenv rebuild [folder]` | Re-apply Lenv templates; then run `lando rebuild -y` |
 | `lenv remove [folder]` | Destroy the Lando app and delete the project folder |
 | `lenv doctor [folder]` | Check Docker/Lando/WSL readiness before start |
 | `lenv fix [folder]` | WSL2 recovery: clean orphans, `lando update`, then `lando start` |
@@ -142,11 +142,11 @@ Available in `lenv new` and `lenv update`, but **experimental**. The Lando wordp
 TypeError: Cannot read properties of undefined (reading 'version')
 ```
 
-lenv shows a warning and asks for confirmation before applying LiteSpeed. Use `nginx` or `frankenphp` unless you have verified LiteSpeed works on your Lando version.
+Lenv shows a warning and asks for confirmation before applying LiteSpeed. Use `nginx` or `frankenphp` unless you have verified LiteSpeed works on your Lando version.
 
 ### FrankenPHP
 
-Select `frankenphp` in `lenv new` or `lenv update`. lenv scaffolds a custom `type: lando` appserver with:
+Select `frankenphp` in `lenv new` or `lenv update`. Lenv scaffolds a custom `type: lando` appserver with:
 
 - `docker/frankenphp/Dockerfile` — FrankenPHP image with WordPress extensions
 - `docker/dev/Caddyfile` — webroot at `/app`
@@ -177,7 +177,7 @@ Set the persistent default with `lenv update`, then `lando rebuild -y`.
 
 Project names can include dots (e.g. `local.mysite`) when a plugin license requires a `local.*` domain. The site URL is always `https://{name}.lndo.site`.
 
-lenv registers an explicit `proxy.appserver` hostname so Lando routes the dotted URL correctly. Always use the URL documented in this project's `.lando/README.md` — not Lando's auto-generated hostname with dots stripped (e.g. `localmysite` instead of `local.mysite`).
+Lenv registers an explicit `proxy.appserver` hostname so Lando routes the dotted URL correctly. Always use the URL documented in this project's `.lando/README.md` — not Lando's auto-generated hostname with dots stripped (e.g. `localmysite` instead of `local.mysite`).
 
 ---
 

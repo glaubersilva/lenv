@@ -1,8 +1,8 @@
 # fx-laravel — Local Laravel Environment
 
 Laravel PHP development environment for **fx-laravel**, created by
-[lenv](https://github.com/glaubersilva/lenv) on Lando's `laravel` recipe. This file and
-`.lando/docs/` belong to lenv: `lenv rebuild` rewrites them. Your app's own README stays in the
+[Lenv](https://github.com/glaubersilva/lenv) on Lando's `laravel` recipe. This file and
+`.lando/docs/` belong to Lenv: `lenv rebuild` rewrites them. Your app's own README stays in the
 project root.
 
 ## URLs
@@ -32,7 +32,7 @@ lando laravel-install --react --pest --npm
 Every option goes to the official Laravel installer: the starter kit (`--react`, `--vue`,
 `--svelte`, `--livewire`), the tests (`--pest` or `--phpunit`), `--boost` or `--no-boost`, and
 `--npm` to install and build the front end. Without options the installer asks its own
-questions. lenv only passes the database, which belongs to the environment.
+questions. Lenv only passes the database, which belongs to the environment.
 
 The command creates the app in a temporary folder, moves it here, points `.env` at Lando (the
 `database` service, Mailpit on `mail:1025`, `APP_URL`) and runs the migrations.
@@ -48,7 +48,7 @@ How the app draws its screens is the first thing `laravel-install` asks (or `--u
 | `php-react` (default) | PHP pages that mount a React app, which reads a JSON API on the same domain with the session, like plugin screens in the WordPress admin. The same API takes API keys limited to some abilities (`lando artisan example:api-key test@example.com --ability=example:read`, then `Authorization: Bearer <key>` on `/api/example/private`). Example at `/example` |
 | `spa` | A separate React app in `frontend/` over a Laravel JSON API, with a token login, like a React app over the WordPress REST API |
 
-The full explanation is in `.lando/ui/choices.txt` and in lenv's Laravel README.
+The full explanation is in `.lando/ui/choices.txt` and in Lenv's Laravel README.
 
 **3. Work on the app:**
 

@@ -30,7 +30,7 @@ Every other option goes to the installer (`--pest`, `--npm`, `--boost`...). For 
 `php-react` and `spa` there is no starter kit, so the installer runs with `--no-interaction`:
 pass the choices you want as options.
 
-What lenv adds for `php-react`:
+What Lenv adds for `php-react`:
 
 - `php artisan install:api` (Sanctum and `routes/api.php`), the `HasApiTokens` trait on `User`,
   and `statefulApi()` in `bootstrap/app.php`, so the API accepts the browser's session.
@@ -50,7 +50,7 @@ What lenv adds for `php-react`:
 - The test user `test@example.com` / `password` (`db:seed`).
 - Daily work is the same as any Laravel app: `lando composer run dev`.
 
-What lenv adds for `spa`:
+What Lenv adds for `spa`:
 
 - `php artisan install:api`, `HasApiTokens`, and the routes `POST /api/login` (email and password
   → token), `GET /api/user` and `POST /api/logout`, plus `GET /api/example`.
@@ -67,7 +67,7 @@ What lenv adds for `spa`:
 |---|---|
 | PHP, database, database tool, webserver, Redis, Reverb, Xdebug | How the app draws its screens (`--ui`, above), and through the installer: tests, Boost, npm, and whatever else it asks |
 
-Everything after `lando laravel-install`, apart from `--ui`, goes to `laravel new`. lenv passes
+Everything after `lando laravel-install`, apart from `--ui`, goes to `laravel new`. Lenv passes
 the database (`--database`), which belongs to the environment.
 
 The install script creates the app in a temporary folder (the installer refuses a folder that
@@ -116,7 +116,7 @@ end-to-end tests (`tests/e2e.php`).
 ## Known limits
 
 - **Adminer and Postgres:** Lando's Postgres accepts any password, and Adminer refuses to log in
-  to such a server. lenv mounts Adminer's `Password` plugin (`.lando/adminer-password.php`): the
+  to such a server. Lenv mounts Adminer's `Password` plugin (`.lando/adminer-password.php`): the
   password `lenv` is checked by Adminer, which then connects without a password.
 - **Reverb is a process of the app**, not a service: `lando reverb` runs `php artisan
   reverb:start` on port 8080 in the PHP container, and `lando composer run dev` does not start
@@ -126,13 +126,13 @@ end-to-end tests (`tests/e2e.php`).
   terminal with `script`, because it installs its npm packages in TTY mode.
 - **One Vite port per running project:** the port is published on the host, so two projects
   with the same Vite port cannot run at the same time. Pick another with `--vite-port`
-  (`lenv new`) or `lenv update --vite-port=<5173-5182>` and `lando rebuild -y`; lenv passes it to
+  (`lenv new`) or `lenv update --vite-port=<5173-5182>` and `lando rebuild -y`; Lenv passes it to
   the Laravel Vite plugin as `VITE_PORT`. It is published from `.lando/compose.vite.yml`, not
   from the appserver `overrides`: Lando copies those to the Nginx container too, and two
   containers cannot publish the same port.
 - **Laravel Boost and `LARAVEL_SAIL`:** Boost reads the variable only to pre-select its Sail
   integration, which it offers only when `vendor/bin/sail` and a `compose.yml` exist in the
-  project root. A lenv project has `vendor/bin/sail` (the Laravel skeleton requires
+  project root. A Lenv project has `vendor/bin/sail` (the Laravel skeleton requires
   `laravel/sail`) but no `compose.yml` in the root, so Boost does not tell agents to use
   Sail (checked: `boost.json` has `"sail": false`). Without a terminal, `boost:install` writes no
   guideline files because no agent is selected; run `lando artisan boost:install` in a terminal

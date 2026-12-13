@@ -1,11 +1,11 @@
 # Testing
 
-`lenv` has two layers of tests, both in plain PHP, without Composer. They need only the
-`php-cli` that `lenv` itself needs (with the `curl` extension for the end-to-end layer).
+Lenv has two layers of tests, both in plain PHP, without Composer. They need only the
+`php-cli` that Lenv itself needs (with the `curl` extension for the end-to-end layer).
 
 | Layer | Command | What it covers | Time |
 |---|---|---|---|
-| Logic | `php tests/run.php` | What `lenv` writes (templates, fragments, saved choices), the rules between options, reading a `.lando.yml`, the options of every command. No Lando, no Docker | Seconds |
+| Logic | `php tests/run.php` | What Lenv writes (templates, fragments, saved choices), the rules between options, reading a `.lando.yml`, the options of every command. No Lando, no Docker | Seconds |
 | End to end | `php tests/e2e.php ...` | Real Lando projects: create, start, install, check, change an option, destroy | Minutes to hours |
 
 Run the logic tests on every change. The end-to-end tests are a diagnostic: run them when you
@@ -21,7 +21,7 @@ php tests/run.php --update-snapshots  # rewrite tests/snapshots/ on purpose, the
 ```
 
 - `tests/unit/*.php` hold the tests, grouped by subject.
-- `tests/fixtures/` is frozen: what `lenv` wrote before the reorganization by environment. The
+- `tests/fixtures/` is frozen: what Lenv wrote before the reorganization by environment. The
   migration tests start from it (a project in the old format, then `lenv status`, `update`,
   `rebuild`).
 - `tests/snapshots/` is what `lenv new` writes now, file by file, plus the terminal transcript.

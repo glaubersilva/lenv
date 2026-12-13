@@ -1,10 +1,10 @@
 # Architecture
 
-How the `lenv` CLI and templates are organized.
+How the Lenv CLI and templates are organized.
 
 ## Repository layout
 
-`lenv` is organized by environment. Everything that belongs to one environment lives in
+Lenv is organized by environment. Everything that belongs to one environment lives in
 `environments/<name>/`; what every environment shares lives in `commands/`, `lib/` and `shared/`.
 
 ```
@@ -86,10 +86,10 @@ The rules of the organization:
 | `fragments` | `fn (array $values): array` — the shared services to insert (`shared/fragments/`) |
 | `apply` | Substitutions applied to every file the environment fills |
 | `files` | `fn (array $values): array` — the files per group: `lando` (new, update, rebuild), `docs` (new, rebuild: `.lando/README.md` and `.lando/docs/`) and `extras` (new only) |
-| `legacy_files` | Files an older lenv wrote in the project root; `lenv rebuild` lists the ones that exist and leaves them |
+| `legacy_files` | Files an older Lenv wrote in the project root; `lenv rebuild` lists the ones that exist and leaves them |
 | `urls`, `next_steps` | What the `lenv new` summary and `lenv status` show, and the steps after `lando start` |
 | `update_warnings` | What `lenv update` warns before applying |
-| `legacy_values` | How to read a `.lando.yml` written before lenv saved its choices |
+| `legacy_values` | How to read a `.lando.yml` written before Lenv saved its choices |
 | `supports` | Common commands the environment supports, e.g. `xdebug` |
 
 ## Saved choices: the `# lenv-...` comments
@@ -107,7 +107,7 @@ name: mysite
 ```
 
 `lenv status`, `update` and `rebuild` read them back. A file without them (written by an older
-lenv) is read by the default environment's `legacy_values`, and gets the comments on the next
+Lenv) is read by the default environment's `legacy_values`, and gets the comments on the next
 `lenv update` or `lenv rebuild`.
 
 ## How templates work
@@ -166,9 +166,9 @@ Then inside the project: `lando rebuild -y`
 
 > `lenv rebuild` rewrites the `lando` and `docs` file groups from the templates and reapplies the
 > project's saved choices, so any other custom `.lando.yml` edits are lost. Everything it writes
-> is `.lando.yml` or inside `.lando/`, which belong to lenv; the rest of the project is never
+> is `.lando.yml` or inside `.lando/`, which belong to Lenv; the rest of the project is never
 > touched. Before applying, it lists the addresses that change and the old root files an older
-> lenv wrote.
+> Lenv wrote.
 
 ## Commands (implementation)
 
@@ -244,11 +244,11 @@ The WordPress environment picks one of two Landofile templates (`template` in `e
 | Xdebug off | Lando recipe disables extension | `LENV_XDEBUG=off` env + `lenv-xdebug-off` in entrypoint (image still builds with Xdebug) |
 | Site URL env | `proxy.appserver` (`proxy.appserver_nginx` with nginx) registers `__PROJECT_NAME__.lndo.site` (dots preserved) | `WP_HOME` / `WP_SITEURL` in appserver environment |
 
-Lando's default recipe proxy **strips dots** from the app name (`local.mysite` → `localmysite.lndo.site`). lenv registers an explicit hostname so project names with dots (e.g. `local.*` for plugin licensing) resolve to the documented URL. With nginx the hostname goes to `appserver_nginx`, the container that serves HTTP; `appserver` only runs PHP-FPM there, and routing to it made half of the requests fail with a 502.
+Lando's default recipe proxy **strips dots** from the app name (`local.mysite` → `localmysite.lndo.site`). Lenv registers an explicit hostname so project names with dots (e.g. `local.*` for plugin licensing) resolve to the documented URL. With nginx the hostname goes to `appserver_nginx`, the container that serves HTTP; `appserver` only runs PHP-FPM there, and routing to it made half of the requests fail with a 502.
 
 Switching to or from FrankenPHP replaces `.lando.yml` and adds or removes `docker/`. Database data is preserved; only changing the **database engine** destroys data.
 
-LiteSpeed remains in the recipe template but is **experimental** on Lando 3.26.x — `lenv` warns before applying (see `platforms.md` and the Known issues section in the repo `README.md`).
+LiteSpeed remains in the recipe template but is **experimental** on Lando 3.26.x — Lenv warns before applying (see `platforms.md` and the Known issues section in the repo `README.md`).
 
 FrankenPHP may return **404** for 10–30 seconds after `lando start` while the appserver warms up — documented in `README.md` and `shared/templates/docs/troubleshooting.md`.
 
