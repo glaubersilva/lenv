@@ -20,6 +20,46 @@ lando wp-install               # downloads WordPress, creates wp-config.php, ins
 | **HTTPS behind the proxy** | `wp-config.php` trusts `X-Forwarded-Proto`, so assets load over HTTPS |
 | **Diagnostic pages** | `lenv-phpinfo.php` and `lenv-xdebuginfo.php` in the web root |
 
+## What a project looks like
+
+The project folder is the WordPress root, served as it is. Right after `lenv new` it has only
+Lenv's files; `lando wp-install` downloads WordPress into it. A project after `lando wp-install`
+with Apache, checked on 2026-12-13. `<- Lenv` marks what Lenv adds; the rest is WordPress.
+
+```
+mysite.lndo.site/
+  .lando.yml              <- Lenv: the Lando environment (PHP, webserver, database, Mailpit, tools)
+  .lando/                 <- Lenv: scripts, php.ini, the project README and guides (table below)
+  lenv-phpinfo.php        <- Lenv: diagnostic page, https://mysite.lndo.site/lenv-phpinfo.php
+  lenv-xdebuginfo.php     <- Lenv: diagnostic page for Xdebug
+  docker/                 <- Lenv, with FrankenPHP only: the Dockerfile, the Caddyfile, the entrypoint
+  wp-admin/               WordPress core: the admin
+  wp-includes/            WordPress core: the libraries
+  wp-content/             yours: plugins/, themes/, uploads/
+  wp-config.php           made by lando wp-install <- with Lenv's HTTPS snippet at the top
+  .htaccess               <- written by lando wp-install with Apache: the rewrite rules
+  index.php               WordPress core, with wp-login.php, wp-cron.php, xmlrpc.php and the other wp-*.php
+```
+
+Your plugin or theme goes in `wp-content/plugins/<slug>` or `wp-content/themes/<slug>`, cloned
+there.
+
+What Lenv and Lando add, beyond WordPress:
+
+| What | Where | From |
+|---|---|---|
+| The environment: PHP, webserver, database, Mailpit, the database tool | `.lando.yml` | Lenv writes it, Lando reads it |
+| `lando wp-install`, `lando wp` and `lando composer` | The `tooling` of `.lando.yml` | Lenv |
+| The database user `admin` / `admin` and the `wordpress_tests` database | `.lando/ensure-db-creds.sh` | Lenv, run on start and by `lando wp-install` |
+| `uopz` for plugin test suites, and Git `safe.directory` | `.lando/ensure-dev-extensions.sh` | Lenv, run on start |
+| HTTPS behind Lando's proxy | `.lando/install-wp-config-https.php`, which edits `wp-config.php` | Lenv, run by `lando wp-install` |
+| The rewrite rules (and `.htaccess` with Apache) | `.lando/ensure-wp-rewrites.sh` | Lenv, run by `lando wp-install` |
+| PHP settings and the Xdebug toggles | `.lando/php.ini`, `xdebug-on.sh`, `xdebug-off.sh` | Lenv |
+| Adminer's password plugin | `.lando/adminer-password.php` | Lenv, with Adminer |
+| The project's README and guides | `.lando/README.md`, `.lando/docs/` | Lenv |
+| The diagnostic pages | `lenv-phpinfo.php`, `lenv-xdebuginfo.php` | Lenv, in the root because they must be served |
+| Containers, volumes and certificates | Outside the folder: Docker, and `~/.lando` | Lando |
+
 ## Options
 
 `lenv new` and `lenv update` ask these, or take them as options (`--php=8.2`).

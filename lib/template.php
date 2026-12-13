@@ -168,6 +168,33 @@ function project_files(array $env, array $values, array $groups): array
 }
 
 /**
+ * Take away the files an environment writes for $values (the `lando` and `docs` groups) from
+ * $projectDir, and the folders they leave empty. Anything else stays, inside `.lando/` too. Used
+ * for an app that existed before Lenv (lenv new --existing), whose folder is not Lenv's to delete.
+ */
+function remove_project_files(string $projectDir, array $env, array $values): void
+{
+    $dirs = [];
+    foreach (project_files($env, $values, ['lando', 'docs']) as $entry) {
+        if (!empty($entry['remove'])) {
+            continue;
+        }
+        $target = $projectDir . '/' . $entry['dest'];
+        is_dir($target) && !is_link($target) ? remove_tree($target) : @unlink($target);
+        for ($dir = dirname($entry['dest']); $dir !== '.'; $dir = dirname($dir)) {
+            $dirs[$dir] = true;
+        }
+    }
+
+    // The deepest folders first, so a parent is empty when its turn comes.
+    $dirs = array_keys($dirs);
+    usort($dirs, fn ($a, $b) => substr_count($b, '/') <=> substr_count($a, '/'));
+    foreach ($dirs as $dir) {
+        @rmdir($projectDir . '/' . $dir);
+    }
+}
+
+/**
  * How a file entry is listed to people: folders end with a slash, removals are left out.
  */
 function project_file_label(array $entry): ?string

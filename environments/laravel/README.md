@@ -11,6 +11,70 @@ lando laravel-install          # asks how the app draws its screens; or: --ui=in
 lando composer run dev         # Vite on http://localhost:5173, queue and logs
 ```
 
+## What a project looks like
+
+In WordPress your code goes inside the site, in `wp-content/`. In Laravel the whole folder is your
+app: the code, the configuration and the dependencies. Right after `lenv new` the folder has only
+Lenv's files (`.lando.yml` and `.lando/`); `lando laravel-install` creates the app around them.
+
+A project after `lando laravel-install --ui=inertia-react` (the React starter kit), checked on
+2026-12-13. `<- Lenv` marks what Lenv adds; the rest is the Laravel app.
+
+```
+myapp.lndo.site/
+  .lando.yml              <- Lenv: the Lando environment (PHP, webserver, database, Mailpit, tools)
+  .lando/                 <- Lenv: scripts, php.ini, the project README and guides (table below)
+  app/                    the app's PHP code (namespace App\)
+    Http/Controllers/     controllers
+    Http/Middleware/      middleware (the kit's HandleInertiaRequests)
+    Models/               Eloquent models (User)
+    Providers/            service providers (AppServiceProvider)
+    Actions/Fortify/      the kit: what registration and password reset run
+  bootstrap/app.php       where routes, middleware and exception handling are wired
+  config/                 configuration files; they read .env
+  database/
+    migrations/           schema changes (php artisan migrate)
+    factories/            fake models for tests
+    seeders/              sample data (php artisan db:seed)
+    database.sqlite       made by the installer; unused here, the app uses Lando's database
+  public/                 the only folder the webserver serves: index.php, build/ (the built assets)
+  resources/
+    js/                   the kit: React pages, components and layouts (Inertia), and the typed routes
+    css/                  the styles (Tailwind)
+    views/                Blade templates (with the kit, only app.blade.php)
+  routes/                 web.php and console.php (api.php after php artisan install:api)
+  storage/                logs (storage/logs/laravel.log), compiled views, cache, uploaded files
+  tests/                  Feature/ and Unit/, with Pest or PHPUnit
+  vendor/                 Composer packages (not in git)
+  node_modules/           npm packages (not in git)
+  .env                    this machine's settings (not in git) <- Lenv points it at Lando
+  .env.example            the same settings without secrets, in git
+  artisan                 the command line: lando artisan ...
+  composer.json           PHP dependencies (and composer.lock)
+  package.json            JavaScript dependencies (and package-lock.json)
+  vite.config.ts          the front end build
+```
+
+Without a starter kit (`--ui=blade`, `php-react` or `spa`), `app/` has only `Http/Controllers/`,
+`Models/` and `Providers/`, `resources/` has `js/app.js` and `views/welcome.blade.php`, there is no
+`config/fortify.php` nor `config/inertia.php`, and the build file is `vite.config.js`.
+
+What Lenv and Lando add, beyond the Laravel app:
+
+| What | Where | From |
+|---|---|---|
+| The environment: PHP, webserver, database, Node, Mailpit, the database tool, Redis and Reverb when chosen | `.lando.yml` | Lenv writes it, Lando reads it |
+| `lando laravel-install`, `lando laravel-setup`, and the `.env` lines they share | `.lando/laravel-install.sh`, `laravel-setup.sh`, `laravel-env.sh` | Lenv |
+| The screen choices and the `php-react` and `spa` examples | `.lando/ui/` | Lenv. With `--ui=php-react` or `spa`, `apply.php` copies the example into the app: `resources/views/screens/`, `resources/js/screens/`, `routes/api.php`, `tests/Feature/ExampleApiTest.php`, or `frontend/` |
+| PHP settings and the Xdebug toggles | `.lando/php.ini`, `xdebug-on.sh`, `xdebug-off.sh` | Lenv |
+| The Vite port, published from the PHP container | `.lando/compose.vite.yml` | Lenv |
+| Adminer's password plugin, or pgAdmin's servers file | `.lando/adminer-password.php`, `.lando/pgadmin-servers.json` | Lenv, with that tool |
+| The project's README and guides | `.lando/README.md`, `.lando/docs/` | Lenv |
+| The database, Mailpit and `APP_URL` lines | `.env` | `lando laravel-install` or `lando laravel-setup` |
+| Containers, volumes and certificates | Outside the folder: Docker, and `~/.lando` | Lando |
+
+Everything Lenv writes is `.lando.yml` or inside `.lando/`. `lenv remove` deletes the project folder. For an app added with `lenv new --existing`, it removes only Lenv's files, puts back the app's own `.lando.yml` and keeps the folder.
+
 ## Screens: how the app draws them
 
 `lando laravel-install --ui=<choice>` picks how the app draws its screens. In a terminal,
@@ -169,7 +233,11 @@ and `git restore .lando.yml` brings the team's back.
    set: the API keys of third-party services, whose values come from the team. Laravel's stock
    config files are left out.
 
-Run it again after a `git pull` that changes dependencies or migrations. For later Mix builds,
+**`lenv remove`** on such an app runs `lando destroy` and removes what Lenv wrote (`.lando.yml` and
+its files in `.lando/`); it puts back the app's own `.lando.yml` when there was one, and keeps the
+folder with the app.
+
+Run `lando laravel-setup` again after a `git pull` that changes dependencies or migrations. For later Mix builds,
 `lando ssh -c "NODE_OPTIONS=--openssl-legacy-provider npm run dev"` if `lando npm run dev` gives
 `ERR_OSSL_EVP_UNSUPPORTED`. `lando laravel-install` refuses a folder that has `artisan`.
 

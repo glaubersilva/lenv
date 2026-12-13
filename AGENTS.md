@@ -172,6 +172,9 @@ docker ps -aq --filter label=com.docker.compose.project=<project>
 docker volume ls -q --filter label=com.docker.compose.project=<project>
 ```
 
+For an app added with `lenv new --existing`, `lenv remove` keeps the folder: it removes only
+Lenv's files and puts back the app's own `.lando.yml`.
+
 **Only touch what you created.** Never remove, stop, rebuild or edit a project you did not make.
 
 ---

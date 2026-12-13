@@ -155,7 +155,7 @@ lenv status mysite.lndo.site # from the parent directory
 | `lenv status [folder]` | Show the type, the addresses, the settings and the runtime Xdebug state |
 | `lenv update [folder]` | Change the settings of a project (not its type); then `lando rebuild -y` |
 | `lenv rebuild [folder]` | Rewrite `.lando.yml` and `.lando/` from the current templates, keeping the settings; then `lando rebuild -y` |
-| `lenv remove [folder]` | `lando destroy`, what it leaves (Docker volumes, built images, Lando certificates), and the project folder. Asks first (default: no) |
+| `lenv remove [folder]` | `lando destroy`, what it leaves (Docker volumes, built images, Lando certificates), and the project folder. For an app added with `lenv new --existing`, only Lenv's files: the folder stays. Asks first (default: no) |
 | `lenv doctor [folder]` | Check Docker, Lando, the Lando plugins Lenv needs, and WSL2 interop |
 | `lenv fix [folder]` | WSL2 recovery: clean orphans, `lando update`, then `lando start` |
 | `lenv cert [status]` | Trust the Lando CA so `https://*.lndo.site` is valid HTTPS |

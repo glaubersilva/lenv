@@ -302,3 +302,38 @@ test('existing: when the front end build fails, lando laravel-setup still migrat
     assert_contains('front end build failed', $output);
     assert_contains('lenv update --node=', $output);
 });
+
+test('existing: lenv remove takes away only what Lenv wrote, puts back the app\'s own .lando.yml and keeps the app', function () {
+    $cwd  = scratch_dir();
+    $team = "name: gateway\nrecipe: laravel\n";
+    $dir  = existing_laravel_app($cwd, 'app', ['.lando.yml' => $team, '.lando/team-script.sh' => "echo team\n"]);
+    $bin  = fake_bin(['lando']);
+    run_lenv(['new', '--type=laravel', '--existing', '--replace-lando-file', '--folder=app', '--name=legacy', '--yes'], $cwd, '', ['bin' => $bin]);
+    file_put_contents($dir . '/uncommitted.php', "<?php // work in progress\n");
+
+    $result = run_lenv(['remove', 'app', '--yes'], $cwd, '', ['bin' => $bin]);
+
+    assert_same(0, $result['exit'], $result['output']);
+    assert_contains('lando destroy -y', fake_bin_calls($bin));
+    foreach (['artisan', 'README.md', 'uncommitted.php', '.lando/team-script.sh'] as $file) {
+        assert_true(is_file($dir . '/' . $file), "{$file} must stay");
+    }
+    assert_same($team, file_get_contents($dir . '/.lando.yml'));
+    assert_true(!file_exists($dir . '/.lando/laravel-setup.sh') && !file_exists($dir . '/.lando/README.md'), "Lenv's files are gone");
+    assert_true(!file_exists($dir . '/.lando/original.lando.yml'), 'the copy went back to .lando.yml');
+    assert_contains('kept', $result['output']);
+    assert_not_contains('delete the project folder', $result['output']);
+});
+
+test('existing: lenv remove on an app without its own Lando file leaves no Lenv file behind', function () {
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd);
+    $bin = fake_bin(['lando']);
+    run_lenv(['new', '--type=laravel', '--existing', '--folder=app', '--name=legacy', '--yes'], $cwd, '', ['bin' => $bin]);
+
+    $result = run_lenv(['remove', 'app', '--yes'], $cwd, '', ['bin' => $bin]);
+
+    assert_same(0, $result['exit'], $result['output']);
+    assert_true(is_file($dir . '/artisan'), 'the app stays');
+    assert_true(!file_exists($dir . '/.lando.yml') && !file_exists($dir . '/.lando'), "no .lando.yml nor .lando/ left");
+});
