@@ -111,6 +111,29 @@ share port 5173.
 
 ## Day to day
 
+### Working on the screens: `lando composer run dev`
+
+Keep it running in a terminal while you work, and open the site,
+https://fx-laravel.lndo.site. When you save a file in `resources/`, the page updates by
+itself. Without it, the site still works, with the assets of the last `npm run build`, and does
+not update as you save.
+
+It opens a panel with four tabs (`tab` switches, `q` quits):
+
+| Tab | What it is |
+|---|---|
+| `server` | `php artisan serve` on `http://127.0.0.1:8000`, inside the container. Lando does not use it: the site is served by the webserver at https://fx-laravel.lndo.site. Ignore it |
+| `queue` | The queue worker, which runs the queued jobs |
+| `logs` | The Laravel log (`storage/logs/laravel.log`) as it is written |
+| `vite` | The Vite dev server, which hands the scripts and styles to the site and reloads the page |
+
+Vite answers on http://localhost:5173 only while the command runs. That address is not
+the app: opened in the browser, it shows a "Laravel + Vite" page that points to the site. The
+`404` status of that page is normal. Before the command runs, the browser cannot connect to it
+at all.
+
+### Commands
+
 | What | Command |
 |---|---|
 | Artisan | `lando artisan ...` (e.g. `lando artisan migrate`, `lando artisan tinker`) |

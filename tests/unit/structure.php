@@ -244,3 +244,14 @@ test('structure: the Xdebug guide explains the Xdebug lines printed on every com
     assert_contains('lenv xdebug off', $xdebug);
     assert_contains('xdebug.md#', $trouble);
 });
+
+test('structure: the project php.ini sets memory_limit itself, so PHP started without Lando\'s variables does not warn', function () {
+    // Lando writes memory_limit = ${PHP_MEMORY_LIMIT}; php artisan serve starts PHP without that
+    // variable and got "Failed to set memory limit to 0 bytes".
+    foreach (['wordpress' => ['--name=memwp'], 'laravel' => ['--type=laravel', '--name=memlv']] as $type => $options) {
+        $cwd = scratch_dir();
+        run_lenv(array_merge(['new'], $options, ['--yes']), $cwd);
+        $dir = glob($cwd . '/*.lndo.site')[0];
+        assert_contains("\nmemory_limit = -1\n", file_get_contents($dir . '/.lando/php.ini'), "{$type}: .lando/php.ini");
+    }
+});
