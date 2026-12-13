@@ -191,6 +191,37 @@ lando ssh -c "php -i | grep start_with_request"
 lando ssh -c "bash -c 'timeout 2 bash -c \"echo > /dev/tcp/host.lando.internal/9003\" && echo CONNECTED || echo FAILED'"
 ```
 
+### Xdebug lines on every command
+
+Symptom: every PHP command (`lando artisan`, `lando wp`, `lando composer`) prints two extra lines:
+
+```text
+Xdebug: [Log Files] File '/tmp/xdebug.log' could not be opened.
+Xdebug: [Step Debug] Time-out connecting to debugging client, waited: 200 ms. Tried: host.lando.internal:9003 (fallback through xdebug.client_host/xdebug.client_port).
+```
+
+**Cause:** Xdebug is on, and it starts a debug session on every request. The second line says no
+IDE answered on port 9003. Xdebug normally writes that note to `/tmp/xdebug.log`. The first line
+says the file belongs to root, so PHP, which runs as `www-data`, cannot write it. Xdebug then
+prints its notes in the terminal.
+
+**The command worked.** The two lines are only Xdebug's notes.
+
+**Fix, whichever fits:**
+
+- **You are debugging:** start listening in the IDE (PhpStorm or VS Code, above). The connection
+  works, and the second line stops.
+- **You are not debugging:** `lenv xdebug off`. Turn it back on with `lenv xdebug on`.
+- **Xdebug on, terminal clean:** make the log writable for every user. It lasts until the
+  container is rebuilt:
+
+  ```bash
+  lando ssh -u root -c "chmod 666 /tmp/xdebug.log"
+  ```
+
+In an app with its own `.lando.yml`, Xdebug may be on because the team's file sets
+`xdebug: true`.
+
 ### Xdebug not loading after rebuild
 
 ```bash

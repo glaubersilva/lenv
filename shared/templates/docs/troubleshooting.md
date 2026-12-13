@@ -85,6 +85,15 @@ In an app with its own `.lando.yml`, the name usually comes from that file. Lenv
 
 ---
 
+## `Xdebug:` lines on every command
+
+Every PHP command prints `Xdebug: [Log Files] File '/tmp/xdebug.log' could not be opened` and
+`Xdebug: [Step Debug] Time-out connecting to debugging client`. The command worked. The Xdebug
+guide explains why and how to stop them:
+[Xdebug lines on every command](xdebug.md#xdebug-lines-on-every-command).
+
+---
+
 ## WSL2 and Docker
 
 > **Windows + WSL2 only.** These issues apply to running Lando inside WSL2 with Docker Desktop on Windows — [officially supported by Lando](https://docs.lando.dev/install/wsl.html), but WSL2 ↔ Windows interop is fragile, especially after Docker Desktop or Windows updates.

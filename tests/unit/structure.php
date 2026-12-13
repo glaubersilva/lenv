@@ -233,3 +233,14 @@ test('structure: every variable a Landofile reads from the shell has a default, 
         assert_same([], $bare[0], substr($file, strlen(LENV_ROOT) + 1) . ' reads a variable with no default; write ${NAME:-} instead');
     }
 });
+
+test('structure: the Xdebug guide explains the Xdebug lines printed on every command, and the troubleshooting guide points to it', function () {
+    $xdebug  = file_get_contents(LENV_ROOT . '/shared/php/docs/xdebug.md');
+    $trouble = file_get_contents(LENV_ROOT . '/shared/templates/docs/troubleshooting.md');
+
+    assert_contains("File '/tmp/xdebug.log' could not be opened", $xdebug);
+    assert_contains('Time-out connecting to debugging client', $xdebug);
+    assert_contains('chmod 666 /tmp/xdebug.log', $xdebug);
+    assert_contains('lenv xdebug off', $xdebug);
+    assert_contains('xdebug.md#', $trouble);
+});
