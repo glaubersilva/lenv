@@ -38,7 +38,7 @@ test('screens: laravel-install takes --ui out of the installer options and maps 
     // In a terminal without --ui, the menu is shown; a starter kit option skips it.
     [, $dir] = new_laravel();
     $script  = file_get_contents($dir . '/.lando/laravel-install.sh');
-    assert_contains('cat /app/.lando/ui/choices.txt', $script);
+    assert_contains('php /app/.lando/ui/menu.php', $script);
     assert_contains('*" --react "*|*" --vue "*|*" --svelte "*|*" --livewire "*|*" --using="*) KIT="yes" ;;', $script);
 });
 
@@ -207,8 +207,7 @@ test('screens: inertia-react is the default of the laravel-install menu, and lis
     $script  = file_get_contents($dir . '/.lando/laravel-install.sh');
     $menu    = file_get_contents($dir . '/.lando/ui/choices.txt');
 
-    assert_contains('printf "Screens [inertia-react]: "', $script);
-    assert_contains('UI="${UI:-inertia-react}"', $script);
+    assert_contains('php /app/.lando/ui/menu.php', $script);
     assert_true((bool) preg_match('/^  inertia-react +\(default\)/m', $menu), 'inertia-react is marked as the default in choices.txt');
     assert_not_contains('(default) PHP pages', $menu);
     assert_true(strpos($menu, '  inertia-react ') < strpos($menu, '  php-react '), 'inertia-react comes before php-react in choices.txt');

@@ -1,6 +1,9 @@
 <?php
 // Questions with fixed options as a list you move through with the arrow keys, on a terminal.
 // Without a terminal (a pipe, a script, an agent) the typed prompt of prompt.php stays.
+//
+// The file stands alone: an environment may copy it into its projects (its `files`), for a menu
+// that runs inside the container.
 
 /**
  * Whether the arrow-key list can run: the input and the output are a terminal, and `stty` can
@@ -18,9 +21,10 @@ function select_is_interactive(): bool
  * The lines of the list: the question, then one line per option. $marker names the default
  * ('default', or 'current' when updating); $descriptions maps an option to a short text. With
  * $columns, a longer line is cut: a line that wraps would break the redraw, which moves up one
- * terminal line per list line.
+ * terminal line per list line. $details maps an option to a longer text, shown under the list
+ * for the highlighted option and wrapped to the width.
  */
-function select_lines(string $question, array $options, int $cursor, string $default, string $marker, array $descriptions, int $columns = 0): array
+function select_lines(string $question, array $options, int $cursor, string $default, string $marker, array $descriptions, int $columns = 0, array $details = []): array
 {
     $color = getenv('NO_COLOR') === false;
     $width = max(array_map('strlen', $options));
@@ -39,6 +43,14 @@ function select_lines(string $question, array $options, int $cursor, string $def
         $lines[] = $i === $cursor
             ? ($color ? "\e[36m" : '') . '❯ ' . $text . ($color ? "\e[0m" : '')
             : '  ' . $text;
+    }
+
+    $detail = $details[array_values($options)[$cursor]] ?? '';
+    if ($detail !== '') {
+        $lines[] = '';
+        foreach (explode("\n", wordwrap($detail, max(20, ($columns ?: 80) - 4), "\n", true)) as $line) {
+            $lines[] = '  ' . ($color ? "\e[2m" : '') . $line . ($color ? "\e[0m" : '');
+        }
     }
 
     return $lines;
@@ -71,7 +83,7 @@ function select_read_key(): string
  * choice, the list gives way to one line, "Question: answer". $hotkeys maps a typed character to
  * an option that it chooses at once (y and n on a yes/no question).
  */
-function select_option(string $question, array $options, string $default, string $marker = 'default', array $descriptions = [], array $hotkeys = []): string
+function select_option(string $question, array $options, string $default, string $marker = 'default', array $descriptions = [], array $hotkeys = [], array $details = []): string
 {
     $options = array_values($options);
     $cursor  = max(0, (int) array_search($default, $options, true));
@@ -90,8 +102,8 @@ function select_option(string $question, array $options, string $default, string
     $drawn = 0;
     // The terminal's width, from `stty size` ("rows columns"); 80 when it does not say.
     $columns = (int) (explode(' ', trim((string) shell_exec('stty size < /dev/tty 2>/dev/null')))[1] ?? 0) ?: 80;
-    $draw  = function () use (&$drawn, $question, $options, &$cursor, $default, $marker, $descriptions, $help, $columns): void {
-        $lines = array_merge(select_lines($question, $options, $cursor, $default, $marker, $descriptions, $columns - 1), [$help]);
+    $draw  = function () use (&$drawn, $question, $options, &$cursor, $default, $marker, $descriptions, $help, $columns, $details): void {
+        $lines = array_merge(select_lines($question, $options, $cursor, $default, $marker, $descriptions, $columns - 1, $details), $details !== [] ? ['', $help] : [$help]);
         echo ($drawn > 0 ? "\e[{$drawn}A" : '') . "\r\e[J" . implode("\n", $lines) . "\n";
         $drawn = count($lines);
     };
@@ -102,7 +114,9 @@ function select_option(string $question, array $options, string $default, string
         if ($key === 'interrupt') {
             echo "\e[{$drawn}A\r\e[J";
             $restore();
-            abort('Aborted.');
+            // What abort() prints; written here so the file stands alone in the container.
+            echo "\nError: Aborted.\n\n";
+            exit(1);
         }
         if (isset($hotkeys[strtolower($key)])) {
             $cursor = array_search($hotkeys[strtolower($key)], $options, true);

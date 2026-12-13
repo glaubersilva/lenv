@@ -15,6 +15,8 @@ function run_laravel_install(array $args, array $newOptions = [], ?callable $pre
     copy($dir . '/.lando.yml', $app . '/.lando.yml');
 
     $bin = fake_bin(['composer', 'php', 'npm', 'script']);
+    // The screens menu runs on the real PHP, as in the container; every other php call is faked.
+    file_put_contents($bin . '/php', str_replace("#!/bin/sh\n", "#!/bin/sh\ncase \"\$1\" in */menu.php) exec " . escapeshellarg(PHP_BINARY) . " \"\$@\" ;; esac\n", file_get_contents($bin . '/php')));
     file_put_contents($bin . '/composer.global.out', $bin . "\n");
     // The installer: `laravel new <folder> ...` writes a small app, hidden files included.
     file_put_contents($bin . '/laravel', <<<'SH'
@@ -80,17 +82,20 @@ test('install: laravel-install moves the whole app into the project folder and p
     assert_contains('php artisan migrate --force', $calls);
 });
 
-test('install: in a terminal, laravel-install shows the screens menu and Enter picks inertia-react', function () {
-    [, $exit, $output, $calls] = run_laravel_install(['--pest'], [], null, "\n");
+test('install: in a terminal, laravel-install shows the screens as a list, with the highlighted one explained, and Enter picks inertia-react', function () {
+    [, $exit, $output, $calls] = run_laravel_install(['--pest'], [], null, "\r");
 
     assert_same(0, $exit, $output);
     assert_contains('How should the app draw its screens?', $output);
-    assert_contains('Screens [inertia-react]:', $output);
+    assert_contains('❯ inertia-react', $output);
+    assert_contains('routes, data and login stay in Laravel', $output);
+    assert_contains('How should the app draw its screens? inertia-react', $output);
     assert_contains("laravel new .lenv-laravel-app --database=pgsql --react --pest\n", $calls);
 });
 
-test('install: in a terminal, a screen choice typed at the menu is the one installed', function () {
-    [, $exit, $output, $calls] = run_laravel_install(['--pest'], [], null, "php-react\n");
+test('install: in a terminal, the screen chosen with the arrows is the one installed', function () {
+    // php-react is the sixth choice: five times down, then Enter.
+    [, $exit, $output, $calls] = run_laravel_install(['--pest'], [], null, str_repeat("\e[B", 5) . "\r");
 
     assert_same(0, $exit, $output);
     assert_contains("laravel new .lenv-laravel-app --database=pgsql --no-interaction --pest\n", $calls);

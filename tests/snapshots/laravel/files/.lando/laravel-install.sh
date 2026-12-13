@@ -36,12 +36,13 @@ if [ -z "$UI" ] && [ -n "$KIT" ]; then
   UI="installer"
 fi
 
-# In a terminal, explain the choices and ask; without one, the installer decides as before.
+# In a terminal, ask with the arrow-key list of .lando/ui/choices.txt; without one, the installer
+# decides as before.
 if [ -z "$UI" ] && [ -t 0 ]; then
-  cat /app/.lando/ui/choices.txt
-  printf "Screens [inertia-react]: "
-  read -r UI
-  UI="${UI:-inertia-react}"
+  CHOICE=$(mktemp)
+  php /app/.lando/ui/menu.php "$CHOICE"
+  UI=$(cat "$CHOICE")
+  rm -f "$CHOICE"
 fi
 
 case "$UI" in

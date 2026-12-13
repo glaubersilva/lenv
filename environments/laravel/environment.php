@@ -172,6 +172,8 @@ return [
                 ['dest' => '.lando/compose.vite.yml', 'template' => $templates . '/.lando/compose.vite.yml'],
             ],
             $uiFiles(),
+            // The arrow-key list of lenv new, for the screens menu (.lando/ui/menu.php).
+            [['dest' => '.lando/ui/select.php', 'copy' => LENV_DIR . '/lib/select.php']],
             php_lando_files($v),
             // The diagnostic pages: laravel-install and laravel-setup copy them into public/.
             php_diagnostic_files('.lando')

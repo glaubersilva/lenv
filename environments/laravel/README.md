@@ -95,7 +95,9 @@ the list of what it wrote.
 ## Screens: how the app draws them
 
 `lando laravel-install --ui=<choice>` picks how the app draws its screens. In a terminal,
-without `--ui`, it shows these choices explained and asks (the text is in `.lando/ui/choices.txt`).
+without `--ui`, it shows these choices as a list you move through with the arrow keys, the same
+list as `lenv new`, with the highlighted choice explained under it (the text is in
+`.lando/ui/choices.txt`).
 A starter kit option given straight to the installer (`--react`, `--livewire`...) also answers it.
 Without a terminal (a script, an AI agent) and without either, nothing is asked and no choice is
 applied: the result is the plain Laravel skeleton, so give `--ui`.
@@ -452,6 +454,6 @@ end-to-end tests (`tests/e2e.php`), except the legacy versions for existing apps
 | `templates/.lando/laravel-install.sh` | `lando laravel-install` |
 | `templates/.lando/laravel-setup.sh` | `lando laravel-setup`, for an existing app |
 | `templates/.lando/laravel-env.sh` | Points `.env` at Lando; shared by the two scripts |
-| `templates/.lando/ui/` | The screen choices: the menu text (`choices.txt`), `apply.php` and the `php-react` and `spa` examples |
+| `templates/.lando/ui/` | The screen choices: the menu text (`choices.txt`), the menu (`menu.php`, on Lenv's `lib/select.php`, copied as `.lando/ui/select.php`), `apply.php` and the `php-react` and `spa` examples |
 | `templates/.lando/compose.vite.yml` | Publishes the Vite port from the PHP container |
 | `templates/README.md` | The project's `.lando/README.md` |

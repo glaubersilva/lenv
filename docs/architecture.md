@@ -44,7 +44,7 @@ lenv/
       templates/
         .lando.yml            <- laravel recipe template
         .lando/laravel-install.sh <- lando laravel-install
-        .lando/ui/                <- the screen choices (--ui): the menu text, apply.php and the php-react and spa examples
+        .lando/ui/                <- the screen choices (--ui): the menu text and menu.php, apply.php and the php-react and spa examples
         .lando/compose.vite.yml   <- publishes the Vite port from the PHP container only
         README.md             <- the project's .lando/README.md
   shared/
