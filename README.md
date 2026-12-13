@@ -88,6 +88,8 @@ Not sure which shell you use? Run `echo $SHELL` — it will say `/bin/zsh` or `/
 
 ## Quick start
 
+### A new project
+
 ```bash
 lenv new                  # asks the type (WordPress or Laravel PHP), the name and the settings
 cd mysite.lndo.site
@@ -107,12 +109,52 @@ other options go to the Laravel installer: `lando laravel-install --ui=inertia-r
 See
 [environments/laravel/README.md](environments/laravel/README.md#screens-how-the-app-draws-them).
 
-To run a Laravel app that already exists (a repository you cloned, old versions included),
-clone it where your sites are as `<name>.lndo.site`, then `lenv new --existing`, from inside the
-clone, adds Lenv to it with the versions the app asks for, and `lando laravel-setup` prepares it.
-When the app has its own `.lando.yml`, Lenv leaves it alone and writes its additions to
-`.lando.local.yml`. See
+### An existing Laravel app
+
+Clone the app where your sites are, into a folder named after the site, and run Lenv from inside
+it:
+
+```bash
+cd ~/Dev/sites
+git clone <repository> myapp.lndo.site
+cd myapp.lndo.site
+lenv new --existing --yes
+lando start
+lando laravel-setup       # dependencies, .env pointed at Lando, app key, front end build, migrations
+```
+
+Then open `https://myapp.lndo.site`. Lenv takes the name from the folder (`myapp.lndo.site` gives
+`myapp`) and the settings from the app: PHP, database and webserver from its own `.lando.yml`,
+`composer.json` or `.env.example`, Node from `.nvmrc` or `package.json`. It prints each one and
+where it came from.
+
+The same commands work with or without a `.lando.yml` in the repository. What changes is the file
+Lenv writes:
+
+| The repository has | Lenv writes |
+|---|---|
+| No `.lando.yml` | `.lando.yml` and `.lando/` |
+| Its own `.lando.yml` (the team's) | `.lando.local.yml` and `.lando/`. Lando reads `.lando.local.yml` after `.lando.yml`; Lenv never touches the team's file, and its settings stay the team's. After a `git pull` that changes it, run `lenv rebuild` and `lando rebuild -y` |
+
+Older apps, local overrides and the exceptions are in
 [environments/laravel/README.md](environments/laravel/README.md#an-existing-laravel-app).
+
+### Keeping Lenv's files out of git
+
+If you do not want Lenv's files in the repository, list them in `.git/info/exclude`. It works like
+`.gitignore`, with the same syntax, but stays in your clone: the files leave `git status` without
+a change to the project's `.gitignore`. Run the line for your case from the project folder:
+
+| Project | Command |
+|---|---|
+| New WordPress project | `printf '.lando.yml\n.lando/\nlenv-phpinfo.php\nlenv-xdebuginfo.php\n' >> .git/info/exclude` |
+| New Laravel project, or an existing app without `.lando.yml` | `printf '.lando.yml\n.lando/\n' >> .git/info/exclude` |
+| Existing app with its own `.lando.yml` | `printf '.lando.local.yml\n.lando/\n' >> .git/info/exclude` |
+
+`lenv new` prints the right line at the end, too. `.git/info/exclude` cannot hide a file git
+already tracks, which is why the team's `.lando.yml` is never on it.
+
+### Options instead of questions
 
 Every question can be answered as an option, for scripts and AI agents:
 
