@@ -252,3 +252,18 @@ test('install: when boost:install fails, the app is still installed and Lenv say
     assert_contains('lando artisan boost:install', $output);
     assert_contains('Laravel is installed', $output);
 });
+
+test('install: on a terminal, Lenv\'s messages stand out in color: the notes in yellow, the result in green', function () {
+    [, $exit, $output] = run_laravel_install(['--ui=blade', '--pest', '--no-boost'], [], null, '');
+
+    assert_same(0, $exit, $output);
+    assert_contains("\e[1;36m[lenv]\e[0m", $output);
+    assert_true((bool) preg_match('/\e\[1;33mSkip the installer\'s "cd \.lenv-laravel-app"/', $output), "the note about the temporary folder is yellow:\n{$output}");
+    assert_true((bool) preg_match('/\e\[1;32mLaravel is installed/', $output), 'the result is green');
+});
+
+test('install: without a terminal, Lenv\'s messages are plain text', function () {
+    [, , $plain] = run_laravel_install(['--ui=blade', '--pest', '--no-boost']);
+    assert_contains("[lenv] Skip the installer's", $plain);
+    assert_not_contains("\e[", $plain);
+});

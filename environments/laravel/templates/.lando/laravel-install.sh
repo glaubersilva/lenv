@@ -10,10 +10,13 @@ set -e
 
 cd /app
 
+# The messages (lenv_step, lenv_note...), set_env and point_env_at_lando, shared with laravel-setup.sh.
+. /app/.lando/laravel-env.sh
+
 if [ -f artisan ]; then
-  echo "[lenv] There is already an artisan file here: the Laravel app is installed."
-  echo "[lenv] To start over (after an install that stopped halfway, say), delete everything in"
-  echo "[lenv] this folder except .lando.yml and .lando/, then run lando laravel-install again."
+  lenv_error "There is already an artisan file here: the Laravel app is installed."
+  lenv_error "To start over (after an install that stopped halfway, say), delete everything in"
+  lenv_error "this folder except .lando.yml and .lando/, then run lando laravel-install again."
   exit 1
 fi
 
@@ -57,19 +60,19 @@ case "$UI" in
   # No starter kit: --no-interaction makes the installer skip its starter kit question.
   blade|php-react|spa)
     if [ -n "$KIT" ]; then
-      echo "[lenv] --ui=$UI has no starter kit: leave out the starter kit option (--react, --vue, --svelte, --livewire, --using)."
+      lenv_error "--ui=$UI has no starter kit: leave out the starter kit option (--react, --vue, --svelte, --livewire, --using)."
       exit 1
     fi
     set -- --no-interaction "$@"
     ;;
   ""|installer) ;;
   *)
-    echo "[lenv] Unknown --ui=$UI. Choose from: inertia-react, inertia-vue, inertia-svelte, livewire, blade, php-react, spa (see .lando/ui/choices.txt)."
+    lenv_error "Unknown --ui=$UI. Choose from: inertia-react, inertia-vue, inertia-svelte, livewire, blade, php-react, spa (see .lando/ui/choices.txt)."
     exit 1
     ;;
 esac
 
-echo "[lenv] Updating the Laravel installer..."
+lenv_step "Updating the Laravel installer..."
 composer global require laravel/installer --no-interaction --quiet
 LARAVEL="$(composer global config bin-dir --absolute 2>/dev/null)/laravel"
 
@@ -96,26 +99,25 @@ for item in "$TMP"/* "$TMP"/.[!.]* "$TMP"/..?*; do
   fi
 done
 if [ -n "$CLASH" ]; then
-  echo "[lenv] The new app has these, and they already exist in the project folder:$CLASH"
-  echo "[lenv] Move them away and run lando laravel-install again (the new app waits in $TMP/"
-  echo "[lenv] and is created again by the next run)."
+  lenv_error "The new app has these, and they already exist in the project folder:$CLASH"
+  lenv_error "Move them away and run lando laravel-install again (the new app waits in $TMP/"
+  lenv_error "and is created again by the next run)."
   exit 1
 fi
 
-echo "[lenv] Moving the app to the project folder..."
+echo ""
+lenv_step "Moving the app to the project folder..."
 for item in "$TMP"/* "$TMP"/.[!.]* "$TMP"/..?*; do
   if [ -e "$item" ] || [ -L "$item" ]; then
     mv "$item" .
   fi
 done
 rmdir "$TMP"
-echo "[lenv] The app is in the project folder, /app (the folder of .lando.yml on your machine)."
-echo "[lenv] Skip the installer's \"cd $TMP\" above: that was its temporary folder, now gone."
+lenv_note "The app is in the project folder, /app (the folder of .lando.yml on your machine)."
+lenv_note "Skip the installer's \"cd $TMP\" above: that was its temporary folder, now gone."
 
-# set_env and point_env_at_lando, shared with laravel-setup.sh.
-. /app/.lando/laravel-env.sh
 
-echo "[lenv] Pointing .env at Lando..."
+lenv_step "Pointing .env at Lando..."
 set_env APP_NAME '"__PROJECT_NAME__"'
 point_env_at_lando
 
@@ -124,7 +126,7 @@ point_env_at_lando
 # container, on port 8080.
 LENV_REVERB="__REVERB__"
 if [ "$LENV_REVERB" = "yes" ]; then
-  echo "[lenv] Installing broadcasting with Reverb..."
+  lenv_step "Installing broadcasting with Reverb..."
   # The command installs its npm packages in TTY mode; `script` gives it a terminal when
   # laravel-install runs without one (e.g. from a script).
   script -qec "php artisan install:broadcasting --reverb --no-interaction" /dev/null
@@ -143,7 +145,7 @@ fi
 
 # php-react and spa: an API with Sanctum, and Lenv's example (.lando/ui/apply.php).
 if [ "$UI" = "php-react" ] || [ "$UI" = "spa" ]; then
-  echo "[lenv] Installing the API (Sanctum) and the $UI example..."
+  lenv_step "Installing the API (Sanctum) and the $UI example..."
   php artisan install:api --no-interaction
   php /app/.lando/ui/apply.php "$UI"
 fi
@@ -171,7 +173,7 @@ copy_diagnostic_pages
 # Laravel Boost (AI guidelines, skills and its MCP server), unless --no-boost. In a terminal,
 # boost:install asks which agents to set up; without one, it takes the agents it finds in the app.
 if [ -n "$BOOST" ]; then
-  echo "[lenv] Installing Laravel Boost..."
+  lenv_step "Installing Laravel Boost..."
   composer require laravel/boost --dev --with-all-dependencies --no-interaction --quiet
   BOOST_FAILED=""
   if [ -t 0 ]; then
@@ -180,8 +182,8 @@ if [ -n "$BOOST" ]; then
     php artisan boost:install --no-interaction || BOOST_FAILED="yes"
   fi
   if [ -n "$BOOST_FAILED" ]; then
-    echo "[lenv] Boost is installed, but not set up: it found no AI agent to configure."
-    echo "[lenv] Set it up in a terminal, where it asks which agents to use: lando artisan boost:install"
+    lenv_note "Boost is installed, but not set up: it found no AI agent to configure."
+    lenv_note "Set it up in a terminal, where it asks which agents to use: lando artisan boost:install"
   fi
 fi
 
@@ -191,21 +193,21 @@ if [ "$UI" = "php-react" ] || [ "$UI" = "spa" ]; then
 fi
 
 echo ""
-echo "[lenv] Laravel is installed: https://__PROJECT_NAME__.lndo.site"
+lenv_ok "Laravel is installed: https://__PROJECT_NAME__.lndo.site"
 case "$UI" in
   php-react)
-    echo "[lenv] Example screen: https://__PROJECT_NAME__.lndo.site/example (API: /api/example)"
-    echo "[lenv] API key for /api/example/private: lando artisan example:api-key test@example.com --ability=example:read"
-    echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:__VITE_PORT__, queue and logs)"
+    lenv_say "Example screen: https://__PROJECT_NAME__.lndo.site/example (API: /api/example)"
+    lenv_say "API key for /api/example/private: lando artisan example:api-key test@example.com --ability=example:read"
+    lenv_say "Next: lando composer run dev   (Vite on http://localhost:__VITE_PORT__, queue and logs)"
     ;;
   spa)
-    echo "[lenv] The React app is in frontend/. API: https://__PROJECT_NAME__.lndo.site/api"
-    echo "[lenv] Next: cd frontend && lando npm run dev   (http://localhost:__VITE_PORT__, log in as test@example.com / password)"
+    lenv_say "The React app is in frontend/. API: https://__PROJECT_NAME__.lndo.site/api"
+    lenv_say "Next: cd frontend && lando npm run dev   (http://localhost:__VITE_PORT__, log in as test@example.com / password)"
     ;;
   *)
-    echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:__VITE_PORT__, queue and logs)"
+    lenv_say "Next: lando composer run dev   (Vite on http://localhost:__VITE_PORT__, queue and logs)"
     ;;
 esac
 if [ "$LENV_REVERB" = "yes" ]; then
-  echo "[lenv]       lando reverb            (WebSockets on wss://reverb.__PROJECT_NAME__.lndo.site)"
+  lenv_say "      lando reverb            (WebSockets on wss://reverb.__PROJECT_NAME__.lndo.site)"
 fi

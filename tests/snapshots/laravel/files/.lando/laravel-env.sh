@@ -3,6 +3,22 @@
 # cache service). Other lines of .env stay as they are.
 
 # Set KEY=value in .env, replacing the line (commented or not) or adding it.
+# Lenv's messages, set apart from the output of the installer, Composer and npm. On a terminal
+# (and without NO_COLOR) the [lenv] tag is cyan; a step is bold, a note to read is yellow, an
+# error red and the result green. Without a terminal they are plain text.
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  LENV_TAG=$(printf '\033[1;36m[lenv]\033[0m')
+  LENV_BOLD=$(printf '\033[1m'); LENV_YELLOW=$(printf '\033[1;33m')
+  LENV_RED=$(printf '\033[1;31m'); LENV_GREEN=$(printf '\033[1;32m'); LENV_RESET=$(printf '\033[0m')
+else
+  LENV_TAG="[lenv]"; LENV_BOLD=""; LENV_YELLOW=""; LENV_RED=""; LENV_GREEN=""; LENV_RESET=""
+fi
+lenv_say()   { echo "$LENV_TAG $*"; }
+lenv_step()  { echo "$LENV_TAG ${LENV_BOLD}$*${LENV_RESET}"; }
+lenv_note()  { echo "$LENV_TAG ${LENV_YELLOW}$*${LENV_RESET}"; }
+lenv_error() { echo "$LENV_TAG ${LENV_RED}$*${LENV_RESET}"; }
+lenv_ok()    { echo "$LENV_TAG ${LENV_GREEN}$*${LENV_RESET}"; }
+
 set_env() {
   if grep -qE "^#? *$1=" .env; then
     sed -i -E "s|^#? *$1=.*|$1=$2|" .env
@@ -41,5 +57,5 @@ point_env_at_lando() {
 copy_diagnostic_pages() {
   [ -d public ] || return 0
   cp .lando/lenv-phpinfo.php .lando/lenv-xdebuginfo.php public/
-  echo "[lenv] Diagnostic pages: https://fx-laravel.lndo.site/lenv-phpinfo.php and /lenv-xdebuginfo.php"
+  lenv_say "Diagnostic pages: https://fx-laravel.lndo.site/lenv-phpinfo.php and /lenv-xdebuginfo.php"
 }

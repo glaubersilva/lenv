@@ -9,25 +9,27 @@ set -e
 
 cd /app
 
+# The messages (lenv_step, lenv_note...), set_env and point_env_at_lando, shared with laravel-install.sh.
+. /app/.lando/laravel-env.sh
+
 if [ ! -f artisan ]; then
-  echo "[lenv] There is no Laravel app here (no artisan file). For a new app, run lando laravel-install."
+  lenv_error "There is no Laravel app here (no artisan file). For a new app, run lando laravel-install."
   exit 1
 fi
 
-echo "[lenv] Installing the PHP dependencies..."
+lenv_step "Installing the PHP dependencies..."
 composer install --no-interaction
 
 if [ ! -f .env ]; then
   if [ -f .env.example ]; then
     cp .env.example .env
-    echo "[lenv] Created .env from .env.example."
+    lenv_say "Created .env from .env.example."
   else
     : > .env
   fi
 fi
 
-. /app/.lando/laravel-env.sh
-echo "[lenv] Pointing .env at Lando (the database, Mailpit, APP_URL)..."
+lenv_step "Pointing .env at Lando (the database, Mailpit, APP_URL)..."
 point_env_at_lando
 
 if ! grep -qE "^APP_KEY=.+" .env; then
@@ -56,7 +58,7 @@ front_end() {
 
 BUILD_FAILED=""
 if [ -f package.json ]; then
-  echo "[lenv] Installing and building the front end..."
+  lenv_step "Installing and building the front end..."
   # A Laravel Mix lock may pin a webpack older than 5.61, which hashes with md4: Node 17 and newer
   # refuse it (ERR_OSSL_EVP_UNSUPPORTED) unless the legacy OpenSSL provider is on.
   if grep -q '"laravel-mix"' package.json; then
@@ -88,19 +90,19 @@ if [ -d config ]; then
   done
   if [ -n "$MISSING" ]; then
     echo ""
-    echo "[lenv] config/ reads these with no default, and .env does not set them. Ask the team for the values:"
+    lenv_note "config/ reads these with no default, and .env does not set them. Ask the team for the values:"
     for key in $MISSING; do
-      echo "[lenv]   $key"
+      lenv_note "  $key"
     done
   fi
 fi
 
 echo ""
 if [ -n "$BUILD_FAILED" ]; then
-  echo "[lenv] The front end build failed (above). The app runs, without its compiled styles and scripts."
-  echo "[lenv] An old build may need an older Node: lenv update --node=18 (or 20, 22), lando rebuild -y,"
-  echo "[lenv] then lando laravel-setup again."
+  lenv_note "The front end build failed (above). The app runs, without its compiled styles and scripts."
+  lenv_note "An old build may need an older Node: lenv update --node=18 (or 20, 22), lando rebuild -y,"
+  lenv_note "then lando laravel-setup again."
   exit 1
 fi
-echo "[lenv] The app is set up: https://__PROJECT_NAME__.lndo.site"
-echo "[lenv] Tests: lando artisan test. Emails: http://mail.__PROJECT_NAME__.lndo.site"
+lenv_ok "The app is set up: https://__PROJECT_NAME__.lndo.site"
+lenv_say "Tests: lando artisan test. Emails: http://mail.__PROJECT_NAME__.lndo.site"
