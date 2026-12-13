@@ -51,9 +51,43 @@ set_env MAIL_MAILER smtp
 set_env MAIL_HOST mail
 set_env MAIL_PORT 1025
 
+# Redis, when the environment has it (lenv new / lenv update): the recipe's `cache` service.
+# The session stays in the database.
+LENV_REDIS="__REDIS__"
+if [ "$LENV_REDIS" = "yes" ]; then
+  set_env REDIS_HOST cache
+  set_env CACHE_STORE redis
+  set_env QUEUE_CONNECTION redis
+fi
+
+# Reverb, when the environment has it: install broadcasting in the app. The browser connects to
+# wss://reverb.<name>.lndo.site (the Lando proxy, port 443); the app talks to Reverb inside the
+# container, on port 8080.
+LENV_REVERB="__REVERB__"
+if [ "$LENV_REVERB" = "yes" ]; then
+  echo "[lenv] Installing broadcasting with Reverb..."
+  # The command installs its npm packages in TTY mode; `script` gives it a terminal when
+  # laravel-install runs without one (e.g. from a script).
+  script -qec "php artisan install:broadcasting --reverb --no-interaction" /dev/null
+  set_env REVERB_SERVER_HOST 0.0.0.0
+  set_env REVERB_SERVER_PORT 8080
+  set_env REVERB_HOST localhost
+  set_env REVERB_PORT 8080
+  set_env REVERB_SCHEME http
+  set_env VITE_REVERB_HOST reverb.__PROJECT_NAME__.lndo.site
+  set_env VITE_REVERB_PORT 443
+  set_env VITE_REVERB_SCHEME https
+  if [ -d node_modules ]; then
+    npm run build
+  fi
+fi
+
 php artisan config:clear --quiet
 php artisan migrate --force
 
 echo ""
 echo "[lenv] Laravel is installed: https://__PROJECT_NAME__.lndo.site"
 echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:5173, queue and logs)"
+if [ "$LENV_REVERB" = "yes" ]; then
+  echo "[lenv]       lando reverb            (WebSockets on wss://reverb.__PROJECT_NAME__.lndo.site)"
+fi

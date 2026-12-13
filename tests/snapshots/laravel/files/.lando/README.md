@@ -12,6 +12,7 @@ project root.
 | Site          | https://fx-laravel.lndo.site     | Served by the webserver from `public/` |
 | Vite          | http://localhost:5173                  | While `lando composer run dev` runs |
 | Mailpit       | http://mail.fx-laravel.lndo.site | Every email the app sends |
+| Reverb        | wss://reverb.fx-laravel.lndo.site | Only with Reverb, while `lando reverb` runs |
 | Database tool | http://db.fx-laravel.lndo.site   | Adminer: server `database`, database `laravel`; on PostgreSQL user `postgres`, password `lenv`; on MySQL/MariaDB user `laravel`, password `laravel`. pgAdmin opens without a login; phpMyAdmin signs in by itself |
 
 ## First time setup
@@ -55,7 +56,9 @@ opens without it too, from the last `npm run build`.
 | npm / npx / node | `lando npm ...`, `lando npx ...`, `lando node ...` |
 | Database console | PostgreSQL: `lando psql -d laravel` (`lando psql` alone opens another, empty database). MySQL/MariaDB: `lando mysql laravel` |
 | Xdebug at runtime | `lenv xdebug on` / `lenv xdebug off` |
-| Project settings | `lenv status`, `lenv update` (PHP, database, database tool, webserver, Xdebug), then `lando rebuild -y` |
+| Reverb (with Reverb) | `lando reverb` — the WebSocket server, on port 8080 behind `wss://reverb.fx-laravel.lndo.site` |
+| Redis (with Redis) | `lando redis-cli` — the cache and the queue live in the `cache` service |
+| Project settings | `lenv status`, `lenv update` (PHP, database, database tool, webserver, Redis, Reverb, Xdebug), then `lando rebuild -y` |
 
 ## Database
 

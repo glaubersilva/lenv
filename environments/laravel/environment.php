@@ -43,6 +43,20 @@ return [
             'options' => ['apache', 'nginx'],
             'default' => 'apache',
         ],
+        'redis' => [
+            'label'   => 'Redis (cache and queue)',
+            'invalid' => 'Redis value',
+            'summary' => 'Redis',
+            'options' => ['no', 'yes'],
+            'default' => 'no',
+        ],
+        'reverb' => [
+            'label'   => 'Reverb (WebSockets)',
+            'invalid' => 'Reverb value',
+            'summary' => 'Reverb',
+            'options' => ['no', 'yes'],
+            'default' => 'no',
+        ],
         'xdebug' => php_xdebug_question(),
     ],
 
@@ -55,17 +69,36 @@ return [
 
         $content = preg_replace("/^  php: '[0-9.]+'/m", "  php: '{$v['php']}'", $content);
         $content = preg_replace('/^  database: .+$/m', "  database: {$v['database']}", $content);
+        // The recipe's Redis service is called `cache`.
+        $content = preg_replace('/^  cache: redis\n/m', '', $content);
+        if ($v['redis'] === 'yes') {
+            $content = preg_replace('/^(  database: .+\n)/m', "\$1  cache: redis\n", $content, 1);
+        }
         $content = preg_replace('/^  via: .+$/m', "  via: {$v['webserver']}", $content);
         $content = preg_replace('/^  xdebug: .+$/m', "  xdebug: {$v['xdebug']}", $content);
         // With nginx the recipe serves HTTP from appserver_nginx; appserver only runs PHP-FPM.
         $proxyService = $v['webserver'] === 'nginx' ? 'appserver_nginx' : 'appserver';
         $content      = preg_replace('/^proxy:\n  appserver(?:_nginx)?:$/m', "proxy:\n  {$proxyService}:", $content);
 
+        // Reverb runs in the PHP container on port 8080. The browser reaches it over HTTPS on
+        // reverb.<name>.lndo.site, through the Lando proxy; `lando reverb` starts it.
+        if ($v['reverb'] === 'yes' && str_contains($content, 'recipe: laravel')) {
+            $reverbHost = "reverb.{$v['name']}.lndo.site:8080";
+            $content    = $v['webserver'] === 'nginx'
+                ? preg_replace('/^(proxy:\n  appserver_nginx:\n    - .+\n)/m', "\$1  appserver:\n    - {$reverbHost}\n", $content, 1)
+                : preg_replace('/^(proxy:\n  appserver:\n    - .+\n)/m', "\$1    - {$reverbHost}\n", $content, 1);
+            $content = preg_replace('/^(  xdebug-on:\n)/m', "  # The Reverb WebSocket server (lando composer run dev does not start it)\n"
+                . "  reverb:\n    service: appserver\n    description: Start Reverb on port 8080 (wss://reverb.{$v['name']}.lndo.site)\n"
+                . "    cmd: php artisan reverb:start --host=0.0.0.0 --port=8080\n\n\$1", $content, 1);
+        }
+
         return strtr($content, [
             '__DB_CONNECTION__' => $db['connection'],
             '__DB_PORT__'       => $db['port'],
             '__DB_USERNAME__'   => $db['username'],
             '__DB_PASSWORD__'   => $db['password'],
+            '__REDIS__'         => $v['redis'],
+            '__REVERB__'        => $v['reverb'],
         ]);
     },
 
@@ -89,7 +122,7 @@ return [
     'urls' => fn (array $v) => [
         'Site' => "https://{$v['name']}.lndo.site",
         'Vite' => 'http://localhost:5173',
-    ],
+    ] + ($v['reverb'] === 'yes' ? ['Reverb' => "wss://reverb.{$v['name']}.lndo.site"] : []),
 
     'next_steps' => ['lando laravel-install --react --pest --npm   # options go to the Laravel installer'],
 

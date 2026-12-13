@@ -4,6 +4,8 @@ name: fx-laravel
 # lenv-database: postgres:16
 # lenv-db-tool: pgadmin
 # lenv-webserver: apache
+# lenv-redis: no
+# lenv-reverb: no
 # lenv-xdebug: debug
 recipe: laravel
 

@@ -98,3 +98,33 @@ function adminer_login(string $url, string $driver, string $user, string $passwo
         && str_contains($page['body'], $expect);
 }
 
+
+/**
+ * Open a WebSocket over TLS (verified) to $host:443 and return what the server sends first:
+ * the HTTP 101 answer and, for Reverb, its pusher:connection_established message.
+ */
+function websocket_hello(string $host, string $path): string
+{
+    $context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $host]]);
+    $socket  = @stream_socket_client("ssl://{$host}:443", $errno, $error, 10, STREAM_CLIENT_CONNECT, $context);
+    if ($socket === false) {
+        throw new E2eFailure("could not open wss://{$host}: {$error}");
+    }
+
+    $key = base64_encode(random_bytes(16));
+    fwrite($socket, "GET {$path} HTTP/1.1\r\nHost: {$host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+        . "Sec-WebSocket-Key: {$key}\r\nSec-WebSocket-Version: 13\r\nOrigin: https://{$host}\r\n\r\n");
+    stream_set_timeout($socket, 10);
+
+    $data = '';
+    while (!feof($socket) && strlen($data) < 8192 && !str_contains($data, 'connection_established')) {
+        $chunk = fread($socket, 2048);
+        if ($chunk === false || $chunk === '') {
+            break;
+        }
+        $data .= $chunk;
+    }
+    fclose($socket);
+
+    return $data;
+}
