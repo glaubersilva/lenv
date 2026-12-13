@@ -1,7 +1,8 @@
 # Testing
 
 Lenv has two layers of tests, both in plain PHP, without Composer. They need only the
-`php-cli` that Lenv itself needs (with the `curl` extension for the end-to-end layer).
+`php-cli` that Lenv itself needs (with the `curl` extension for the end-to-end layer). Run the
+commands below from the Lenv folder, the one that holds `tests/`.
 
 | Layer | Command | What it covers | Time |
 |---|---|---|---|

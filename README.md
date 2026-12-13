@@ -267,14 +267,14 @@ Requires `lando start` to be running. To change the default for new containers, 
 
 `php tests/run.php` checks the logic in seconds, without Lando. `php tests/e2e.php smoke` (or
 `pairs`, or a filter such as `--type=laravel --webserver=nginx`) creates real environments,
-checks them and destroys them. See [docs/testing.md](docs/testing.md).
+checks them and destroys them. See [tests/README.md](tests/README.md).
 
 ## Documentation
 
 - [environments/wordpress/README.md](environments/wordpress/README.md) and [environments/laravel/README.md](environments/laravel/README.md): the options, addresses and known issues of each environment
 - [docs/architecture.md](docs/architecture.md): the repository layout, environment definitions, fragments, and how to add an environment
 - [docs/platforms.md](docs/platforms.md): the differences between WSL and macOS, and why the templates are built the way they are
-- [docs/testing.md](docs/testing.md): the two layers of tests
+- [tests/README.md](tests/README.md): the two layers of tests
 - [AGENTS.md](AGENTS.md), for AI agents: environments without prompts, one per git worktree, cleaning up, and working on Lenv itself
 
 Each generated project also includes `.lando/README.md` and `.lando/docs/` with troubleshooting, Xdebug setup and environment configuration.

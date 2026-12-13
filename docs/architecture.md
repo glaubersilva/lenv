@@ -61,8 +61,9 @@ lenv/
       lenv-phpinfo.php, lenv-xdebuginfo.php <- diagnostic pages; they answer only when LANDO=ON
     templates/docs/troubleshooting.md <- the Lando, Docker and WSL2 troubleshooting guide, for every project
   scripts/windows/        <- WSL interop recovery (see scripts/windows/README.md)
-  docs/                   <- this documentation
+  docs/                   <- this documentation (the tests have theirs in tests/README.md)
   tests/
+    README.md             <- how to run the tests, and what each layer checks
     run.php               <- fast logic tests, no Lando; lib.php holds the runner and the fakes
     unit/                 <- the logic tests, one file per subject
     snapshots/            <- what lenv new writes now, rewritten with --update-snapshots

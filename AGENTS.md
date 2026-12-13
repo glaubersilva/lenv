@@ -236,7 +236,7 @@ Lenv's files (`.lando.local.yml` included), leaves the team's `.lando.yml`, and 
 
 Read [README.md](README.md), [docs/architecture.md](docs/architecture.md) (the organization by
 environment, the definitions, the fragments, how to add an environment) and
-[docs/testing.md](docs/testing.md) before changing code.
+[tests/README.md](tests/README.md) before changing code.
 
 - **Code, comments and docs are in English.** Lenv needs only `php-cli` on the host: no
   Composer, no dependencies.

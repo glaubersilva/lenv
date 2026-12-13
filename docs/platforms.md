@@ -13,7 +13,7 @@ For end-user troubleshooting, see `shared/templates/docs/troubleshooting.md` (sy
 | Windows + WSL2 (Ubuntu) | Primary | Docker Desktop WSL integration required |
 | macOS (Intel) | Supported | Native amd64 Docker images |
 | macOS (Apple Silicon) | Supported | amd64 images via emulation; slower startup |
-| Native Linux (no WSL) | Supported | Where the end-to-end tests run (`docs/testing.md`) |
+| Native Linux (no WSL) | Supported | Where the end-to-end tests run (`tests/README.md`) |
 
 The Laravel PHP environment, Mailpit and the database tool choice were checked end to end on
 native Linux only; WSL2 and macOS were not tested again after them.
