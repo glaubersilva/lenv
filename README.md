@@ -24,7 +24,7 @@ in parallel, and remove it afterwards. [AGENTS.md](AGENTS.md) explains how.
 | Environment | What you get | Install the app with | Docs |
 |---|---|---|---|
 | **WordPress** | Lando's `wordpress` recipe with Apache, Nginx or LiteSpeed, or a FrankenPHP appserver; MySQL or MariaDB | `lando wp-install` | [environments/wordpress/README.md](environments/wordpress/README.md) |
-| **Laravel PHP** | Lando's `laravel` recipe with Apache or Nginx, Node for Vite, PostgreSQL, MySQL or MariaDB, optional Redis and Reverb | `lando laravel-install` (options go to the Laravel installer) | [environments/laravel/README.md](environments/laravel/README.md) |
+| **Laravel PHP** | Lando's `laravel` recipe with Apache or Nginx, Node for Vite, PostgreSQL, MySQL or MariaDB, optional Redis and Reverb | `lando laravel-install` (`--ui` picks the screens; the other options go to the Laravel installer) | [environments/laravel/README.md](environments/laravel/README.md) |
 
 `lenv new` asks the type first (WordPress by default). Each environment is a folder in
 [`environments/`](environments/); adding one is described in
@@ -93,16 +93,18 @@ lenv new                  # asks the type (WordPress or Laravel PHP), the name a
 cd mysite.lndo.site
 lando start
 lando wp-install          # WordPress
-lando laravel-install --react --pest --npm   # Laravel PHP: options go to the Laravel installer
+lando laravel-install     # Laravel PHP: asks how the app draws its screens, then runs the Laravel installer
 ```
 
 Then open `https://mysite.lndo.site`. If `lando start` fails on WSL2 (especially after a Docker
 Desktop update), run `lenv doctor` then `lenv fix`.
 
 For Laravel, `lando laravel-install` first asks how the app draws its screens, with each choice
-explained: Inertia with React, Vue or Svelte, Livewire, Blade, **PHP pages with a React app
-mounted** (like plugin screens in the WordPress admin) or a **separate React app over a JSON
-API**. See [environments/laravel/README.md](environments/laravel/README.md#screens-how-the-app-draws-them).
+explained: **PHP pages with a React app mounted** (like plugin screens in the WordPress admin,
+the default), Inertia with React, Vue or Svelte, Livewire, Blade, or a **separate React app over
+a JSON API**. `--ui=<choice>` answers it, and the other options go to the Laravel installer:
+`lando laravel-install --ui=php-react --pest`. See
+[environments/laravel/README.md](environments/laravel/README.md#screens-how-the-app-draws-them).
 
 Every question can be answered as an option, for scripts and AI agents:
 

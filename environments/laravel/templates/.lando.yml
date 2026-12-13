@@ -48,8 +48,9 @@ tooling:
   node:
     service: appserver
 
-  # Run once after the first `lando start`. Options go to the Laravel installer, e.g.
-  # lando laravel-install --react --pest --npm --no-boost
+  # Run once after the first `lando start`. --ui=<choice> picks how the app draws its screens
+  # (.lando/ui/choices.txt); the other options go to the Laravel installer, e.g.
+  # lando laravel-install --ui=php-react --pest
   laravel-install:
     service: appserver
     description: Create the Laravel app in the project folder

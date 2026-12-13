@@ -46,7 +46,7 @@ $mode = $runtime['mode'] ?? '';
 
 if ($values['xdebug'] === 'off') {
     echo "\nNote: configured as off but Xdebug is loaded in the container.\n";
-    echo "      Run lenv xdebug off (or lando xdebug-off). FrankenPHP images install the extension at build time.\n";
+    echo "      Run lenv xdebug off (or lando xdebug-off): an appserver image may bring the extension already enabled.\n";
 } elseif ($values['xdebug'] === 'debug' && $mode !== '' && $mode !== 'debug' && !str_contains($mode, 'debug')) {
     echo "\nNote: configured as debug but runtime mode is {$mode}. Run lando xdebug-on or lando rebuild -y.\n";
 }

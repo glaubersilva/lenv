@@ -9,7 +9,8 @@ test('structure: commands/ and lib/ never name an environment', function () {
 
     foreach ($files as $file) {
         $content = file_get_contents($file);
-        foreach (['wordpress', 'wp-', 'laravel'] as $word) {
+        // The environments by name, and what only one of them has (its webservers).
+        foreach (['wordpress', 'wp-', 'laravel', 'frankenphp', 'litespeed'] as $word) {
             if (stripos($content, $word) !== false) {
                 fail(basename(dirname($file)) . '/' . basename($file) . " mentions '{$word}'");
             }
@@ -213,4 +214,12 @@ test('structure: the Lando certificates of an app are the ones of its Compose pr
 
     sort($found);
     assert_same(['appserver.lenve2e99.crt', 'mail.lenve2e99.key'], $found);
+});
+
+test('structure: messages point at the guides where a project has them, in .lando/docs/', function () {
+    foreach (array_merge(glob(LENV_ROOT . '/commands/*.php'), glob(LENV_ROOT . '/lib/*.php')) as $file) {
+        if (preg_match('#(?<!\.lando/)docs/troubleshooting\.md#', file_get_contents($file))) {
+            fail(basename(dirname($file)) . '/' . basename($file) . ' points at docs/troubleshooting.md, which moved to .lando/docs/');
+        }
+    }
 });

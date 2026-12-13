@@ -43,6 +43,7 @@ lenv/
       templates/
         .lando.yml            <- laravel recipe template
         .lando/laravel-install.sh <- lando laravel-install
+        .lando/ui/                <- the screen choices (--ui): the menu text, apply.php and the php-react and spa examples
         .lando/compose.vite.yml   <- publishes the Vite port from the PHP container only
         README.md             <- the project's .lando/README.md
   shared/
@@ -57,10 +58,14 @@ lenv/
   scripts/windows/        <- WSL interop recovery (see scripts/windows/README.md)
   docs/                   <- this documentation
   tests/
-    run.php               <- fast logic tests, no Lando
+    run.php               <- fast logic tests, no Lando; lib.php holds the runner and the fakes
+    unit/                 <- the logic tests, one file per subject
+    snapshots/            <- what lenv new writes now, rewritten with --update-snapshots
+    fixtures/             <- what Lenv wrote before the reorganization: frozen, the migration tests start from it
     e2e.php               <- end-to-end diagnostic with real Lando projects
-    fixtures/             <- what lenv wrote before the reorganization (the reference)
+    e2e/                  <- its runner and HTTP helpers; each environment's checks are in its e2e.php
   README.md
+  AGENTS.md               <- for AI agents: using Lenv, and working on it (CLAUDE.md points here)
 ```
 
 The rules of the organization:

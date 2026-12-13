@@ -23,7 +23,7 @@ lenv new --type=laravel --name=<name> --database=postgres:16 --db-tool=adminer -
 lenv status <folder>
 lenv update <folder> --db-tool=phpmyadmin --yes     # then, inside the project: lando rebuild -y
 lenv rebuild <folder> --yes                          # then: lando rebuild -y
-lenv remove <folder> --yes
+lenv remove <folder> --yes                           # exits with an error when it could not finish
 ```
 
 Inside the project, the app is installed without prompts too:
@@ -67,16 +67,37 @@ symlink to a folder outside the project is not visible inside the container.
 app, a whole site), reuse the main checkout's Lenv files:
 
 ```bash
-cp -r ../main/.lando.yml ../main/.lando .            # from the worktree root
+cp -r ../main/.lando.yml ../main/.lando .            # from the worktree root; skip when the repo commits them
 sed -i 's/^name: .*/name: myapp-wt-fix-login/' .lando.yml
-lenv rebuild --yes                                   # rewrites every lenv file with the new name
+lenv rebuild --yes                                   # rewrites every Lenv file with the new name
+lenv update --vite-port=5174 --yes                   # Laravel only: a Vite port no running project uses
 lando start
 ```
 
-This was checked: the rebuild puts the new name in every file, and the copy runs next to the
-original. The database is not copied: run `lando wp-install` (or import a dump with
-`lando db-import dump.sql`) for WordPress, `lando artisan migrate --seed` for Laravel. If the
-project commits `.lando.yml`, the rename shows up in `git status`: do not commit it.
+Set the Vite port **before** the first `lando start`: with the port of the main checkout, which
+is running, the start fails with "port is already allocated", and from then on a new port needs
+`lando rebuild -y`, not `lando start`.
+
+Nothing of the app that git ignores is in a new worktree. The database is not copied either:
+
+- **WordPress:** `lando wp-install`, or import a dump with `lando db-import dump.sql`.
+- **Laravel:** copy `.env` and point it at the new name, then install and migrate:
+
+  ```bash
+  cp ../main/.env .
+  sed -i -e 's|^APP_NAME=.*|APP_NAME="myapp-wt-fix-login"|' \
+         -e 's|^APP_URL=.*|APP_URL=https://myapp-wt-fix-login.lndo.site|' .env
+  lando composer install
+  lando npm install && lando npm run build
+  lando artisan migrate --seed
+  ```
+
+  With Reverb, also set `VITE_REVERB_HOST=reverb.myapp-wt-fix-login.lndo.site`.
+  `lando laravel-install` is for a folder without an app; it refuses a folder that has `artisan`.
+
+This was checked with a Laravel app (`--ui=php-react`) and a worktree of it running side by
+side, each with its own site, database and Vite port. If the project commits `.lando.yml` and
+`.lando/`, the new name shows up in `git status`: do not commit it.
 
 **Several Laravel environments at once.** The Vite port is published on the host, so only one
 running project can use each port. Give each one its own, from 5173 to 5182:
@@ -142,4 +163,7 @@ environment, the definitions, the fragments, how to add an environment) and
   named `lenv-e2e-<n>`, in a temporary folder, and clean up after themselves. Logs of failed
   cases stay in `tests/e2e-logs/`.
 - **An option enters a question's list only after it passes end to end.**
-- **Never put Lando, Docker or a browser in `tests/run.php`.**
+- **Never put Lando, Docker or a browser in `tests/run.php`.** Every Lenv run there gets a fake
+  `docker`, no `lando` and an empty `HOME`; a test that needs an answer from `lando` or `docker`
+  builds it with `fake_bin()` (`tests/lib.php`). The scripts that run inside the container are
+  run for real, in a scratch folder with fake commands (`tests/unit/install.php`).

@@ -7,7 +7,7 @@ Lando's `laravel` recipe, with Node in the PHP container for Vite, and a
 lenv new --type=laravel        # or pick "laravel" at the first question
 cd myapp.lndo.site
 lando start
-lando laravel-install --react --pest --npm
+lando laravel-install          # asks how the app draws its screens; or: --ui=php-react --pest
 lando composer run dev         # Vite on http://localhost:5173, queue and logs
 ```
 
@@ -16,6 +16,8 @@ lando composer run dev         # Vite on http://localhost:5173, queue and logs
 `lando laravel-install --ui=<choice>` picks how the app draws its screens. In a terminal,
 without `--ui`, it shows these choices explained and asks (the text is in `.lando/ui/choices.txt`).
 A starter kit option given straight to the installer (`--react`, `--livewire`...) also answers it.
+Without a terminal (a script, an AI agent) and without either, nothing is asked and no choice is
+applied: the result is the plain Laravel skeleton, so give `--ui`.
 
 | `--ui` | How it works | Login | Changing screens | Closest thing in WordPress |
 |---|---|---|---|---|

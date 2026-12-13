@@ -84,5 +84,5 @@ foreach ($env['next_steps'] as $step) {
 }
 echo "\n";
 if ($isWsl) {
-    echo "If start fails, run `lenv doctor` then `lenv fix` — see docs/troubleshooting.md.\n\n";
+    echo "If start fails, run `lenv doctor` then `lenv fix` — see .lando/docs/troubleshooting.md in the project.\n\n";
 }

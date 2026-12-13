@@ -15,7 +15,7 @@ Other host-side commands:
 | Command | Purpose |
 |---|---|
 | `lenv status [folder]` | Show current PHP, database, database tool, webserver, and Xdebug settings |
-| `lenv update [folder]` | Change PHP, database, webserver, or Xdebug setting |
+| `lenv update [folder]` | Change PHP, database, database tool, webserver, or Xdebug setting |
 | `lenv rebuild [folder]` | Re-apply Lenv templates; then run `lando rebuild -y` |
 | `lenv remove [folder]` | Destroy the Lando app and delete the project folder |
 | `lenv doctor [folder]` | Check Docker/Lando/WSL readiness before start |
@@ -26,9 +26,24 @@ Xdebug defaults to **off** in `lenv new`. Use `lenv update` to change it later.
 
 ---
 
-## Manual changes
+## What `lenv update` changes in `.lando.yml`
 
-All changes below are made by editing `.lando.yml` and running:
+Lenv saves every choice as a comment at the top of `.lando.yml`, and sets it in the keys shown
+in the sections below:
+
+```yaml
+name: mysite
+# lenv-type: wordpress
+# lenv-php: 8.3
+# lenv-database: mysql:8.0
+# lenv-db-tool: adminer
+# lenv-webserver: apache
+# lenv-xdebug: off
+```
+
+`lenv status`, `lenv update` and `lenv rebuild` read the comments, not the keys. If you edit a
+key by hand, change its `# lenv-...` comment too: otherwise `lenv status` keeps showing the old
+value and the next `lenv update` or `lenv rebuild` puts it back. After any change, run:
 
 ```bash
 lando rebuild -y
@@ -38,11 +53,11 @@ lando rebuild -y
 
 ## PHP version
 
-Edit the `php` key under `config`:
+`lenv update --php=8.2`, which sets the `php` key under `config`:
 
 ```yaml
 config:
-  php: '8.2'   # change to '8.1', '8.3', '7.4', etc.
+  php: '8.2'   # or '8.1', '8.3', '7.4', etc.
 ```
 
 Supported versions: `7.4`, `8.0`, `8.1`, `8.2`, `8.3`
@@ -53,7 +68,7 @@ No data is lost when changing PHP versions — only the PHP runtime is rebuilt.
 
 ## Database
 
-Edit the `database` key under `config`:
+`lenv update --database=mariadb:11.4`, which sets the `database` key under `config`:
 
 ```yaml
 config:

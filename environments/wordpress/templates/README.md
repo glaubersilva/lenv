@@ -12,7 +12,7 @@ Isolated WordPress development environment for **__PROJECT_NAME__**, created by
 **Windows:** WSL2 is required. The recommended distro is **Ubuntu**. After installing Docker Desktop, enable WSL integration:
 Docker Desktop → Settings → Resources → WSL Integration → enable Ubuntu.
 
-> This setup is tested on **Windows with WSL2 (Ubuntu)** and **macOS**. Native Linux (without WSL2) may work but is not officially tested.
+> This setup is used on **Windows with WSL2 (Ubuntu)**, **macOS** and **native Linux**.
 
 ## URLs
 
@@ -131,21 +131,17 @@ lenv xdebug off
 lenv xdebug status
 ```
 
-**Apache / Nginx / LiteSpeed** — stored in `.lando.yml`:
+The setting is saved as a Lenv comment at the top of `.lando.yml`, which is what `lenv status`,
+`lenv update` and `lenv rebuild` read:
 
 ```yaml
-config:
-  xdebug: off    # default
-  xdebug: debug  # enabled after rebuild
+# lenv-xdebug: off     # default
+# lenv-xdebug: debug   # enabled after lando rebuild -y
 ```
 
-**FrankenPHP** — stored as a Lenv comment in `.lando.yml`:
-
-```yaml
-# lenv-xdebug: off
-```
-
-FrankenPHP images include the Xdebug extension at build time; `off` disables it on container start. Use `lenv xdebug status` if configured and runtime do not match.
+From it, Lenv sets `config.xdebug` with Apache, Nginx and LiteSpeed, and `LENV_XDEBUG` with
+FrankenPHP. FrankenPHP images include the Xdebug extension at build time; `off` disables it on
+container start. Use `lenv xdebug status` if configured and runtime do not match.
 
 > See [docs/xdebug.md](docs/xdebug.md) for IDE setup (PhpStorm, VS Code, WSL2).
 
@@ -183,7 +179,7 @@ Run these **from the host** to change project configuration (see [docs/environme
 | Command              | Description                                           |
 |----------------------|-------------------------------------------------------|
 | `lenv status`        | Show current project configuration                    |
-| `lenv update`        | Change PHP, database, webserver, or Xdebug setting    |
+| `lenv update`        | Change PHP, database, database tool, webserver, or Xdebug |
 | `lenv rebuild`       | Re-apply Lenv templates; then run `lando rebuild -y`  |
 | `lenv remove`        | Destroy the Lando app and delete this project folder  |
 | `lenv doctor`        | Check Docker/Lando/WSL readiness before start         |

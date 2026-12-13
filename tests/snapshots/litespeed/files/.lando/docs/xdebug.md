@@ -132,15 +132,16 @@ lenv update
 lando rebuild -y
 ```
 
-**Apache / Nginx / LiteSpeed** — `config.xdebug` in `.lando.yml`:
+`lenv update` saves the choice as a comment at the top of `.lando.yml`:
 
 ```yaml
-config:
-  xdebug: off
-  xdebug: debug
+# lenv-xdebug: off
+# lenv-xdebug: debug
 ```
 
-**FrankenPHP** — `# lenv-xdebug:` in `.lando.yml` (managed by `lenv new` / `lenv update`).
+From it, Lenv sets `config.xdebug` on a Lando recipe (Apache, Nginx, LiteSpeed) and
+`LENV_XDEBUG` on a FrankenPHP appserver. Change it with `lenv update`, not by hand: the comment
+is what `lenv status` and `lenv rebuild` read.
 
 ### Runtime toggle (no rebuild)
 

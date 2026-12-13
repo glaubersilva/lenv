@@ -5,7 +5,7 @@ Lenv has two layers of tests, both in plain PHP, without Composer. They need onl
 
 | Layer | Command | What it covers | Time |
 |---|---|---|---|
-| Logic | `php tests/run.php` | What Lenv writes (templates, fragments, saved choices), the rules between options, reading a `.lando.yml`, the options of every command. No Lando, no Docker | Seconds |
+| Logic | `php tests/run.php` | What Lenv writes (templates, fragments, saved choices), the rules between options, reading a `.lando.yml`, the options of every command, what `lenv remove` deletes, the scripts that run in the container. No Lando, no Docker | Seconds |
 | End to end | `php tests/e2e.php ...` | Real Lando projects: create, start, install, check, change an option, destroy | Minutes to hours |
 
 Run the logic tests on every change. The end-to-end tests are a diagnostic: run them when you
@@ -21,6 +21,9 @@ php tests/run.php --update-snapshots  # rewrite tests/snapshots/ on purpose, the
 ```
 
 - `tests/unit/*.php` hold the tests, grouped by subject.
+- The scripts that run inside the container (`laravel-install.sh`, `.lando/ui/apply.php`, the
+  wp-config HTTPS script) are run for real, in a scratch folder with fake `composer`, `laravel`,
+  `php` and `npm` (`tests/unit/install.php`, `tests/unit/screens.php`).
 - `tests/fixtures/` is frozen: what Lenv wrote before the reorganization by environment. The
   migration tests start from it (a project in the old format, then `lenv status`, `update`,
   `rebuild`).
@@ -65,7 +68,7 @@ headless and look for the data React put there; without Chrome they skip that pa
 | create | `lenv new` with the options; the expected files exist | Same |
 | start | `lando start` (tried twice: Docker can be slow on a first pull) | Same |
 | install | `lando wp-install` | `lando laravel-install --react --phpunit --npm --no-boost` (or `--installer-args`) |
-| site | HTTPS with a valid certificate, the login page | HTTPS, `/up` opens (a route other than the home page), `lando artisan test` passes; with a starter kit, `/dashboard` redirects to the login and `/login` opens |
+| site | HTTPS with a valid certificate, the login page, its assets linked over `https://` (the wp-config HTTPS snippet) | HTTPS, `/up` opens (a route other than the home page), `lando artisan test` passes; with a starter kit, `/dashboard` redirects to the login and `/login` opens |
 | email | Mailpit at `mail.<name>` opens; `wp_mail` and the password reset email arrive (Mailpit search API) | An email sent with `Mail::raw` arrives |
 | db-tool | `db.<name>` logs in and shows the app tables (Adminer, phpMyAdmin); with "none" the address answers 404 | Same, plus pgAdmin opens with the server registered |
 | screens | | `--ui=php-react`: `/example` is the React page with its built bundle, `/api/example` answers, Chrome shows the API data on the page, and `/api/example/private` answers an API key with `example:read` (200), refuses one without it (403) and refuses nothing at all (401); the session door is the app's own `tests/Feature/ExampleApiTest.php`, which must pass its 4 tests. `--ui=spa`: `/api/example` answers another origin (CORS), `POST /api/login` gives a token, `/api/user` answers with it and 401 without it, and `frontend/dist/` was built |

@@ -245,10 +245,10 @@ function run_lando_doctor_checks(?array $project = null): int
         echo "  3. cd <project-folder> && lenv fix\n\n";
     }
     echo "If PowerShell is still broken after step 1, double-click scripts/windows/fix-wsl-interop.bat\n";
-    echo "as Administrator on Windows (keep the .ps1 beside it — see docs/troubleshooting.md).\n\n";
+    echo "as Administrator on Windows (keep the .ps1 beside it — see .lando/docs/troubleshooting.md in a project).\n\n";
     echo "Do not run lenv fix while PowerShell/interop is broken — Lando will\n";
     echo "download a ~500 MB Windows build-engine .exe into the project and fail anyway.\n\n";
-    echo "See docs/troubleshooting.md for the full guide.\n";
+    echo "See .lando/docs/troubleshooting.md in a project for the full guide.\n";
 
     return 1;
 }
@@ -281,7 +281,7 @@ function assert_wsl_interop_for_lando(): void
         . "  lenv doctor\n"
         . "  lenv fix\n\n"
         . "This cannot be avoided via .lando.yml or lenv templates — it is Lando host setup.\n"
-        . "See docs/troubleshooting.md for more."
+        . "See .lando/docs/troubleshooting.md in the project for more."
     );
 }
 

@@ -84,8 +84,8 @@ Helps when Docker Desktop + Lando containers compete with Windows for memory. **
 1. Copy the template that matches your machine to `C:\Users\<you>\.wslconfig` and adjust if needed.
 2. Run `wsl --shutdown` from Windows, then reopen WSL.
 
-See `templates/docs/troubleshooting.md` → **WSL2 resource limits** for the full table and tuning notes.
+See `shared/templates/docs/troubleshooting.md` → **WSL2 resource limits** for the full table and tuning notes.
 
 ## See also
 
-- `templates/docs/troubleshooting.md` in the Lenv repo — full WSL2 troubleshooting guide (copied to each project's `docs/troubleshooting.md`)
+- `shared/templates/docs/troubleshooting.md` in the Lenv repo — full WSL2 troubleshooting guide (copied to each project's `.lando/docs/troubleshooting.md`)

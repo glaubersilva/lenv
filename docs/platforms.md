@@ -13,7 +13,10 @@ For end-user troubleshooting, see `shared/templates/docs/troubleshooting.md` (sy
 | Windows + WSL2 (Ubuntu) | Primary | Docker Desktop WSL integration required |
 | macOS (Intel) | Supported | Native amd64 Docker images |
 | macOS (Apple Silicon) | Supported | amd64 images via emulation; slower startup |
-| Native Linux (no WSL) | Untested | May work but not officially validated |
+| Native Linux (no WSL) | Supported | Where the end-to-end tests run (`docs/testing.md`) |
+
+The Laravel PHP environment, Mailpit and the database tool choice were checked end to end on
+native Linux only; WSL2 and macOS were not tested again after them.
 
 Both platforms share the same templates. Differences are handled inside the container or documented in platform-specific troubleshooting — not by maintaining separate Landofiles.
 
@@ -68,7 +71,7 @@ Lando's default recipe proxy strips dots from the app name (`local.mysite` → `
 | Command | Notes |
 |---|---|
 | `lenv status [folder]` | Project config; Xdebug shows `configured` vs `runtime` |
-| `lenv update [folder]` | Change PHP, database, webserver, Xdebug |
+| `lenv update [folder]` | Change the environment's settings (PHP, database, database tool, webserver, Xdebug...) |
 | `lenv rebuild [folder]` | Re-sync templates from this repo |
 | `lenv remove [folder]` | `lando destroy`, what it leaves behind, and the project folder |
 | `lenv doctor [folder]` | Preflight checks for Layer 1 issues (Docker, PowerShell); orphan `.exe` files are warnings only |
@@ -218,10 +221,10 @@ Naming is a usability choice, not platform-specific — but it prevents confusio
 
 ### IDE path placeholder (`__PROJECT_IDE_PATH__`)
 
-**In `lenv new`:**
+**In `lenv new`, `lenv update` and `lenv rebuild`** (`ide_project_path()` in `lib/project.php`):
 
 ```php
-$ideProjectPath = $isWsl
+return is_wsl()
     ? trim(shell_exec('wslpath -w ' . escapeshellarg($projectDir)) ?? $projectDir)
     : $projectDir;
 ```
@@ -229,9 +232,9 @@ $ideProjectPath = $isWsl
 **Why:**
 
 - **WSL:** PhpStorm/VS Code on Windows need `\\wsl$\Ubuntu\...` UNC paths for path mappings
-- **macOS:** POSIX path is correct as-is
+- **macOS and Linux:** POSIX path is correct as-is
 
-Same template, different substitution at scaffold time.
+Same template, different substitution when the Xdebug guide is written.
 
 ### Troubleshooting split
 

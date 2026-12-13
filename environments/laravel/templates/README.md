@@ -26,18 +26,30 @@ lando start
 **2. Create the Laravel app:**
 
 ```bash
-lando laravel-install --react --pest --npm
+lando laravel-install
 ```
 
-Every option goes to the official Laravel installer: the starter kit (`--react`, `--vue`,
-`--svelte`, `--livewire`), the tests (`--pest` or `--phpunit`), `--boost` or `--no-boost`, and
-`--npm` to install and build the front end. Without options the installer asks its own
-questions. Lenv only passes the database, which belongs to the environment.
+In a terminal it first asks how the app draws its screens (the table below; Enter picks
+`php-react`), then runs the official Laravel installer, which asks its own questions when the
+choice is a starter kit. To answer everything up front, in a script or from an AI agent:
 
-The command creates the app in a temporary folder, moves it here, points `.env` at Lando (the
-`database` service, Mailpit on `mail:1025`, `APP_URL`) and runs the migrations.
+```bash
+lando laravel-install --ui=php-react --pest
+lando laravel-install --ui=inertia-react --pest --npm
+```
 
-How the app draws its screens is the first thing `laravel-install` asks (or `--ui=<choice>`):
+`--ui` is Lenv's. Every other option goes to the installer: the tests (`--pest` or
+`--phpunit`), `--boost` or `--no-boost`, and `--npm` to install and build the front end of a
+starter kit. A starter kit option (`--react`, `--vue`, `--svelte`, `--livewire`) also answers
+the screens question. Without a terminal and without `--ui` or a starter kit option, no screen
+choice is applied: you get the plain Laravel skeleton. Lenv passes the database, which belongs
+to the environment.
+
+The command creates the app in a temporary folder, moves it here (it never overwrites a file
+that is already here), points `.env` at Lando (the `database` service, Mailpit on `mail:1025`,
+`APP_URL`) and runs the migrations.
+
+The screen choices:
 
 | `--ui` | In short |
 |---|---|
