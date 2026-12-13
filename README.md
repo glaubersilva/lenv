@@ -108,8 +108,9 @@ See
 [environments/laravel/README.md](environments/laravel/README.md#screens-how-the-app-draws-them).
 
 To run a Laravel app that already exists (a repository you cloned, old versions included),
-`lenv new --type=laravel --existing --folder=<repo> --name=<name>` adds Lenv to it with the
-versions the app asks for, and `lando laravel-setup` prepares it. See
+clone it where your sites are as `<name>.lndo.site`, then `lenv new --type=laravel --existing
+--name=<name>` adds Lenv to it with the versions the app asks for, and `lando laravel-setup`
+prepares it. See
 [environments/laravel/README.md](environments/laravel/README.md#an-existing-laravel-app).
 
 Every question can be answered as an option, for scripts and AI agents:

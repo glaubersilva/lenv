@@ -34,7 +34,8 @@ if (!validate_project_name($projectName)) {
     abort("Project name must be lowercase letters, numbers, hyphens and dots (no leading/trailing dot or hyphen).");
 }
 
-$defaultFolder = $existing ? $projectName : "{$projectName}.lndo.site";
+// The same folder for a new project and for an existing app cloned next to the others.
+$defaultFolder = "{$projectName}.lndo.site";
 echo "
   ⓘ  Press Enter to use default
 ";
@@ -55,7 +56,10 @@ if (!$existing && is_dir($projectDir)) {
 
 if ($existing) {
     if (!is_dir($projectDir)) {
-        abort("Folder not found: {$folderName}\n  --existing adds Lenv to an app that is already there; for a new app, leave it out.");
+        abort("Folder not found: {$folderName}\n"
+            . "  --existing adds Lenv to an app already cloned here, in " . getcwd() . ". Lenv never moves nor copies it.\n"
+            . "  Clone it into that folder (git clone <repository> {$folderName}), or name the clone's folder with --folder=<folder>.\n"
+            . "  For a new app, leave --existing out.");
     }
     if (($error = $env['existing']['check']($projectDir)) !== null) {
         abort($error);

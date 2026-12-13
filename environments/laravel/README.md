@@ -4,7 +4,8 @@ Lando's `laravel` recipe, with Node in the PHP container for Vite, and a
 `lando laravel-install` command that creates the app with the official installer.
 
 ```bash
-lenv new --type=laravel        # or pick "laravel" at the first question
+cd ~/Dev/sites                 # the folder that holds your sites
+lenv new --type=laravel --name=myapp   # creates ~/Dev/sites/myapp.lndo.site
 cd myapp.lndo.site
 lando start
 lando laravel-install          # asks how the app draws its screens; or: --ui=inertia-react --pest --npm
@@ -161,17 +162,44 @@ except `.lando.yml` and `.lando/` and run it again.
 ## An existing Laravel app
 
 `lando laravel-install` creates a new app. For an app that already exists (a repository you
-cloned), the repository is the project: Lenv's files go in its root, next to `artisan`, and
-`public/` is a folder of the repository. Do not clone it into `public/`.
+cloned), **the repository is the project folder**: everything in it is the root of the site,
+the folder a new project would have. Lenv's files go in that root, next to `artisan`, and
+`public/` is a folder of the repository. Do not clone it into `public/`, nor into another site.
+
+**Clone it where your sites are, as the project folder.** `lenv new --existing` does not move,
+copy or delete anything: it writes `.lando.yml` and `.lando/` into a folder of the current
+directory, and only there. The folder is `<name>.lndo.site` by default, the same as a new
+project, so clone it with that name:
 
 ```bash
-git clone <repository> myapp
-lenv new --type=laravel --existing --folder=myapp --name=myapp --yes
-cd myapp
-printf '.lando.yml\n.lando/\n' >> .git/info/exclude   # keeps Lenv's files out of git status
+cd ~/Dev/sites
+git clone <repository> myapp.lndo.site                  # the project folder: ~/Dev/sites/myapp.lndo.site
+lenv new --type=laravel --existing --name=myapp --yes   # writes Lenv's files into that folder
+cd myapp.lndo.site
+printf '.lando.yml\n.lando/\n' >> .git/info/exclude     # keeps Lenv's files out of git status
 lando start
 lando laravel-setup
 ```
+
+A clone with another folder name works too; name it with `--folder`, from the same directory:
+
+```bash
+cd ~/Dev/sites
+git clone <repository>                                   # ~/Dev/sites/givewp-gateway-server
+lenv new --type=laravel --existing --folder=givewp-gateway-server --name=gateway --yes
+```
+
+The site is `https://<name>.lndo.site` either way; the folder name only says where the project
+is.
+
+**What is in the repository.** The folders of
+[What a project looks like](#what-a-project-looks-like), without what git does not keep:
+`vendor/`, `node_modules/` and `.env`, which `lando laravel-setup` creates. An older app has a few
+differences: Laravel 10 and older register middleware in `app/Http/Kernel.php`, the schedule in
+`app/Console/Kernel.php` and error handling in `app/Exceptions/Handler.php` (newer apps do all of
+it in `bootstrap/app.php`), ship `routes/api.php` and `routes/channels.php`, and an app built
+before Vite has `webpack.mix.js` (Laravel Mix). The repository may also hold the team's own
+files: its `.lando.yml`, CI workflows, SQL dumps.
 
 **What the app asks for.** With `--existing`, Lenv reads the app and suggests each setting, saying
 where it came from:

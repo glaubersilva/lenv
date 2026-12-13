@@ -111,14 +111,19 @@ For a Laravel repository someone asks you to run (a cloned app, often an old one
 environment follows what the app asks for, not Lenv's defaults:
 
 ```bash
-lenv new --type=laravel --existing --folder=<repo-folder> --name=<name> --yes
-cd <repo-folder>
+cd <sites-folder>                       # e.g. ~/Dev/sites, where the other projects are
+git clone <repository> <name>.lndo.site # the clone IS the project folder (or keep its own name and pass --folder=)
+lenv new --type=laravel --existing --name=<name> --yes
+cd <name>.lndo.site
 printf '.lando.yml\n.lando/\n' >> .git/info/exclude
 lando start
 lando laravel-setup
 lando artisan test
 ```
 
+- **Where the clone goes.** `lenv new --existing` never moves, copies or deletes the clone: it
+  writes `.lando.yml` and `.lando/` into `<name>.lndo.site` (or `--folder=`) in the current
+  directory. Clone it there first; the whole repository is the project root.
 - **Read what Lenv suggests.** `lenv new --existing` prints what the app asks for (PHP, database,
   webserver, Node, Redis) and where each value came from: the app's own `.lando.yml`,
   `composer.json`, `composer.lock`, `.env.example`, `.nvmrc`. With `--yes` those are the answers.

@@ -337,3 +337,27 @@ test('existing: lenv remove on an app without its own Lando file leaves no Lenv 
     assert_true(is_file($dir . '/artisan'), 'the app stays');
     assert_true(!file_exists($dir . '/.lando.yml') && !file_exists($dir . '/.lando'), "no .lando.yml nor .lando/ left");
 });
+
+test('existing: without --folder, the clone is looked for at <name>.lndo.site, the folder of a new project', function () {
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd, 'my-app.lndo.site');
+
+    $result = run_lenv(['new', '--type=laravel', '--existing', '--name=my-app', '--yes'], $cwd);
+
+    assert_same(0, $result['exit'], $result['output']);
+    assert_true(is_file($dir . '/.lando.yml'), 'Lenv wrote into the clone at my-app.lndo.site');
+    assert_same(['my-app.lndo.site'], array_values(array_diff(scandir($cwd), ['.', '..'])), 'no other folder was made');
+});
+
+test('existing: a clone that is not where Lenv looks is never moved; the message says how to point at it', function () {
+    $cwd = scratch_dir();
+    existing_laravel_app($cwd, 'givewp-gateway-server');
+
+    $result = run_lenv(['new', '--type=laravel', '--existing', '--name=gateway', '--yes'], $cwd);
+
+    assert_same(1, $result['exit']);
+    assert_contains('Folder not found: gateway.lndo.site', $result['output']);
+    assert_contains('--folder=', $result['output']);
+    assert_contains('git clone', $result['output']);
+    assert_true(is_dir($cwd . '/givewp-gateway-server') && !file_exists($cwd . '/gateway.lndo.site'), 'nothing moved, nothing made');
+});
