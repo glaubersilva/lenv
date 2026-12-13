@@ -22,6 +22,7 @@ function run_laravel_install(array $args, array $newOptions = [], ?callable $pre
     file_put_contents($bin . '/laravel', <<<'SH'
 #!/bin/sh
 echo "laravel $*" >> "$(dirname "$0")/calls.log"
+env | grep '^DB_' | sort | sed 's/^/laravel-env /' >> "$(dirname "$0")/calls.log"
 mkdir -p "$2/app" "$2/routes" "$2/public"
 touch "$2/artisan" "$2/app/Model.php" "$2/public/index.php"
 echo "# The app" > "$2/README.md"
@@ -194,4 +195,15 @@ test('install: the wp-config HTTPS script fails without a wp-config.php, instead
 
     assert_same(1, $exit, implode("\n", $output));
     assert_contains('wp-config.php not found', implode("\n", $output));
+});
+
+test('install: the installer reaches Lando\'s database, so its own migrations and boost:install do not fail', function () {
+    // laravel new migrates (and Boost boots the app) in the temporary folder, before Lenv writes
+    // .env: the database settings come from the environment, which wins over .env.
+    [, $exit, $output, $calls] = run_laravel_install(['--ui=blade'], ['--database=mysql:8.0']);
+
+    assert_same(0, $exit, $output);
+    foreach (['DB_CONNECTION=mysql', 'DB_HOST=database', 'DB_PORT=3306', 'DB_DATABASE=laravel', 'DB_USERNAME=laravel', 'DB_PASSWORD=laravel'] as $line) {
+        assert_contains("laravel-env {$line}\n", $calls);
+    }
 });

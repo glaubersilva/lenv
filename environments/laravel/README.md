@@ -117,8 +117,18 @@ applied: the result is the plain Laravel skeleton, so give `--ui`.
 | `php-react` | Laravel owns the routes and the session. Each screen is a Blade page with an empty `div`; `@vite` loads the React bundle, and React reads a JSON API on the same domain with the session cookie. The API also takes Sanctum tokens, so another client can use it | Not included (add Fortify, or Socialite for GitHub); the session then covers the pages and the API | Reload between pages; inside a page, React can change the URL without reloading | Plugin screens in the admin (Give): `add_menu_page` + `wp_enqueue_script` + REST API with the cookie and a nonce |
 | `spa` | A separate React app in `frontend/` (Vite, React Router) that only talks to a Laravel JSON API. React owns the screens, the routes and the login | A Sanctum token, kept by the React app and sent as `Authorization: Bearer` | No reload | A React app over the WordPress REST API with a JWT, like [wapuus](https://github.com/glaubersilva/wapuus) |
 
-Every other option goes to the installer (`--pest`, `--npm`, `--boost`...). For `blade`,
-`php-react` and `spa` there is no starter kit, so the installer runs with `--no-interaction`:
+Every other option goes to the installer (`--pest`, `--npm`, `--boost`...).
+
+The starter kits first ask which login features to enable (email verification, registration,
+two-factor authentication, passkeys, password confirmation). All five start selected: the space
+bar unselects the highlighted one, and Enter confirms. With none selected, the app keeps only the
+login and password reset pages; `lando artisan db:seed` creates a user to log in with
+(`test@example.com`, password `password`).
+
+The installer ends with a box that says `cd .lenv-laravel-app`. That is its temporary folder:
+Lenv moves the app to the project folder right after.
+
+For `blade`, `php-react` and `spa` there is no starter kit, so the installer runs with `--no-interaction`:
 pass the choices you want as options. A starter kit option together with one of these three is
 refused before anything is installed.
 

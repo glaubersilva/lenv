@@ -73,6 +73,11 @@ LARAVEL="$(composer global config bin-dir --absolute 2>/dev/null)/laravel"
 # in a temporary folder, then move it here.
 TMP=.lenv-laravel-app
 rm -rf "$TMP"
+# The installer migrates, and Boost boots the app, inside the temporary folder, before Lenv writes
+# .env. Laravel reads a variable of the environment before .env, so these point both at Lando's
+# database.
+export DB_CONNECTION=pgsql DB_HOST=database DB_PORT=5432 DB_DATABASE=laravel \
+  DB_USERNAME=postgres DB_PASSWORD=""
 "$LARAVEL" new "$TMP" --database=pgsql "$@"
 
 # Nothing of yours is overwritten: when an entry of the new app already exists here, stop

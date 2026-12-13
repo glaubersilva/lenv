@@ -46,7 +46,16 @@ lando laravel-install
 
 In a terminal it first shows how the app can draw its screens (the table below) as a list: the
 arrow keys move, Enter chooses, and the list starts on `inertia-react`. Then it runs the official
-Laravel installer, which asks its own questions when the choice is a starter kit. To answer everything up front, in a script or from an AI agent:
+Laravel installer, which asks its own questions when the choice is a starter kit.
+
+The starter kits first ask which login features to enable (email verification, registration,
+two-factor authentication, passkeys, password confirmation). All five start selected: the space
+bar unselects the highlighted one, and Enter confirms. With none selected, the app keeps only the
+login and password reset pages; `lando artisan db:seed` creates a user to log in with
+(`test@example.com`, password `password`).
+
+The installer ends with a box that says `cd .lenv-laravel-app`. That is its temporary folder:
+Lenv moves the app to the project folder right after. To answer everything up front, in a script or from an AI agent:
 
 ```bash
 lando laravel-install --ui=inertia-react --pest --npm
