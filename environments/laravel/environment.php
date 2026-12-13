@@ -12,6 +12,8 @@ $templates = __DIR__ . '/templates';
 // What the app's .env needs for each database engine of the recipe.
 $databaseEnv = [
     'postgres' => ['connection' => 'pgsql', 'port' => '5432', 'username' => 'postgres', 'password' => ''],
+    'mysql'    => ['connection' => 'mysql', 'port' => '3306', 'username' => 'laravel', 'password' => 'laravel'],
+    'mariadb'  => ['connection' => 'mariadb', 'port' => '3306', 'username' => 'laravel', 'password' => 'laravel'],
 ];
 
 return [
@@ -23,14 +25,14 @@ return [
             'label'   => 'PHP version',
             'invalid' => 'PHP version',
             'summary' => 'PHP',
-            'options' => ['8.3'],
+            'options' => ['8.3', '8.4'],
             'default' => '8.3',
         ],
         'database' => [
             'label'   => 'Database',
             'invalid' => 'database',
             'summary' => 'Database',
-            'options' => ['postgres:16'],
+            'options' => ['postgres:16', 'mysql:8.0', 'mariadb:11.4'],
             'default' => 'postgres:16',
         ],
         'db-tool' => db_tool_question($answers['database'] ?? 'postgres:16'),
@@ -38,7 +40,7 @@ return [
             'label'   => 'Webserver',
             'invalid' => 'webserver',
             'summary' => 'Webserver',
-            'options' => ['apache'],
+            'options' => ['apache', 'nginx'],
             'default' => 'apache',
         ],
         'xdebug' => php_xdebug_question(),
@@ -55,6 +57,9 @@ return [
         $content = preg_replace('/^  database: .+$/m', "  database: {$v['database']}", $content);
         $content = preg_replace('/^  via: .+$/m', "  via: {$v['webserver']}", $content);
         $content = preg_replace('/^  xdebug: .+$/m', "  xdebug: {$v['xdebug']}", $content);
+        // With nginx the recipe serves HTTP from appserver_nginx; appserver only runs PHP-FPM.
+        $proxyService = $v['webserver'] === 'nginx' ? 'appserver_nginx' : 'appserver';
+        $content      = preg_replace('/^proxy:\n  appserver(?:_nginx)?:$/m', "proxy:\n  {$proxyService}:", $content);
 
         return strtr($content, [
             '__DB_CONNECTION__' => $db['connection'],
@@ -66,7 +71,10 @@ return [
 
     'files' => fn (array $v) => [
         'lando' => array_merge(
-            [['dest' => '.lando/laravel-install.sh', 'template' => $templates . '/.lando/laravel-install.sh']],
+            [
+                ['dest' => '.lando/laravel-install.sh', 'template' => $templates . '/.lando/laravel-install.sh'],
+                ['dest' => '.lando/compose.vite.yml', 'copy' => $templates . '/.lando/compose.vite.yml'],
+            ],
             php_lando_files($v)
         ),
         'docs' => array_merge(

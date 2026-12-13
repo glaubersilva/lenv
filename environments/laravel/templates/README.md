@@ -12,7 +12,7 @@ project root.
 | Site          | https://__PROJECT_NAME__.lndo.site     | Served by the webserver from `public/` |
 | Vite          | http://localhost:5173                  | While `lando composer run dev` runs |
 | Mailpit       | http://mail.__PROJECT_NAME__.lndo.site | Every email the app sends |
-| Database tool | http://db.__PROJECT_NAME__.lndo.site   | Adminer: system PostgreSQL, server `database`, user `postgres`, password `lenv`, database `laravel`. pgAdmin opens without a login |
+| Database tool | http://db.__PROJECT_NAME__.lndo.site   | Adminer: server `database`, database `laravel`; on PostgreSQL user `postgres`, password `lenv`; on MySQL/MariaDB user `laravel`, password `laravel`. pgAdmin opens without a login; phpMyAdmin signs in by itself |
 
 ## First time setup
 
@@ -53,19 +53,19 @@ opens without it too, from the last `npm run build`.
 | Tests | `lando artisan test` |
 | Composer | `lando composer ...` |
 | npm / npx / node | `lando npm ...`, `lando npx ...`, `lando node ...` |
-| Database console | `lando psql -d laravel` (`lando psql` alone opens another, empty database) |
+| Database console | PostgreSQL: `lando psql -d laravel` (`lando psql` alone opens another, empty database). MySQL/MariaDB: `lando mysql laravel` |
 | Xdebug at runtime | `lenv xdebug on` / `lenv xdebug off` |
-| Project settings | `lenv status`, `lenv update` (PHP, database tool, Xdebug), then `lando rebuild -y` |
+| Project settings | `lenv status`, `lenv update` (PHP, database, database tool, webserver, Xdebug), then `lando rebuild -y` |
 
 ## Database
 
 | Field | Value |
 |---|---|
 | Host (inside the containers) | `database` |
-| Port | `5432` |
+| Port | `5432` (PostgreSQL) or `3306` (MySQL, MariaDB) |
 | Database | `laravel` |
-| User | `postgres` |
-| Password | empty (the Lando Postgres trusts every connection from the environment) |
+| User | `postgres` (PostgreSQL) or `laravel` |
+| Password | empty on PostgreSQL (the Lando Postgres trusts every connection from the environment), `laravel` on MySQL and MariaDB |
 
 From a desktop tool (DBeaver, PhpStorm), use the port `lando info` shows; it changes between
 starts.

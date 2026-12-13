@@ -10,6 +10,7 @@ return [
     'smoke' => [
         ['php' => '8.3', 'database' => 'postgres:16', 'db-tool' => 'adminer', 'webserver' => 'apache'],
         ['php' => '8.3', 'database' => 'postgres:16', 'db-tool' => 'pgadmin', 'webserver' => 'apache'],
+        ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'phpmyadmin', 'webserver' => 'nginx'],
     ],
 
     'expected_files' => fn (E2eContext $ctx) => ['.lando.yml', '.lando/laravel-install.sh', '.lando/php.ini', '.lando/README.md'],
@@ -34,6 +35,12 @@ return [
             if (!str_ends_with($location, '/login')) {
                 throw new E2eFailure("{$url}/dashboard did not redirect to the login (status {$dashboard['status']}, ended at {$location})");
             }
+        }
+
+        // A route other than the home page: the webserver hands it to Laravel (nginx rewrites).
+        $login = http_request($url . '/login');
+        if ($login['status'] !== 200) {
+            throw new E2eFailure("{$url}/login returned {$login['status']}");
         }
 
         e2e_lando($ctx, 'artisan test', 600);
@@ -66,14 +73,13 @@ return [
 
     'db_tool' => fn (E2eContext $ctx, ?string $tool = null) => [
         'tool'        => $tool ?? $ctx->case['db-tool'],
-        'driver'      => 'pgsql',
-        'user'        => 'postgres',
-        // Adminer refuses an empty password; the Lando Postgres trusts any password.
-        'password'    => 'lenv',
         'database'    => 'laravel',
         'expect'      => 'migrations',
         'server_name' => $ctx->name,
-    ],
+    ] + (str_starts_with($ctx->case['database'], 'postgres')
+        // The Lando Postgres accepts any password; Adminer's Password plugin takes "lenv".
+        ? ['driver' => 'pgsql', 'user' => 'postgres', 'password' => 'lenv']
+        : ['driver' => 'server', 'user' => 'laravel', 'password' => 'laravel']),
 
     'status_lines' => fn (E2eContext $ctx) => [
         'Type:        Laravel PHP',

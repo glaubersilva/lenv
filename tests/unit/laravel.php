@@ -26,7 +26,11 @@ test('laravel: the template is the tested recipe file: PHP 8.3, Apache, Postgres
     assert_contains("  webroot: public\n  php: '8.3'\n  via: apache\n  database: postgres:16\n", $lando);
     assert_contains('https://deb.nodesource.com/setup_24.x', $lando);
     assert_contains("LARAVEL_SAIL: '1'", $lando);
-    assert_contains("- '5173:5173'", $lando);
+    // The Vite port comes from a Compose file: Lando copies appserver overrides to
+    // appserver_nginx, and two containers cannot both publish 5173.
+    assert_contains("compose:\n  - .lando/compose.vite.yml\n", $lando);
+    assert_not_contains('5173:5173', $lando);
+    assert_contains("services:\n  appserver:\n    ports:\n      - '5173:5173'\n", file_get_contents($dir . '/.lando/compose.vite.yml'));
     assert_contains('PHP_IDE_CONFIG: "serverName=lara"', $lando);
     assert_contains("  laravel-install:\n    service: appserver\n", $lando);
     assert_contains("  mail:\n    type: mailpit\n", $lando);
@@ -57,14 +61,35 @@ test('laravel: the project gets the shared PHP files and the lenv README, withou
     }
 });
 
-test('laravel: a question with a single option is answered by itself and still shown in the summary', function () {
-    $result = run_lenv(['new', '--type=laravel'], scratch_dir(), "one\n\n\n\ny\n");
+test('laravel: the database, PHP and webserver options', function () {
+    $questions = environment_questions(load_environment('laravel'));
 
-    assert_same(0, $result['exit'], $result['output']);
-    assert_not_contains('PHP version [8.3]:', $result['output']);
-    assert_contains('Database tool [adminer]:', $result['output']);
-    assert_contains('│  PHP:        8.3', $result['output']);
-    assert_contains('│  Database:   postgres:16', $result['output']);
+    assert_same(['8.3', '8.4'], $questions['php']['options']);
+    assert_same(['postgres:16', 'mysql:8.0', 'mariadb:11.4'], $questions['database']['options']);
+    assert_same(['apache', 'nginx'], $questions['webserver']['options']);
+    assert_same('8.3', $questions['php']['default']);
+    assert_same('postgres:16', $questions['database']['default']);
+    assert_same('apache', $questions['webserver']['default']);
+});
+
+foreach (['mysql:8.0' => 'mysql', 'mariadb:11.4' => 'mariadb'] as $database => $connection) {
+    test("laravel: with {$database}, the install script uses the recipe's laravel/laravel credentials", function () use ($database, $connection) {
+        [, $dir] = new_laravel(["--database={$database}"]);
+        $script  = file_get_contents($dir . '/.lando/laravel-install.sh');
+
+        assert_contains("--database={$connection} \"\$@\"", $script);
+        assert_contains('set_env DB_PORT 3306', $script);
+        assert_contains('set_env DB_USERNAME laravel', $script);
+        assert_contains('set_env DB_PASSWORD "laravel"', $script);
+        assert_same(['adminer', 'phpmyadmin', 'none'], db_tool_options($database));
+    });
+}
+
+test('laravel: with nginx the site hostname goes to appserver_nginx', function () {
+    [, $dir] = new_laravel(['--webserver=nginx']);
+
+    assert_contains("proxy:\n  appserver_nginx:\n    - lara.lndo.site\n", file_get_contents($dir . '/.lando.yml'));
+    assert_contains("  via: nginx\n", file_get_contents($dir . '/.lando.yml'));
 });
 
 test('laravel: PostgreSQL offers Adminer, pgAdmin or none', function () {
@@ -82,11 +107,11 @@ test('laravel: pgAdmin answers on db.<name> with the database registered from .l
     assert_same('database', $servers['Servers']['1']['Host']);
 });
 
-test('laravel: options the environment does not offer yet are refused', function () {
+test('laravel: options the environment does not offer are refused', function () {
     $result = run_lenv(['new', '--type=laravel', '--name=x', '--webserver=frankenphp', '--yes'], scratch_dir());
 
     assert_same(1, $result['exit']);
-    assert_contains('Invalid webserver. Choose from: apache', $result['output']);
+    assert_contains('Invalid webserver. Choose from: apache, nginx', $result['output']);
 });
 
 test('laravel: lenv status, update and rebuild work on a Laravel project', function () {

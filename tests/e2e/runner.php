@@ -423,7 +423,11 @@ function e2e_run_case(E2eContext $ctx, bool $once): array
 
         $started = time();
         try {
-            $run();
+            // A step that returns false does not apply to this case (e.g. Redis when it is off).
+            if ($run() === false) {
+                $steps[$step] = '·';
+                continue;
+            }
             $steps[$step] = 'ok';
             e2e_say("  ✔ {$step} (" . (time() - $started) . 's)');
         } catch (Throwable $e) {

@@ -122,6 +122,7 @@ return [
     'label'     => 'Sample',
     'questions' => fn (array $answers) => [
         'colour' => ['label' => 'Colour', 'invalid' => 'colour', 'summary' => 'Colour', 'options' => ['red', 'blue'], 'default' => 'red'],
+        'size'   => ['label' => 'Size', 'invalid' => 'size', 'summary' => 'Size', 'options' => ['large'], 'default' => 'large'],
     ],
     'template'   => fn (array $v) => __DIR__ . '/templates/.lando.yml',
     'fragments'  => fn (array $v) => [],
@@ -161,7 +162,25 @@ test('structure: with a second environment folder, lenv new asks the type first,
     assert_contains('sample (Sample)', $result['output']);
     assert_contains('Project type [wordpress]:', $result['output']);
     assert_contains('lando sample-install', $result['output']);
-    assert_contains("# lenv-type: sample\n# lenv-colour: blue\n", file_get_contents($cwd . '/smp.lndo.site/.lando.yml'));
+    assert_contains("# lenv-type: sample\n# lenv-colour: blue\n# lenv-size: large\n", file_get_contents($cwd . '/smp.lndo.site/.lando.yml'));
+});
+
+test('structure: a question with a single option answers itself and still shows in the summary', function () {
+    $copy   = lenv_copy_with_extra_environment();
+    $result = run_lenv_copy($copy, ['new', '--type=sample'], scratch_dir(), "one\n\n\ny\n");
+
+    assert_same(0, $result['exit'], $result['output']);
+    assert_not_contains('Size [large]:', $result['output']);
+    assert_contains('Colour [red]:', $result['output']);
+    assert_contains('│  Size:       large', $result['output']);
+});
+
+test('structure: a single-option question still refuses another value given as an option', function () {
+    $copy   = lenv_copy_with_extra_environment();
+    $result = run_lenv_copy($copy, ['new', '--type=sample', '--name=s', '--size=small', '--yes'], scratch_dir());
+
+    assert_same(1, $result['exit']);
+    assert_contains('Invalid size. Choose from: large', $result['output']);
 });
 
 test('structure: an option the chosen environment does not ask is rejected', function () {

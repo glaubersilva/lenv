@@ -28,19 +28,22 @@ is not empty), moves it to the project root, points `.env` at Lando and runs the
 |---|---|
 | `APP_NAME` | the project name |
 | `APP_URL` | `https://<name>.lndo.site` |
-| `DB_CONNECTION`, `DB_HOST`, `DB_PORT` | `pgsql`, `database`, `5432` |
-| `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | `laravel`, `postgres`, empty |
+| `DB_CONNECTION`, `DB_HOST`, `DB_PORT` | `pgsql`, `mysql` or `mariadb`; `database`; `5432` or `3306` |
+| `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL: `laravel`, `postgres`, empty. MySQL and MariaDB: `laravel`, `laravel`, `laravel` |
 | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT` | `smtp`, `mail` (the Mailpit service), `1025` |
 
 ## Options
 
 | Setting | Options | Default |
 |---|---|---|
-| PHP | `8.3` | `8.3` |
-| Database | `postgres:16` | `postgres:16` |
-| Database tool | `adminer`, `pgadmin`, `none` | `adminer` |
-| Webserver | `apache` | `apache` |
+| PHP | `8.3`, `8.4` | `8.3` |
+| Database | `postgres:16`, `mysql:8.0`, `mariadb:11.4` | `postgres:16` |
+| Database tool | PostgreSQL: `adminer`, `pgadmin`, `none`. MySQL and MariaDB: `adminer`, `phpmyadmin`, `none` | `adminer` |
+| Webserver | `apache`, `nginx` | `apache` |
 | Xdebug | `off`, `debug` | `off` |
+
+Starter kits checked end to end through `lando laravel-install`: React, Vue, Svelte and
+Livewire, with PHPUnit or Pest. Laravel Boost installs too (see Known limits).
 
 A setting with a single option is not asked. Each option was added only after it passed the
 end-to-end tests (`tests/e2e.php`).
@@ -52,14 +55,22 @@ end-to-end tests (`tests/e2e.php`).
 | Site | `https://<name>.lndo.site` |
 | Vite | `http://localhost:5173` (while `lando composer run dev` runs) |
 | Mailpit | `http://mail.<name>.lndo.site` |
-| Database tool | `http://db.<name>.lndo.site`. Adminer: system PostgreSQL, server `database`, user `postgres`, password `lenv`. pgAdmin opens without a login, with the database registered |
+| Database tool | `http://db.<name>.lndo.site`. Adminer on PostgreSQL: server `database`, user `postgres`, password `lenv`; on MySQL and MariaDB: user `laravel`, password `laravel`. pgAdmin opens without a login, with the database registered. phpMyAdmin signs in by itself |
 
 ## Known limits
 
 - **Adminer and Postgres:** Lando's Postgres accepts any password, and Adminer refuses to log in
   to such a server. lenv mounts Adminer's `Password` plugin (`.lando/adminer-password.php`): the
   password `lenv` is checked by Adminer, which then connects without a password.
-- **One Vite at a time:** port 5173 is one per machine.
+- **One Vite at a time:** port 5173 is one per machine. It is published from
+  `.lando/compose.vite.yml`, not from the appserver `overrides`: Lando copies those to the
+  Nginx container too, and two containers cannot publish the same port.
+- **Laravel Boost and `LARAVEL_SAIL`:** Boost reads the variable only to pre-select its Sail
+  integration, which it offers only when `vendor/bin/sail` and a `compose.yml` exist in the
+  project root. A lenv project has neither in the root, so Boost does not tell agents to use
+  Sail (checked: `boost.json` has `"sail": false`). Without a terminal, `boost:install` writes no
+  guideline files because no agent is selected; run `lando artisan boost:install` in a terminal
+  to pick them.
 - **`LARAVEL_SAIL=1`** is set in the container so the Laravel Vite plugin listens outside it and
   advertises `http://localhost:5173`. In the app, only `artisan serve` reads it.
 

@@ -1,6 +1,11 @@
 name: __PROJECT_NAME__
 recipe: laravel
 
+# The Vite port (5173) is published from this Compose file. In `overrides` it would also be
+# copied to appserver_nginx, and two containers cannot publish the same port.
+compose:
+  - .lando/compose.vite.yml
+
 config:
   webroot: public
   php: '8.3'
@@ -29,8 +34,6 @@ services:
         PHP_IDE_CONFIG: "serverName=__PROJECT_NAME__"
         # GitHub token for Composer private packages — set GITHUB_TOKEN in your shell profile
         GITHUB_TOKEN: ${GITHUB_TOKEN}
-      ports:
-        - '5173:5173'
       volumes:
         - ./.lando/php.ini:/usr/local/etc/php/conf.d/zzzz-lando-xdebug.ini
 
