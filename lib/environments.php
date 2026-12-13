@@ -133,18 +133,14 @@ function choose_environment(array $cli): array
     $names   = environment_names();
     $default = $names[0];
 
-    if (count($names) > 1 && !isset($cli['options']['type'])) {
-        $labels = array_map(fn ($name) => $name . ' (' . load_environment($name)['label'] . ')', $names);
-        echo "  ⓘ  Press Enter to use default. Options: " . implode(', ', $labels) . "\n";
+    $labels = array_combine($names, array_map(fn ($name) => load_environment($name)['label'], $names));
+    if (count($names) > 1 && !asks_with_list($cli, 'type') && !isset($cli['options']['type'])) {
+        echo "  ⓘ  Press Enter to use default. Options: " . implode(', ', array_map(fn ($name) => "{$name} ({$labels[$name]})", $names)) . "\n";
     }
 
     $type = count($names) > 1 || isset($cli['options']['type'])
-        ? ask($cli, 'type', 'Project type', $default)
+        ? ask_choice($cli, 'type', 'Project type', $names, $default, 'project type', 'default', $labels)
         : $default;
-
-    if (!in_array($type, $names, true)) {
-        abort('Invalid project type. Choose from: ' . implode(', ', $names));
-    }
 
     if (count($names) > 1) {
         echo "\n";

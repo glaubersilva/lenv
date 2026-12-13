@@ -103,6 +103,9 @@ lando laravel-install     # Laravel PHP: asks how the app draws its screens, the
 Then open `https://mysite.lndo.site`. If `lando start` fails on WSL2 (especially after a Docker
 Desktop update), run `lenv doctor` then `lenv fix`.
 
+On a terminal, questions with fixed options are lists: move with ↑/↓ (or j/k), choose with Enter.
+Yes/no questions also take y or n. The name and the folder are typed.
+
 For Laravel, `lando laravel-install` first asks how the app draws its screens, with each choice
 explained: **Inertia with React** (the form of Laravel's own starter kits, and the default), Vue
 or Svelte, Livewire, Blade, **PHP pages with a React app mounted** (like plugin screens in the

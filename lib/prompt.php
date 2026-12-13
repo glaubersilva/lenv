@@ -11,6 +11,12 @@ function prompt(string $question, string $default = ''): string
 
 function confirm(string $question, string $default = 'y'): bool
 {
+    if (select_is_interactive()) {
+        $answer = select_option($question, ['Yes', 'No'], $default === 'y' ? 'Yes' : 'No', 'default', [], ['y' => 'Yes', 'n' => 'No']);
+
+        return $answer === 'Yes';
+    }
+
     return strtolower(prompt("{$question} [y/n]", $default)) === 'y';
 }
 
@@ -79,6 +85,33 @@ function ask(array $cli, string $key, string $question, string $default = ''): s
 }
 
 /**
+ * The answer to a question with fixed options: the --key option when given, the default under
+ * --yes, the arrow-key list on a terminal, or a typed prompt. An answer that is not one of the
+ * options stops with $invalid in the message.
+ */
+function ask_choice(array $cli, string $key, string $question, array $options, string $default, string $invalid, string $marker = 'default', array $descriptions = []): string
+{
+    if (!array_key_exists($key, $cli['options']) && empty($cli['options']['yes']) && select_is_interactive()) {
+        return select_option($question, $options, $default, $marker, $descriptions);
+    }
+
+    $value = ask($cli, $key, $question, $default);
+    if (!in_array($value, $options, true)) {
+        abort("Invalid {$invalid}. Choose from: " . implode(', ', $options));
+    }
+
+    return $value;
+}
+
+/**
+ * Whether ask_choice() shows the arrow-key list for $key (and not a typed prompt).
+ */
+function asks_with_list(array $cli, string $key): bool
+{
+    return !array_key_exists($key, $cli['options']) && empty($cli['options']['yes']) && select_is_interactive();
+}
+
+/**
  * A yes/no confirmation that --yes answers with yes.
  */
 function ask_confirm(array $cli, string $question, string $default = 'y'): bool
@@ -122,16 +155,15 @@ function ask_environment_questions(array $env, array $cli, ?array $current, arra
             continue;
         }
 
-        echo ($first && $current !== null ? '' : "\n") . "  ⓘ  {$hint}. Options: " . implode(', ', $options) . "\n";
+        // The arrow-key list shows the options and the default itself; a typed prompt needs the hint.
+        $list = asks_with_list($cli, $key);
+        echo ($first && $current !== null ? '' : "\n") . ($list ? '' : "  ⓘ  {$hint}. Options: " . implode(', ', $options) . "\n");
         $first = false;
         if (isset($question['note'])) {
             echo $question['note']($current);
         }
 
-        $value = ask($cli, $key, $question['label'], $default);
-        if (!in_array($value, $options, true)) {
-            abort("Invalid {$question['invalid']}. Choose from: " . implode(', ', $options));
-        }
+        $value = ask_choice($cli, $key, $question['label'], $options, $default, $question['invalid'], $current === null ? 'default' : 'current');
 
         $confirm = $question['confirm'] ?? null;
         $changed = $current === null || $value !== ($current[$key] ?? null);

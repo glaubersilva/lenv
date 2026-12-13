@@ -15,6 +15,8 @@ lenv/
     doctor.php  fix.php  cert.php  xdebug.php
   lib/                    <- shared functions, one file per subject
     prompt.php            <- questions, confirmations, command-line options
+    select.php            <- the arrow-key list for questions with fixed options, on a terminal
+    overlay.php           <- .lando.local.yml for an app with its own .lando.yml
     project.php           <- find a project, read and write its saved choices, lenv status
     template.php          <- apply templates and fragments, write a project's files
     services.php          <- the shared services: fragment catalog, database tool rule
@@ -211,6 +213,12 @@ Then inside the project: `lando rebuild -y`
 `new`, `update`, `rebuild` and `remove` take their answers as options (`--name=`, `--php=`,
 `--yes`, ...), parsed by `parse_cli_args()` in `lib/prompt.php`. `--yes` accepts the default of
 every question that was not given.
+
+On a terminal, a question with fixed options (and every yes/no confirmation) is a list you move
+through with the arrow keys (`lib/select.php`): it switches the terminal to read single keys with
+`stty`, reads Ctrl+C as a key so the terminal is always restored, and leaves one "Question:
+answer" line behind. Without a terminal (a pipe, a script, an agent, `tests/run.php`) every
+question is a typed prompt, as are the free fields (name, folder).
 
 ### `[folder]` argument
 
