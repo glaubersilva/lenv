@@ -141,7 +141,7 @@ config:
 **FrankenPHP** — stored as a Lenv comment in `.lando.yml`:
 
 ```yaml
-# lenv-xdebug: debug
+# lenv-xdebug: off
 ```
 
 FrankenPHP images include the Xdebug extension at build time; `off` disables it on container start. Use `lenv xdebug status` if configured and runtime do not match.

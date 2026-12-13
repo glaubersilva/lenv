@@ -61,3 +61,17 @@ test('layout: lenv rebuild always rewrites .lando/README.md, which belongs to le
 
     assert_not_contains('edited', file_get_contents($dir . '/.lando/README.md'));
 });
+
+test('layout: the answers only edit the .lando.yml; the examples in the project docs stay as written', function () {
+    $cwd = scratch_dir();
+    run_lenv(['new', '--name=doc', '--webserver=nginx', '--xdebug=debug', '--php=8.1', '--yes'], $cwd);
+    $readme = file_get_contents($cwd . '/doc.lndo.site/.lando/README.md');
+
+    // The README shows both values of the recipe key; the project's own value belongs in .lando.yml.
+    assert_contains("  xdebug: off    # default\n  xdebug: debug  # enabled after rebuild\n", $readme);
+    assert_contains("  xdebug: debug\n", file_get_contents($cwd . '/doc.lndo.site/.lando.yml'));
+
+    run_lenv(['new', '--name=fdoc', '--webserver=frankenphp', '--xdebug=debug', '--yes'], $cwd);
+    assert_contains("```yaml\n# lenv-xdebug: off\n```", file_get_contents($cwd . '/fdoc.lndo.site/.lando/README.md'));
+    assert_contains("# lenv-xdebug: debug\n", file_get_contents($cwd . '/fdoc.lndo.site/.lando.yml'));
+});

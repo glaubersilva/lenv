@@ -136,7 +136,7 @@ lando rebuild -y
 
 ```yaml
 config:
-  xdebug: debug
+  xdebug: off
   xdebug: debug
 ```
 

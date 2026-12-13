@@ -134,8 +134,8 @@ lenv xdebug status
 
 ```yaml
 config:
-  xdebug: debug
-  xdebug: debug
+  xdebug: off    # default
+  xdebug: debug  # enabled after rebuild
 ```
 
 **FrankenPHP** — stored as a Lenv comment in `.lando.yml`:

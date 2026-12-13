@@ -87,13 +87,11 @@ return [
 
     'fragments' => fn (array $v) => shared_service_fragments('mailpit', $v['db-tool']),
 
-    'apply' => function (string $content, array $v) use ($databaseEnv): string {
-        $db = $databaseEnv[strtok($v['database'], ':')];
-
+    // The edits to the Landofile template for these answers.
+    'landofile' => function (string $content, array $v): string {
         $content = preg_replace("/^  php: '[0-9.]+'/m", "  php: '{$v['php']}'", $content);
         $content = preg_replace('/^  database: .+$/m', "  database: {$v['database']}", $content);
         // The recipe's Redis service is called `cache`.
-        $content = preg_replace('/^  cache: redis\n/m', '', $content);
         if ($v['redis'] === 'yes') {
             $content = preg_replace('/^(  database: .+\n)/m', "\$1  cache: redis\n", $content, 1);
         }
@@ -105,7 +103,7 @@ return [
 
         // Reverb runs in the PHP container on port 8080. The browser reaches it over HTTPS on
         // reverb.<name>.lndo.site, through the Lando proxy; `lando reverb` starts it.
-        if ($v['reverb'] === 'yes' && str_contains($content, 'recipe: laravel')) {
+        if ($v['reverb'] === 'yes') {
             $reverbHost = "reverb.{$v['name']}.lndo.site:8080";
             $content    = $v['webserver'] === 'nginx'
                 ? preg_replace('/^(proxy:\n  appserver_nginx:\n    - .+\n)/m', "\$1  appserver:\n    - {$reverbHost}\n", $content, 1)
@@ -114,6 +112,14 @@ return [
                 . "  reverb:\n    service: appserver\n    description: Start Reverb on port 8080 (wss://reverb.{$v['name']}.lndo.site)\n"
                 . "    cmd: php artisan reverb:start --host=0.0.0.0 --port=8080\n\n\$1", $content, 1);
         }
+
+        return $content;
+    },
+
+    // Placeholders of every file this environment fills (the Landofile, the install script, the
+    // README, the screen examples).
+    'apply' => function (string $content, array $v) use ($databaseEnv): string {
+        $db = $databaseEnv[strtok($v['database'], ':')];
 
         return strtr($content, [
             '__DB_CONNECTION__' => $db['connection'],

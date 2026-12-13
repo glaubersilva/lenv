@@ -72,13 +72,10 @@ return [
 
     'fragments' => fn (array $v) => shared_service_fragments('mailpit', $v['db-tool']),
 
-    // Substitutions in every file this environment fills: the recipe's config keys, or the
-    // FrankenPHP build arguments and services.
-    'apply' => function (string $content, array $v): string {
-        if (str_contains($content, 'docker/frankenphp/Dockerfile') || $v['webserver'] === 'frankenphp') {
-            $content = preg_replace("/# lenv-php: '.+'/", "# lenv-php: '{$v['php']}'", $content);
-            $content = preg_replace('/# lenv-database: .+/', "# lenv-database: {$v['database']}", $content);
-            $content = preg_replace('/# lenv-xdebug: .+/', "# lenv-xdebug: {$v['xdebug']}", $content);
+    // The edits to the Landofile template for these answers: the recipe's config keys, or the
+    // FrankenPHP build argument and services.
+    'landofile' => function (string $content, array $v): string {
+        if ($v['webserver'] === 'frankenphp') {
             $content = preg_replace('/^        LENV_XDEBUG: .+$/m', "        LENV_XDEBUG: {$v['xdebug']}", $content);
             $content = preg_replace("/PHP_VERSION:\s*'.+'/", "PHP_VERSION: '{$v['php']}'", $content);
 

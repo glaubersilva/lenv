@@ -62,7 +62,9 @@ function remove_tree(string $dir): void
 }
 
 /**
- * Fill a template: the project name, the environment's own substitutions, then $extra placeholders.
+ * Fill a template: the project name, the environment's own placeholders (`apply`), then $extra
+ * placeholders. Runs on every file made from a template, so it only replaces placeholders; what
+ * changes the Landofile for an answer is the environment's `landofile`.
  */
 function apply_template(string $content, array $env, array $values, array $extra = []): string
 {
@@ -123,13 +125,17 @@ function insert_fragments(string $template, array $names): string
 
 /**
  * The .lando.yml of a project: the environment's template, its fragments, the substitutions,
- * and the saved choices at the top.
+ * the environment's edits for these answers (`landofile`), and the saved choices at the top.
  */
 function render_lando_file(array $env, array $values, array $extra = []): string
 {
     $template = file_get_contents($env['template']($values));
     $template = insert_fragments($template, array_keys(project_services($env, $values)));
     $content  = apply_template($template, $env, $values, $extra);
+
+    if (isset($env['landofile'])) {
+        $content = $env['landofile']($content, $values);
+    }
 
     return write_lenv_settings($content, lenv_settings_block($env, $values));
 }

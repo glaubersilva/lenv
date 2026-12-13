@@ -84,7 +84,8 @@ The rules of the organization:
 | `rules` | Checks between answers (`keys` + `check` returning an error or `null`). They run as soon as their keys are answered, and filter the end-to-end combinations |
 | `template` | `fn (array $values): string` — the Landofile template for these answers |
 | `fragments` | `fn (array $values): array` — the shared services to insert (`shared/fragments/`) |
-| `apply` | Substitutions applied to every file the environment fills |
+| `landofile` | `fn (string $content, array $values): string` — the edits to the Landofile template for these answers (the recipe's `config` keys, the proxy service, extra tooling). It only ever sees the `.lando.yml` |
+| `apply` | `fn (string $content, array $values): string` — the environment's own placeholders, replaced in every file made from a template (the Landofile, scripts, the README). Keep it to placeholders: a pattern meant for the Landofile would also rewrite the examples in the docs |
 | `files` | `fn (array $values): array` — the files per group: `lando` (new, update, rebuild), `docs` (new, rebuild: `.lando/README.md` and `.lando/docs/`) and `extras` (new only) |
 | `legacy_files` | Files an older Lenv wrote in the project root; `lenv rebuild` lists the ones that exist and leaves them |
 | `urls`, `next_steps` | What the `lenv new` summary and `lenv status` show, and the steps after `lando start` |
@@ -113,12 +114,13 @@ Lenv) is read by the default environment's `legacy_values`, and gets the comment
 ## How templates work
 
 Templates use `__PROJECT_NAME__` as a placeholder. Commands replace it with the project name,
-then apply the environment's own substitutions (`apply`), then these extra placeholders:
+then the environment's own placeholders (`apply`), then the extra ones below. The Landofile
+then goes through the environment's `landofile`, which sets the answers in it.
 
 | Placeholder | Replaced with |
 |---|---|
 | `__PROJECT_NAME__` | project name |
-| `__PROJECT_IDE_PATH__` | IDE-friendly path to the project folder (`lenv new` only) |
+| `__PROJECT_IDE_PATH__` | IDE-friendly path to the project folder, in the Xdebug guide (`lenv new` and `lenv rebuild`) |
 
 ### Fragments
 

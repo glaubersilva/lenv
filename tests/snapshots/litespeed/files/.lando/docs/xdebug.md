@@ -137,7 +137,7 @@ lando rebuild -y
 ```yaml
 config:
   xdebug: off
-  xdebug: off
+  xdebug: debug
 ```
 
 **FrankenPHP** — `# lenv-xdebug:` in `.lando.yml` (managed by `lenv new` / `lenv update`).
