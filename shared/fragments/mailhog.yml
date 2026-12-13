@@ -1,0 +1,10 @@
+proxy:
+  mailhog:
+    - mailhog.__PROJECT_NAME__.lndo.site:80
+
+services:
+  # Email capture (replaces real SMTP in dev)
+  mailhog:
+    type: mailhog
+    hogfrom:
+      - appserver

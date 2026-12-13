@@ -6,6 +6,11 @@
 require __DIR__ . '/http.php';
 
 define('E2E_ROOT', dirname(__DIR__, 2));
+
+// The lenv code itself: the e2e reads environments and their options from the definitions.
+foreach (glob(E2E_ROOT . '/lib/*.php') as $file) {
+    require_once $file;
+}
 define('E2E_PREFIX', 'lenv-e2e-');
 
 final class E2eFailure extends Exception
@@ -144,8 +149,8 @@ function e2e_build_cases(string $set, array $filter): array
         $spec = e2e_spec($type);
         $typeCases = match ($set) {
             'smoke' => $spec['smoke'],
-            'pairs' => e2e_pairwise($spec['options'], $spec['valid']),
-            'all'   => e2e_all_combinations($spec['options'], $spec['valid']),
+            'pairs' => e2e_pairwise(e2e_all_combinations($type)),
+            'all'   => e2e_all_combinations($type),
         };
 
         foreach ($typeCases as $case) {
@@ -162,30 +167,42 @@ function e2e_build_cases(string $set, array $filter): array
     return $cases;
 }
 
-function e2e_all_combinations(array $options, callable $valid): array
+/**
+ * Every valid combination of an environment's answers, built from its definition: the options
+ * of each question (which may depend on earlier answers), minus the e2e exclusions, filtered by
+ * the environment's rules. Questions the e2e file lists as `fixed` keep their default.
+ */
+function e2e_all_combinations(string $type): array
 {
+    $env  = load_environment($type);
+    $spec = e2e_spec($type);
+
     $combos = [[]];
-    foreach ($options as $key => $values) {
+    foreach (array_keys(environment_questions($env)) as $key) {
+        if (in_array($key, $spec['fixed'] ?? [], true)) {
+            continue;
+        }
+
         $next = [];
         foreach ($combos as $combo) {
-            foreach ($values as $value) {
+            $options = environment_questions($env, $combo)[$key]['options'];
+            foreach (array_diff($options, $spec['exclude'][$key] ?? []) as $value) {
                 $next[] = $combo + [$key => $value];
             }
         }
         $combos = $next;
     }
 
-    return array_values(array_filter($combos, $valid));
+    return array_values(array_filter($combos, fn ($combo) => environment_values_valid($env, $combo)));
 }
 
 /**
  * A small set where every pair of values of two different options appears at least once.
  * Greedy and deterministic: each new case covers as many uncovered pairs as possible.
  */
-function e2e_pairwise(array $options, callable $valid): array
+function e2e_pairwise(array $all): array
 {
-    $all  = e2e_all_combinations($options, $valid);
-    $keys = array_keys($options);
+    $keys = array_keys($all[0] ?? []);
 
     $pairsOf = function (array $case) use ($keys): array {
         $pairs = [];
@@ -598,12 +615,15 @@ function e2e_print_table(array $results): void
 
 function e2e_environment_types(): array
 {
-    return ['wordpress'];
+    return environment_names();
 }
 
+/**
+ * The environment's end-to-end checks, from environments/<type>/e2e.php.
+ */
 function e2e_spec(string $type): array
 {
     static $specs = [];
 
-    return $specs[$type] ??= require __DIR__ . "/{$type}.php";
+    return $specs[$type] ??= require E2E_ROOT . "/environments/{$type}/e2e.php";
 }

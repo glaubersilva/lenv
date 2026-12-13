@@ -11,6 +11,11 @@ if (!in_array($action, ['on', 'off', 'status'], true)) {
 
 $project = load_lenv_project($folder, $usage);
 $values  = $project;
+$env     = load_environment($project['type']);
+
+if (!environment_supports($env, 'xdebug')) {
+    abort("lenv xdebug is not available for {$env['label']} projects.");
+}
 
 if ($action === 'on') {
     exit(run_lando_tooling($project['dir'], 'xdebug-on'));

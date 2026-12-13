@@ -1,15 +1,14 @@
 <?php
-// End-to-end checks of the WordPress environment, used by tests/e2e.php.
+// End-to-end checks of the WordPress environment, used by tests/e2e.php. The options and the
+// rules between them come from environment.php.
 
 return [
-    'options' => [
-        'php'       => ['8.3', '8.2', '8.1', '8.0', '7.4'],
-        'database'  => ['mysql:8.0', 'mysql:5.7', 'mariadb:11.4', 'mariadb:10.6'],
-        // LiteSpeed is left out: it fails on Lando 3.26 (see the README).
-        'webserver' => ['apache', 'nginx', 'frankenphp'],
-    ],
+    // Values never combined: LiteSpeed fails on Lando 3.26 (see the README).
+    'exclude' => ['webserver' => ['litespeed']],
 
-    'valid' => fn (array $case) => !($case['webserver'] === 'frankenphp' && $case['php'] === '7.4'),
+    // Questions left at their default instead of multiplied: Xdebug is checked once per
+    // webserver by the xdebug step.
+    'fixed' => ['xdebug'],
 
     'smoke' => [
         ['php' => '8.3', 'database' => 'mysql:8.0', 'webserver' => 'apache'],

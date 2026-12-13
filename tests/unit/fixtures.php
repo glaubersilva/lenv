@@ -10,25 +10,25 @@ function fixture_cases(): array
             'folder' => 'fx-apache.lndo.site',
             // One answer per prompt, in order. '' accepts the default.
             'stdin'  => ['fx-apache', '', '8.3', 'mysql:8.0', 'apache', 'off', 'y'],
-            'values' => ['php' => '8.3', 'database' => 'mysql:8.0', 'via' => 'apache', 'xdebug' => 'off'],
+            'values' => ['php' => '8.3', 'database' => 'mysql:8.0', 'webserver' => 'apache', 'xdebug' => 'off'],
         ],
         'nginx' => [
             'name'   => 'local.fx-nginx',
             'folder' => 'nginx_site',
             'stdin'  => ['local.fx-nginx', 'nginx_site', '8.2', 'mariadb:11.4', 'nginx', 'debug', 'y'],
-            'values' => ['php' => '8.2', 'database' => 'mariadb:11.4', 'via' => 'nginx', 'xdebug' => 'debug'],
+            'values' => ['php' => '8.2', 'database' => 'mariadb:11.4', 'webserver' => 'nginx', 'xdebug' => 'debug'],
         ],
         'litespeed' => [
             'name'   => 'fx-litespeed',
             'folder' => 'fx-litespeed.lndo.site',
             'stdin'  => ['fx-litespeed', '', '8.1', 'mysql:5.7', 'litespeed', 'y', 'off', 'y'],
-            'values' => ['php' => '8.1', 'database' => 'mysql:5.7', 'via' => 'litespeed', 'xdebug' => 'off'],
+            'values' => ['php' => '8.1', 'database' => 'mysql:5.7', 'webserver' => 'litespeed', 'xdebug' => 'off'],
         ],
         'frankenphp' => [
             'name'   => 'fx-frankenphp',
             'folder' => 'fx-frankenphp.lndo.site',
             'stdin'  => ['fx-frankenphp', '', '8.2', 'mariadb:10.6', 'frankenphp', 'debug', 'y'],
-            'values' => ['php' => '8.2', 'database' => 'mariadb:10.6', 'via' => 'frankenphp', 'xdebug' => 'debug'],
+            'values' => ['php' => '8.2', 'database' => 'mariadb:10.6', 'webserver' => 'frankenphp', 'xdebug' => 'debug'],
         ],
     ];
 }

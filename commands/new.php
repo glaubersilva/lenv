@@ -1,14 +1,13 @@
 <?php
-// lenv new [--type=wordpress] [--name=] [--folder=] [--php=] [--database=] [--webserver=] [--xdebug=] [--yes]
+// lenv new [--type=] [--name=] [--folder=] [--<question>=...] [--yes]
 
-$cli = parse_cli_args(array_slice($argv, 2), ['type', 'name', 'folder', 'php', 'database', 'webserver', 'xdebug', 'yes']);
+$cli = parse_cli_args(array_slice($argv, 2), array_merge(['type', 'name', 'folder', 'yes'], all_question_keys()));
 
 box('New Lando Environment');
 
-$projectType = $cli['options']['type'] ?? 'wordpress';
-if ($projectType !== 'wordpress') {
-    abort("Invalid project type. Choose from: wordpress");
-}
+$env = choose_environment($cli);
+reject_foreign_options($env, $cli, ['type', 'name', 'folder', 'yes']);
+$typeCount = count(environment_names());
 
 echo "Project name (Lando app name and URL subdomain).\n";
 echo "  Example: mysite  →  https://mysite.lndo.site\n\n";
@@ -35,65 +34,25 @@ if (is_dir($projectDir)) {
     abort("Folder already exists: {$folderName}");
 }
 
-$phpOptions = ['8.3', '8.2', '8.1', '8.0', '7.4'];
-echo "
-  ⓘ  Press Enter to use default. Options: " . implode(', ', $phpOptions) . "
-";
-$phpVersion = ask($cli, 'php', "PHP version", '8.3');
-if (!in_array($phpVersion, $phpOptions)) {
-    abort("Invalid PHP version. Choose from: " . implode(', ', $phpOptions));
-}
-
-$dbOptions = ['mysql:8.0', 'mysql:5.7', 'mariadb:11.4', 'mariadb:10.6'];
-echo "
-  ⓘ  Press Enter to use default. Options: " . implode(', ', $dbOptions) . "
-";
-$database = ask($cli, 'database', "Database", 'mysql:8.0');
-if (!in_array($database, $dbOptions)) {
-    abort("Invalid database. Choose from: " . implode(', ', $dbOptions));
-}
-
-$viaOptions = webserver_options();
-echo "
-  ⓘ  Press Enter to use default. Options: " . implode(', ', $viaOptions) . "
-  ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
-";
-$webserver = ask($cli, 'webserver', "Webserver", 'apache');
-if (!validate_webserver($webserver)) {
-    abort("Invalid webserver. Choose from: " . implode(', ', $viaOptions));
-}
-if (is_litespeed_webserver($webserver) && !confirm_litespeed_choice($cli)) {
-    abort("Aborted.");
-}
-if (is_frankenphp_webserver($webserver) && !validate_frankenphp_php($phpVersion)) {
-    abort("FrankenPHP requires PHP 8.0 or newer. Choose from: " . implode(', ', frankenphp_php_options()));
-}
-
-$xdebugOptions = ['off', 'debug'];
-echo "
-  ⓘ  Press Enter to use default. Options: " . implode(', ', $xdebugOptions) . "
-";
-$xdebug = ask($cli, 'xdebug', "Xdebug", 'off');
-if (!in_array($xdebug, $xdebugOptions)) {
-    abort("Invalid Xdebug value. Choose from: " . implode(', ', $xdebugOptions));
-}
+$values = ['type' => $env['name'], 'name' => $projectName] + ask_environment_questions($env, $cli, null);
 
 echo "\n";
 echo "┌─────────────────────────────────────────────────────────\n";
 echo "│  Summary\n";
 echo "├─────────────────────────────────────────────────────────\n";
+if ($typeCount > 1) {
+    echo "│  Type:       {$env['label']}\n";
+}
 echo "│  App name:   {$projectName}\n";
 echo "│  Folder:     {$folderName}/\n";
-echo "│  PHP:        {$phpVersion}\n";
-echo "│  Database:   {$database}\n";
-echo "│  Webserver:  {$webserver}\n";
-echo "│  Xdebug:     {$xdebug}\n";
+foreach (environment_questions($env, $values) as $key => $question) {
+    echo '│  ' . str_pad($question['summary'] . ':', 12) . $values[$key] . "\n";
+}
 echo "├─────────────────────────────────────────────────────────\n";
 echo "│  URLs\n";
-echo "│    Site:       https://{$projectName}.lndo.site\n";
-echo "│    WP Admin:   https://{$projectName}.lndo.site/wp-admin\n";
-echo "│    phpMyAdmin: http://phpmyadmin.{$projectName}.lndo.site\n";
-echo "│    Mailhog:    http://mailhog.{$projectName}.lndo.site\n";
+foreach (project_urls($env, $values) as $label => $url) {
+    echo '│    ' . str_pad($label . ':', 12) . $url . "\n";
+}
 echo "└─────────────────────────────────────────────────────────\n\n";
 
 if (!ask_confirm($cli, "Create this environment?")) {
@@ -104,59 +63,14 @@ echo "\nCreating environment...\n";
 
 mkdir($projectDir, 0755, true);
 
-$isWsl = file_exists('/proc/version') && str_contains(file_get_contents('/proc/version'), 'microsoft');
+$isWsl = is_wsl();
 $ideProjectPath = $isWsl
     ? trim(shell_exec('wslpath -w ' . escapeshellarg($projectDir)) ?? $projectDir)
     : $projectDir;
 $extra = ['__PROJECT_IDE_PATH__' => $ideProjectPath];
 
-write_project_lando($projectDir, [
-    'name'     => $projectName,
-    'php'      => $phpVersion,
-    'database' => $database,
-    'via'      => $webserver,
-    'xdebug'   => $xdebug,
-], $extra);
-echo "  ✔ .lando.yml\n";
-echo "  ✔ .lando/php.ini\n";
-echo "  ✔ .lando/xdebug-on.sh\n";
-echo "  ✔ .lando/xdebug-off.sh\n";
-if (is_frankenphp_webserver($webserver)) {
-    echo "  ✔ docker/\n";
-}
-
-$readme = apply_template(
-    file_get_contents(TEMPLATE_DIR . '/README.md'),
-    $projectName,
-    $phpVersion,
-    $database,
-    $webserver,
-    $xdebug,
-    $extra
-);
-file_put_contents($projectDir . '/README.md', $readme);
-echo "  ✔ README.md\n";
-
-if (is_dir(TEMPLATE_DIR . '/docs')) {
-    mkdir($projectDir . '/docs', 0755, true);
-    foreach (glob(TEMPLATE_DIR . '/docs/*.md') as $doc) {
-        $content = apply_template(
-            file_get_contents($doc),
-            $projectName,
-            $phpVersion,
-            $database,
-            $webserver,
-            $xdebug,
-            $extra
-        );
-        file_put_contents($projectDir . '/docs/' . basename($doc), $content);
-        echo "  ✔ docs/" . basename($doc) . "\n";
-    }
-}
-
-foreach (['lenv-phpinfo.php', 'lenv-xdebuginfo.php'] as $file) {
-    copy(TEMPLATE_DIR . '/' . $file, $projectDir . '/' . $file);
-    echo "  ✔ {$file}\n";
+foreach (write_project_files($projectDir, $env, $values, ['lando', 'readme', 'docs', 'extras'], $extra) as $label) {
+    echo "  ✔ {$label}\n";
 }
 
 box('Environment created successfully!');
@@ -167,7 +81,10 @@ if ($isWsl) {
 } else {
     echo "  lando start\n";
 }
-echo "  lando wp-install\n\n";
+foreach ($env['next_steps'] as $step) {
+    echo "  {$step}\n";
+}
+echo "\n";
 if ($isWsl) {
     echo "If start fails, run `lenv doctor` then `lenv fix` — see docs/troubleshooting.md.\n\n";
 }

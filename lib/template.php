@@ -1,0 +1,216 @@
+<?php
+// Applying templates and fragments, and writing a project's files.
+//
+// A fragment is a shared service (the mail catcher, a database tool) written once in
+// shared/fragments/<name>.yml, with a `proxy:` and a `services:` section. A Landofile template
+// marks where they go with `# lenv-fragments: proxy` and `# lenv-fragments: services`.
+
+define('PLACEHOLDER', '__PROJECT_NAME__');
+
+function copy_tree(string $src, string $dest): void
+{
+    if (!is_dir($dest)) {
+        mkdir($dest, 0755, true);
+    }
+
+    foreach (scandir($src) as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $from = $src . '/' . $item;
+        $to   = $dest . '/' . $item;
+
+        if (is_dir($from)) {
+            copy_tree($from, $to);
+        } else {
+            copy($from, $to);
+        }
+    }
+}
+
+function remove_tree(string $dir): void
+{
+    if (!is_dir($dir)) {
+        return;
+    }
+
+    foreach (scandir($dir) as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $path = $dir . '/' . $item;
+        if (is_dir($path)) {
+            remove_tree($path);
+        } else {
+            unlink($path);
+        }
+    }
+
+    rmdir($dir);
+}
+
+/**
+ * Fill a template: the project name, the environment's own substitutions, then $extra placeholders.
+ */
+function apply_template(string $content, array $env, array $values, array $extra = []): string
+{
+    $content = str_replace(PLACEHOLDER, $values['name'], $content);
+
+    if (isset($env['apply'])) {
+        $content = $env['apply']($content, $values);
+    }
+
+    foreach ($extra as $placeholder => $value) {
+        $content = str_replace($placeholder, $value, $content);
+    }
+
+    return $content;
+}
+
+/**
+ * Metadata of every fragment: its kind (mail or dbtool), the label shown to people and the
+ * subdomain it answers on.
+ */
+function fragment_catalog(): array
+{
+    static $catalog = null;
+
+    return $catalog ??= require LENV_DIR . '/shared/fragments/fragments.php';
+}
+
+/**
+ * The shared services of a project, in the order they go into the .lando.yml.
+ */
+function project_services(array $env, array $values): array
+{
+    $services = [];
+    foreach ($env['fragments']($values) as $name) {
+        $services[$name] = ['name' => $name] + fragment_catalog()[$name];
+    }
+
+    return $services;
+}
+
+/**
+ * The `proxy:` and `services:` bodies of a fragment file.
+ */
+function read_fragment(string $name): array
+{
+    $sections = ['proxy' => '', 'services' => ''];
+    $current  = null;
+
+    foreach (explode("\n", file_get_contents(LENV_DIR . "/shared/fragments/{$name}.yml")) as $line) {
+        if (preg_match('/^(proxy|services):\s*$/', $line, $m)) {
+            $current = $m[1];
+        } elseif ($current !== null && ($line === '' || str_starts_with($line, ' '))) {
+            $sections[$current] .= $line . "\n";
+        }
+    }
+
+    return array_map(fn ($body) => trim($body, "\n"), $sections);
+}
+
+function insert_fragments(string $template, array $names): string
+{
+    $proxy    = [];
+    $services = [];
+    foreach ($names as $name) {
+        $fragment = read_fragment($name);
+        if ($fragment['proxy'] !== '') {
+            $proxy[] = $fragment['proxy'];
+        }
+        if ($fragment['services'] !== '') {
+            $services[] = $fragment['services'];
+        }
+    }
+
+    $template = $proxy === []
+        ? preg_replace('/^  # lenv-fragments: proxy\n/m', '', $template)
+        : str_replace('  # lenv-fragments: proxy', implode("\n", $proxy), $template);
+
+    return $services === []
+        ? preg_replace('/\n\n  # lenv-fragments: services\n/', "\n", $template)
+        : str_replace('  # lenv-fragments: services', implode("\n\n", $services), $template);
+}
+
+/**
+ * The .lando.yml of a project: the environment's template, its fragments, the substitutions,
+ * and the saved choices at the top.
+ */
+function render_lando_file(array $env, array $values, array $extra = []): string
+{
+    $template = file_get_contents($env['template']($values));
+    $template = insert_fragments($template, array_keys(project_services($env, $values)));
+    $content  = apply_template($template, $env, $values, $extra);
+
+    return write_lenv_settings($content, lenv_settings_block($env, $values));
+}
+
+/**
+ * The files an environment writes for $values, from the groups asked for, in order.
+ * Each entry has a `dest` and one of: `lando` (the .lando.yml), `copy` (a file or folder),
+ * `template` (a file filled by apply_template), `content` (a string) or `remove` (a folder).
+ */
+function project_files(array $env, array $values, array $groups): array
+{
+    $all     = $env['files']($values);
+    $entries = [];
+    foreach ($groups as $group) {
+        if ($group === 'lando') {
+            $entries[] = ['dest' => '.lando.yml', 'lando' => true];
+        }
+        foreach ($all[$group] ?? [] as $entry) {
+            $entries[] = $entry;
+        }
+    }
+
+    return $entries;
+}
+
+/**
+ * How a file entry is listed to people: folders end with a slash, removals are left out.
+ */
+function project_file_label(array $entry): ?string
+{
+    if (!empty($entry['remove'])) {
+        return null;
+    }
+
+    return isset($entry['copy']) && is_dir($entry['copy']) ? $entry['dest'] . '/' : $entry['dest'];
+}
+
+/**
+ * Write the files of the given groups into $projectDir. Returns the labels of what was written.
+ */
+function write_project_files(string $projectDir, array $env, array $values, array $groups, array $extra = []): array
+{
+    $written = [];
+    foreach (project_files($env, $values, $groups) as $entry) {
+        $target = $projectDir . '/' . $entry['dest'];
+
+        if (!empty($entry['remove'])) {
+            remove_tree($target);
+            continue;
+        }
+
+        if (!is_dir(dirname($target))) {
+            mkdir(dirname($target), 0755, true);
+        }
+
+        if (!empty($entry['lando'])) {
+            file_put_contents($target, render_lando_file($env, $values, $extra));
+        } elseif (isset($entry['copy'])) {
+            is_dir($entry['copy']) ? copy_tree($entry['copy'], $target) : copy($entry['copy'], $target);
+        } elseif (isset($entry['template'])) {
+            file_put_contents($target, apply_template(file_get_contents($entry['template']), $env, $values, $extra));
+        } else {
+            file_put_contents($target, $entry['content']);
+        }
+
+        $written[] = project_file_label($entry);
+    }
+
+    return $written;
+}

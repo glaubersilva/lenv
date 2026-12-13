@@ -1,0 +1,179 @@
+<?php
+// The organization by environment: common code knows no environment, choices are saved in the
+// .lando.yml, a project in the old format keeps working, and a new environment folder is all it
+// takes to add a type.
+
+test('structure: commands/ and lib/ never name an environment', function () {
+    $files = array_merge(glob(LENV_ROOT . '/commands/*.php'), glob(LENV_ROOT . '/lib/*.php'));
+    assert_true(count($files) > 5, 'expected the command and lib files');
+
+    foreach ($files as $file) {
+        $content = file_get_contents($file);
+        foreach (['wordpress', 'wp-', 'laravel'] as $word) {
+            if (stripos($content, $word) !== false) {
+                fail(basename(dirname($file)) . '/' . basename($file) . " mentions '{$word}'");
+            }
+        }
+    }
+});
+
+test('structure: lenv new saves the type and every answer as # lenv- comments after the name', function () {
+    $cwd = scratch_dir();
+    run_lenv(['new', '--name=saved', '--php=8.1', '--webserver=nginx', '--xdebug=debug', '--yes'], $cwd);
+    $lando = file_get_contents($cwd . '/saved.lndo.site/.lando.yml');
+
+    assert_contains(
+        "name: saved\n# lenv-type: wordpress\n# lenv-php: 8.1\n# lenv-database: mysql:8.0\n# lenv-webserver: nginx\n# lenv-xdebug: debug\n",
+        $lando
+    );
+});
+
+test('structure: the saved comments win over the recipe config when reading a project back', function () {
+    $lando  = "name: x\n# lenv-type: wordpress\n# lenv-php: 8.0\n# lenv-database: mariadb:10.6\n# lenv-webserver: nginx\n# lenv-xdebug: off\nconfig:\n  php: '8.3'\n  via: apache\n";
+    $values = read_project_values($lando);
+
+    assert_same(['type' => 'wordpress', 'name' => 'x', 'php' => '8.0', 'database' => 'mariadb:10.6', 'webserver' => 'nginx', 'xdebug' => 'off'], $values);
+});
+
+/**
+ * A project folder in the format lenv wrote before the reorganization, copied from a fixture.
+ */
+function legacy_project(string $cwd, string $fixture): string
+{
+    $dir = $cwd . '/legacy.lndo.site';
+    foreach (read_tree(FIXTURE_DIR . "/{$fixture}/files") as $path => $content) {
+        if (!is_dir(dirname($dir . '/' . $path))) {
+            mkdir(dirname($dir . '/' . $path), 0755, true);
+        }
+        file_put_contents($dir . '/' . $path, str_replace(FIXTURE_DIR_MARKER, $dir, $content));
+    }
+
+    return $dir;
+}
+
+test('structure: lenv status reads a project in the old format', function () {
+    $cwd = scratch_dir();
+    legacy_project($cwd, 'nginx');
+
+    $result = run_lenv(['status', 'legacy.lndo.site'], $cwd);
+
+    assert_same(0, $result['exit'], $result['output']);
+    assert_contains('Type:        WordPress', $result['output']);
+    assert_contains('PHP:         8.2', $result['output']);
+    assert_contains('Database:    mariadb:11.4', $result['output']);
+    assert_contains('Webserver:   nginx', $result['output']);
+    assert_contains('configured:  debug', $result['output']);
+});
+
+test('structure: lenv update on a project in the old format keeps its choices and saves them', function () {
+    $cwd = scratch_dir();
+    $dir = legacy_project($cwd, 'frankenphp');
+
+    $result = run_lenv(['update', 'legacy.lndo.site', '--php=8.3', '--yes'], $cwd);
+
+    assert_same(0, $result['exit'], $result['output']);
+    $values = read_project_values(file_get_contents($dir . '/.lando.yml'));
+    assert_same(['type' => 'wordpress', 'name' => 'fx-frankenphp', 'php' => '8.3', 'database' => 'mariadb:10.6', 'webserver' => 'frankenphp', 'xdebug' => 'debug'], $values);
+    assert_contains('# lenv-type: wordpress', file_get_contents($dir . '/.lando.yml'));
+});
+
+foreach (array_keys(fixture_cases()) as $fixture) {
+    test("structure: lenv rebuild on the old-format {$fixture} project writes the reference again", function () use ($fixture) {
+        $cwd = scratch_dir();
+        $dir = legacy_project($cwd, $fixture);
+        // What rebuild does not touch: README.md (kept by default), the diagnostic pages, and
+        // docs/xdebug.md, which rebuild writes without the IDE path (fixed later).
+        $result = run_lenv(['rebuild', 'legacy.lndo.site', '--yes'], $cwd);
+
+        assert_same(0, $result['exit'], $result['output']);
+        $expected = strip_accepted_lando_comments(file_get_contents(FIXTURE_DIR . "/{$fixture}/files/.lando.yml"));
+        assert_same($expected, strip_accepted_lando_comments(file_get_contents($dir . '/.lando.yml')));
+        foreach (['.lando/php.ini', '.lando/ensure-db-creds.sh', 'docs/environment.md', 'docs/troubleshooting.md'] as $file) {
+            assert_same(
+                str_replace(FIXTURE_DIR_MARKER, $dir, file_get_contents(FIXTURE_DIR . "/{$fixture}/files/{$file}")),
+                file_get_contents($dir . '/' . $file),
+                $file
+            );
+        }
+    });
+}
+
+/**
+ * A copy of lenv in a scratch folder with one more environment, to see the common code pick it up.
+ */
+function lenv_copy_with_extra_environment(): string
+{
+    $copy = scratch_dir() . '/lenv';
+    mkdir($copy);
+    foreach (['lenv', 'lib', 'commands', 'environments', 'shared'] as $item) {
+        shell_exec('cp -r ' . escapeshellarg(LENV_ROOT . '/' . $item) . ' ' . escapeshellarg($copy . '/'));
+    }
+
+    mkdir($copy . '/environments/sample/templates', 0755, true);
+    file_put_contents($copy . '/environments/sample/templates/.lando.yml', "name: __PROJECT_NAME__\nrecipe: lamp\n");
+    file_put_contents($copy . '/environments/sample/environment.php', <<<'PHP'
+<?php
+return [
+    'name'      => 'sample',
+    'label'     => 'Sample',
+    'questions' => fn (array $answers) => [
+        'colour' => ['label' => 'Colour', 'invalid' => 'colour', 'summary' => 'Colour', 'options' => ['red', 'blue'], 'default' => 'red'],
+    ],
+    'template'   => fn (array $v) => __DIR__ . '/templates/.lando.yml',
+    'fragments'  => fn (array $v) => [],
+    'files'      => fn (array $v) => [],
+    'urls'       => fn (array $v) => ['Site' => "https://{$v['name']}.lndo.site"],
+    'next_steps' => ['lando sample-install'],
+];
+PHP);
+
+    return $copy;
+}
+
+function run_lenv_copy(string $copy, array $args, string $cwd, string $stdin = ''): array
+{
+    $process = proc_open(
+        array_merge([PHP_BINARY, $copy . '/lenv'], $args),
+        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]],
+        $pipes,
+        $cwd,
+        ['PATH' => path_without_lando(), 'HOME' => (string) getenv('HOME')]
+    );
+    fwrite($pipes[0], $stdin);
+    fclose($pipes[0]);
+    $output = stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+
+    return ['exit' => proc_close($process), 'output' => $output];
+}
+
+test('structure: with a second environment folder, lenv new asks the type first, default first', function () {
+    $copy   = lenv_copy_with_extra_environment();
+    $cwd    = scratch_dir();
+    $result = run_lenv_copy($copy, ['new'], $cwd, "sample\nsmp\n\nblue\ny\n");
+
+    assert_same(0, $result['exit'], $result['output']);
+    assert_contains('Options: wordpress (WordPress), sample (Sample)', $result['output']);
+    assert_contains('Project type [wordpress]:', $result['output']);
+    assert_contains('lando sample-install', $result['output']);
+    assert_contains("# lenv-type: sample\n# lenv-colour: blue\n", file_get_contents($cwd . '/smp.lndo.site/.lando.yml'));
+});
+
+test('structure: an option the chosen environment does not ask is rejected', function () {
+    $copy   = lenv_copy_with_extra_environment();
+    $result = run_lenv_copy($copy, ['new', '--type=sample', '--name=s', '--webserver=nginx', '--yes'], scratch_dir());
+
+    assert_same(1, $result['exit']);
+    assert_contains('Option --webserver does not apply to Sample projects.', $result['output']);
+});
+
+test('structure: lenv xdebug refuses an environment that does not declare it', function () {
+    $copy = lenv_copy_with_extra_environment();
+    $cwd  = scratch_dir();
+    run_lenv_copy($copy, ['new', '--type=sample', '--name=s', '--yes'], $cwd);
+
+    $result = run_lenv_copy($copy, ['xdebug', 'status', 's.lndo.site'], $cwd);
+
+    assert_same(1, $result['exit']);
+    assert_contains('not available for Sample projects', $result['output']);
+});

@@ -7,7 +7,7 @@ function new_options_for(array $case): array
 
     return [
         'new', '--type=wordpress', '--name=' . $case['name'], '--folder=' . $case['folder'],
-        '--php=' . $v['php'], '--database=' . $v['database'], '--webserver=' . $v['via'],
+        '--php=' . $v['php'], '--database=' . $v['database'], '--webserver=' . $v['webserver'],
         '--xdebug=' . $v['xdebug'], '--yes',
     ];
 }
@@ -27,8 +27,8 @@ test('options: lenv new --yes fills every unanswered question with its default',
     $result = run_lenv(['new', '--name=defaults', '--yes'], $cwd);
 
     assert_same(0, $result['exit'], $result['output']);
-    $values = extract_lando_values(file_get_contents($cwd . '/defaults.lndo.site/.lando.yml'));
-    assert_same(['name' => 'defaults', 'php' => '8.3', 'database' => 'mysql:8.0', 'via' => 'apache', 'xdebug' => 'off'], $values);
+    $values = read_project_values(file_get_contents($cwd . '/defaults.lndo.site/.lando.yml'));
+    assert_same(['type' => 'wordpress', 'name' => 'defaults', 'php' => '8.3', 'database' => 'mysql:8.0', 'webserver' => 'apache', 'xdebug' => 'off'], $values);
 });
 
 test('options: lenv new --yes without a name stops, because the name has no default', function () {
@@ -67,9 +67,9 @@ test('options: an answer given as an option is not asked again', function () {
     assert_same(0, $result['exit'], $result['output']);
     assert_not_contains('PHP version [8.3]:', $result['output']);
     assert_contains('Folder name [mixed.lndo.site]:', $result['output']);
-    $values = extract_lando_values(file_get_contents($cwd . '/mixed.lndo.site/.lando.yml'));
+    $values = read_project_values(file_get_contents($cwd . '/mixed.lndo.site/.lando.yml'));
     assert_same('8.1', $values['php']);
-    assert_same('nginx', $values['via']);
+    assert_same('nginx', $values['webserver']);
 });
 
 function new_project(string $cwd, array $extra = []): string
@@ -87,8 +87,8 @@ test('options: lenv update with options changes only what was asked', function (
     $result = run_lenv(['update', 'proj.lndo.site', '--php=8.2', '--webserver=nginx', '--yes'], $cwd);
 
     assert_same(0, $result['exit'], $result['output']);
-    $values = extract_lando_values(file_get_contents($dir . '/.lando.yml'));
-    assert_same(['name' => 'proj', 'php' => '8.2', 'database' => 'mysql:8.0', 'via' => 'nginx', 'xdebug' => 'off'], $values);
+    $values = read_project_values(file_get_contents($dir . '/.lando.yml'));
+    assert_same(['type' => 'wordpress', 'name' => 'proj', 'php' => '8.2', 'database' => 'mysql:8.0', 'webserver' => 'nginx', 'xdebug' => 'off'], $values);
 });
 
 test('options: lenv update --yes with no changes says so and keeps the file', function () {

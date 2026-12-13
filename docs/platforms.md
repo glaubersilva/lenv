@@ -2,7 +2,7 @@
 
 Internal notes on how **Windows + WSL2 (Ubuntu)** and **macOS** behave differently when running Lando environments created by `lenv`. This document justifies template decisions — it is **not** copied to generated projects.
 
-For end-user troubleshooting, see `templates/docs/troubleshooting.md` (synced to projects via `lenv rebuild`).
+For end-user troubleshooting, see `shared/templates/docs/troubleshooting.md` (synced to projects via `lenv rebuild`).
 
 ---
 
@@ -65,7 +65,7 @@ Problems with Lando's own infrastructure: build engine, proxy, WSL ↔ Windows i
 | `lando start` hangs after proxy starts | WSL2 (also seen after Docker Desktop updates) |
 | Stale proxy / `network not found` | Both (after interrupted starts) |
 
-**macOS users can usually skip WSL-specific troubleshooting.** These issues are documented in `templates/docs/troubleshooting.md` because they affect end users on Windows.
+**macOS users can usually skip WSL-specific troubleshooting.** These issues are documented in `shared/templates/docs/troubleshooting.md` because they affect end users on Windows.
 
 ### Layer 2 — Container provisioning (inside appserver)
 
@@ -207,7 +207,7 @@ Same template, different substitution at scaffold time.
 | Document | Audience | Updated by |
 |---|---|---|
 | `docs/platforms.md` (this file) | lenv developers | Manual — repo only |
-| `templates/docs/troubleshooting.md` | End users | `lenv rebuild` → projects |
+| `shared/templates/docs/troubleshooting.md` | End users | `lenv rebuild` → projects |
 
 **Why:** WSL-specific Lando host issues are long and change with Docker Desktop updates. They belong in project docs users can refresh. Platform rationale and template design choices belong here.
 
@@ -223,7 +223,7 @@ These are real differences users encounter but are outside what templates can fi
 - **Docker WSL integration** silently disabled after Windows/Docker updates
 - **vsock timeouts** between WSL and Windows host — try `wsl --shutdown` first; if interop stays broken, double-click `scripts/windows/fix-wsl-interop.bat` as Administrator on Windows
 - **PATH corruption** if shell config edited via Git Bash instead of WSL terminal
-- **Xdebug + VS Code** needs Windows port proxy (`192.168.65.254` → WSL) — see `templates/docs/xdebug.md`
+- **Xdebug + VS Code** needs Windows port proxy (`192.168.65.254` → WSL) — see `shared/php/docs/xdebug.md`
 
 ### macOS only
 
@@ -274,5 +274,5 @@ Or after `lando rebuild -y`, the next `lando wp` / `lando composer` / `lando sta
 - [Lando on WSL](https://docs.lando.dev/install/wsl.html)
 - [lando/wordpress#15 — WP CLI not installed](https://github.com/lando/wordpress/issues/15)
 - [lando/wordpress#102 — composer/wp not found](https://github.com/lando/wordpress/issues/102)
-- `templates/docs/troubleshooting.md` — end-user fixes for Layer 1 issues
-- `templates/docs/xdebug.md` — IDE setup including WSL2 port proxy
+- `shared/templates/docs/troubleshooting.md` — end-user fixes for Layer 1 issues
+- `shared/php/docs/xdebug.md` — IDE setup including WSL2 port proxy

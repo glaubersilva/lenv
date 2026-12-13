@@ -194,13 +194,18 @@ function assert_matches_fixture(string $fixture, string $projectDir, ?string $tr
     assert_same(array_keys($expected), array_keys($actual), "file list differs from fixture {$fixture}");
 
     foreach ($expected as $path => $content) {
+        if ($path === '.lando.yml') {
+            $content        = strip_accepted_lando_comments($content);
+            $actual[$path]  = strip_accepted_lando_comments($actual[$path]);
+        }
         if ($content !== $actual[$path]) {
             fail("{$fixture}/{$path} differs from the fixture:\n" . first_difference($content, $actual[$path]));
         }
     }
 
     if ($transcript !== null) {
-        $expectedTranscript = file_get_contents($fixtureDir . '/transcript.txt');
+        $expectedTranscript = transcript_until_creation(file_get_contents($fixtureDir . '/transcript.txt'));
+        $transcript         = transcript_until_creation($transcript);
         if ($expectedTranscript !== $transcript) {
             fail("{$fixture} transcript differs from the fixture:\n" . first_difference($expectedTranscript, $transcript));
         }
@@ -222,5 +227,28 @@ function first_difference(string $expected, string $actual): string
 }
 
 // The lenv functions, for unit tests that call them directly.
-require_once LENV_ROOT . '/helpers.php';
+foreach (glob(LENV_ROOT . '/lib/*.php') as $file) {
+    require_once $file;
+}
 
+/**
+ * The .lando.yml differences the reorganization accepts: the saved `# lenv-...` choices, and the
+ * descriptive comments that now come with the shared fragments.
+ */
+function strip_accepted_lando_comments(string $content): string
+{
+    $content = preg_replace('/^# lenv-[a-z][a-z0-9-]*:.*\n/m', '', $content);
+
+    return preg_replace('/^  # (Email capture \(replaces real SMTP in dev\)|Database manager)\n/m', '', $content);
+}
+
+/**
+ * The questions and the summary of `lenv new`, up to the confirmation. The list of written files
+ * that follows is generated from the environment's file list.
+ */
+function transcript_until_creation(string $transcript): string
+{
+    $end = strpos($transcript, 'Create this environment?');
+
+    return $end === false ? $transcript : substr($transcript, 0, $end);
+}

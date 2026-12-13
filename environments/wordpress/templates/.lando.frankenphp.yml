@@ -1,60 +1,57 @@
 name: __PROJECT_NAME__
-recipe: wordpress
-
-config:
-  webroot: .
-  php: '8.3'
-  database: mysql:8.0
-  via: apache
-  xdebug: off
-
-proxy:
-  appserver:
-    - __PROJECT_NAME__.lndo.site
-  mailhog:
-    - mailhog.__PROJECT_NAME__.lndo.site:80
-  phpmyadmin:
-    - phpmyadmin.__PROJECT_NAME__.lndo.site:80
 
 services:
+  appserver:
+    api: 3
+    type: lando
+    ssl: true
+    sslExpose: false
+    moreHttpPorts:
+      - 8080
+    services:
+      build:
+        context: .
+        dockerfile: docker/frankenphp/Dockerfile
+        args:
+          PHP_VERSION: '8.3'
+        target: dev
+      command: /bin/sh /usr/local/bin/lenv-entrypoint
+      ports:
+        - "8080"
+      volumes:
+        - .:/app
+        - ./docker/dev/Caddyfile:/etc/caddy/Caddyfile
+        - ./docker/dev/entrypoint.sh:/usr/local/bin/lenv-entrypoint
+        - ./.lando/php.ini:/usr/local/etc/php/conf.d/zzzz-lando-xdebug.ini
+      environment:
+        LANDO: "ON"
+        LANDO_WEBROOT: /app
+        SERVER_NAME: ":8080"
+        LENV_XDEBUG: off
+        PHP_IDE_CONFIG: "serverName=__PROJECT_NAME__"
+        GITHUB_TOKEN: ${GITHUB_TOKEN}
+        WP_HOME: "https://__PROJECT_NAME__.lndo.site"
+        WP_SITEURL: "https://__PROJECT_NAME__.lndo.site"
+        DB_HOST: database
+        DB_NAME: wordpress
+        DB_USER: admin
+        DB_PASSWORD: admin
+
   database:
+    type: mysql:8.0
     creds:
       user: admin
       password: admin
       database: wordpress
 
+  # lenv-fragments: services
+
+proxy:
   appserver:
-    run:
-      # uopz (plugin tests) + Git safe.directory for WSL bind mounts — see .lando/ensure-dev-extensions.sh
-      - /bin/sh /app/.lando/ensure-dev-extensions.sh
-      # WP-CLI and Composer are not always provisioned by the wordpress recipe — download on first start
-      - test -x /usr/local/bin/wp || (echo "[lenv] Downloading WP-CLI..." && curl -fsSL --proto '=https' --tlsv1.2 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /usr/local/bin/wp && chmod +x /usr/local/bin/wp)
-      - test -x /usr/local/bin/composer || (echo "[lenv] Downloading Composer..." && curl -fsSL --proto '=https' --tlsv1.2 https://getcomposer.org/download/latest-stable/composer.phar -o /usr/local/bin/composer && chmod +x /usr/local/bin/composer)
-      - test -x /usr/local/bin/composer && composer config -g github-oauth.github.com "$GITHUB_TOKEN" || true
-      - /bin/sh /app/.lando/ensure-db-creds.sh
-    overrides:
-      environment:
-        # Must match the server name configured in PhpStorm (Settings > PHP > Servers)
-        PHP_IDE_CONFIG: "serverName=__PROJECT_NAME__"
-        # GitHub token for Composer private packages — set GITHUB_TOKEN in your shell profile
-        GITHUB_TOKEN: ${GITHUB_TOKEN}
-      volumes:
-        - ./.lando/php.ini:/usr/local/etc/php/conf.d/zzzz-lando-xdebug.ini
-
-  # Email capture (replaces real SMTP in dev)
-  mailhog:
-    type: mailhog
-    hogfrom:
-      - appserver
-
-  # Database manager
-  phpmyadmin:
-    type: phpmyadmin
-    hosts:
-      - database
+    - __PROJECT_NAME__.lndo.site:8080
+  # lenv-fragments: proxy
 
 tooling:
-  # lando composer <command> — runs inside the container (correct PHP + extensions)
   composer:
     service: appserver
     cmd: /bin/sh -c 'test -x /usr/local/bin/composer || (echo "[lenv] Downloading Composer..." && curl -fsSL --proto "=https" --tlsv1.2 https://getcomposer.org/download/latest-stable/composer.phar -o /usr/local/bin/composer && chmod +x /usr/local/bin/composer); exec /usr/local/bin/composer "$@"' _
@@ -62,13 +59,10 @@ tooling:
     env:
       XDEBUG_MODE: "off"
 
-  # lando wp <command>
   wp:
     service: appserver
     cmd: /bin/sh -c 'test -x /usr/local/bin/wp || (echo "[lenv] Downloading WP-CLI..." && curl -fsSL --proto "=https" --tlsv1.2 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /usr/local/bin/wp && chmod +x /usr/local/bin/wp); exec /usr/local/bin/wp --allow-root "$@"' _
 
-  # Run once after the first `lando start`
-  # NOTE: do NOT name this "setup" or "install" — both are reserved Lando commands
   wp-install:
     service: appserver
     description: Download WordPress core and run initial setup

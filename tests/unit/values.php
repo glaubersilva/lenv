@@ -2,9 +2,11 @@
 // Reading choices back from a .lando.yml, and the name rules.
 
 foreach (fixture_cases() as $fixture => $case) {
-    test("values: extract_lando_values reads the {$fixture} reference", function () use ($fixture, $case) {
+    test("values: read_project_values reads the {$fixture} reference, written before lenv saved its choices", function () use ($fixture, $case) {
         $lando  = file_get_contents(FIXTURE_DIR . "/{$fixture}/files/.lando.yml");
-        $values = extract_lando_values($lando);
+        $values = read_project_values($lando);
+
+        assert_same('wordpress', $values['type']);
 
         assert_same($case['name'], $values['name']);
         foreach ($case['values'] as $key => $expected) {
@@ -14,13 +16,9 @@ foreach (fixture_cases() as $fixture => $case) {
 }
 
 test('values: a .lando.yml without lenv settings falls back to the defaults', function () {
-    $values = extract_lando_values("name: bare\nrecipe: wordpress\n");
+    $values = read_project_values("name: bare\nrecipe: wordpress\n");
 
-    assert_same('bare', $values['name']);
-    assert_same('8.3', $values['php']);
-    assert_same('mysql:8.0', $values['database']);
-    assert_same('apache', $values['via']);
-    assert_same('off', $values['xdebug']);
+    assert_same(['type' => 'wordpress', 'name' => 'bare', 'php' => '8.3', 'database' => 'mysql:8.0', 'webserver' => 'apache', 'xdebug' => 'off'], $values);
 });
 
 test('values: project names allow lowercase letters, digits, dots and hyphens', function () {
