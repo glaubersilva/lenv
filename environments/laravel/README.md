@@ -253,6 +253,13 @@ it. It writes its additions to `.lando.local.yml`, which
    lando laravel-setup
    ```
 
+**An address of the team's that does not resolve.** The gateway server's `.lando.yml` routes
+`give-gateway.local.test`, which only resolves with a line in `/etc/hosts`. `lando start` lists it
+as `ENOTFOUND`; the app still works at `https://myapp.lndo.site`. `.lando.local.yml` cannot take
+the address away, because Lando concatenates the lists of the two files. `lenv new` says so and
+prints the line that makes the team's address work too:
+`echo '127.0.0.1 give-gateway.local.test' | sudo tee -a /etc/hosts`.
+
 **After a `git pull` that changes the team's `.lando.yml`,** run `lenv rebuild` and
 `lando rebuild -y`. Lenv follows the team's file: when the team moves to PHP 8.1, so does
 `.lando.local.yml`, and `lenv rebuild` says what changed.

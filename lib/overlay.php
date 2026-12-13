@@ -237,6 +237,22 @@ function print_overlay_report(array $env, array $values, string $team, string $o
             echo "  • lando {$tool}\n";
         }
     }
+
+    // .lando.local.yml can add addresses, not take the team's away: Lando concatenates the
+    // lists of the two files. An address outside *.lndo.site resolves only with an /etc/hosts line.
+    $unresolved = array_values(array_filter(
+        proxy_hosts($team),
+        fn ($host) => !str_ends_with($host, '.lndo.site') && gethostbyname($host) === $host
+    ));
+    if ($unresolved !== []) {
+        echo "\nⓘ  The app's .lando.yml also routes " . implode(', ', $unresolved) . ", which does not resolve on this machine.\n";
+        $site = array_values(project_urls($env, $values))[0];
+        echo "   lando start lists it as not found (ENOTFOUND). The app still works at {$site}.\n";
+        echo "   To open the team's address too, point it at Lando's proxy (needs sudo):\n";
+        foreach ($unresolved as $host) {
+            echo "     echo '127.0.0.1 {$host}' | sudo tee -a /etc/hosts\n";
+        }
+    }
     echo "\n";
 }
 

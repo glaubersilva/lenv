@@ -300,3 +300,23 @@ test('replace: without git, or with the team\'s file unchanged, lenv rebuild goe
     new_existing($cwd, ['--replace-lando-file']);
     assert_same(0, run_lenv(['rebuild', '--yes'], $dir)['exit'], 'unchanged');
 });
+
+test('overlay: an address of the team\'s file that does not resolve is explained, with the /etc/hosts line that makes it work', function () {
+    $cwd = scratch_dir();
+    gateway_app($cwd);
+
+    $output = new_existing($cwd)['output'];
+
+    // give-gateway.local.test is on the reserved .test domain: it never resolves without /etc/hosts.
+    assert_contains('give-gateway.local.test', $output);
+    assert_contains("127.0.0.1 give-gateway.local.test", $output);
+    assert_contains('/etc/hosts', $output);
+    assert_contains('https://legacy.lndo.site', substr($output, strpos($output, 'give-gateway.local.test')));
+});
+
+test('overlay: a team address on lndo.site needs no explanation', function () {
+    $cwd = scratch_dir();
+    gateway_app($cwd, str_replace('give-gateway.local.test', 'gateway.lndo.site', GATEWAY_LANDO));
+
+    assert_not_contains('/etc/hosts', new_existing($cwd)['output']);
+});
