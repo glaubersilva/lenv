@@ -1,5 +1,5 @@
 <?php
-// Shared helpers for tests/run.php: a tiny test runner, and helpers to run lenv in a scratch folder.
+// Shared helpers for tests/run.php: a tiny test runner, and helpers to run Lenv in a scratch folder.
 
 define('LENV_ROOT', dirname(__DIR__));
 define('FIXTURE_DIR', __DIR__ . '/fixtures');
@@ -127,12 +127,55 @@ function path_without_lando(): string
 }
 
 /**
- * Run the lenv executable. Returns ['exit' => int, 'output' => stdout + stderr].
+ * A folder of fake host commands to put first in the PATH of a Lenv run. Each command appends
+ * its arguments to <folder>/calls.log, prints <folder>/<command>.<first argument>.out when a
+ * test wrote one, and exits with the code in <folder>/<command>.<first argument>.exit (0
+ * without it). There is always a fake `docker`: no test may reach the real one.
  */
-function run_lenv(array $args, string $cwd, string $stdin = ''): array
+function fake_bin(array $commands = []): string
 {
-    $cmd = array_merge([PHP_BINARY, LENV_ROOT . '/lenv'], $args);
-    $env = ['PATH' => path_without_lando(), 'HOME' => (string) getenv('HOME')];
+    $bin    = scratch_dir();
+    $script = <<<'SH'
+#!/bin/sh
+dir="$(dirname "$0")"
+name="$(basename "$0")"
+echo "$name $*" >> "$dir/calls.log"
+[ -f "$dir/$name.$1.out" ] && cat "$dir/$name.$1.out"
+[ -f "$dir/$name.$1.exit" ] && exit "$(cat "$dir/$name.$1.exit")"
+exit 0
+SH;
+    foreach (array_unique(array_merge(['docker'], $commands)) as $command) {
+        file_put_contents($bin . '/' . $command, $script . "\n");
+        chmod($bin . '/' . $command, 0755);
+    }
+
+    return $bin;
+}
+
+/**
+ * The calls the fake commands of $bin received, one per line (e.g. `docker volume ls -q`).
+ */
+function fake_bin_calls(string $bin): string
+{
+    return is_file($bin . '/calls.log') ? file_get_contents($bin . '/calls.log') : '';
+}
+
+/**
+ * Run the lenv executable. Returns ['exit' => int, 'output' => stdout + stderr].
+ *
+ * It never reaches the machine's Docker, Lando or ~/.lando: the PATH starts with fake commands
+ * and has no `lando`, and HOME is an empty folder. $host changes that for one run: `bin` (a
+ * fake_bin() folder), `home` (a folder to use as HOME) and `lenv` (another lenv executable).
+ */
+function run_lenv(array $args, string $cwd, string $stdin = '', array $host = []): array
+{
+    static $defaultBin = null, $defaultHome = null;
+
+    $cmd = array_merge([PHP_BINARY, $host['lenv'] ?? LENV_ROOT . '/lenv'], $args);
+    $env = [
+        'PATH' => ($host['bin'] ?? ($defaultBin ??= fake_bin())) . PATH_SEPARATOR . path_without_lando(),
+        'HOME' => $host['home'] ?? ($defaultHome ??= scratch_dir()),
+    ];
 
     $process = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $cwd, $env);
     fwrite($pipes[0], $stdin);

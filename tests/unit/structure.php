@@ -137,19 +137,7 @@ PHP);
 
 function run_lenv_copy(string $copy, array $args, string $cwd, string $stdin = ''): array
 {
-    $process = proc_open(
-        array_merge([PHP_BINARY, $copy . '/lenv'], $args),
-        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]],
-        $pipes,
-        $cwd,
-        ['PATH' => path_without_lando(), 'HOME' => (string) getenv('HOME')]
-    );
-    fwrite($pipes[0], $stdin);
-    fclose($pipes[0]);
-    $output = stream_get_contents($pipes[1]);
-    fclose($pipes[1]);
-
-    return ['exit' => proc_close($process), 'output' => $output];
+    return run_lenv($args, $cwd, $stdin, ['lenv' => $copy . '/lenv']);
 }
 
 test('structure: with a second environment folder, lenv new asks the type first, default first', function () {
@@ -206,4 +194,23 @@ test('structure: the Docker Compose project name drops dashes, dots and undersco
     assert_same('mysite', lando_compose_project('mysite'));
     assert_same('localmysite', lando_compose_project('local.my-site'));
     assert_same('lenve2e12', lando_compose_project('lenv-e2e-12'));
+});
+
+test('structure: the Lando certificates of an app are the ones of its Compose project, and no other', function () {
+    $home = scratch_dir();
+    mkdir($home . '/.lando/certs', 0755, true);
+    foreach (['appserver.lenve2e99.crt', 'mail.lenve2e99.key', 'appserver.lenve2e9.crt', 'appserver.give.crt', 'LandoCA.crt'] as $file) {
+        touch($home . '/.lando/certs/' . $file);
+    }
+
+    $realHome = getenv('HOME');
+    putenv('HOME=' . $home);
+    try {
+        $found = array_map('basename', lando_cert_files('lenv-e2e-99'));
+    } finally {
+        putenv('HOME=' . $realHome);
+    }
+
+    sort($found);
+    assert_same(['appserver.lenve2e99.crt', 'mail.lenve2e99.key'], $found);
 });

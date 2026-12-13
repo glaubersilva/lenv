@@ -26,8 +26,10 @@ php tests/run.php --update-snapshots  # rewrite tests/snapshots/ on purpose, the
   `rebuild`).
 - `tests/snapshots/` is what `lenv new` writes now, file by file, plus the terminal transcript.
   When a change alters the output on purpose, rewrite the snapshots and read the diff.
-- Commands run in a scratch folder with a `PATH` that has no `lando`, so a test never reaches a
-  real Lando app.
+- Commands run in a scratch folder, with a `PATH` that has no `lando` and starts with a fake
+  `docker`, and with an empty `HOME`, so a test never reaches a real Lando app, a real Docker
+  object or `~/.lando`. A test that needs an answer from `lando` or `docker` uses `fake_bin()`
+  (`tests/lib.php`), which also records the calls.
 
 ## End-to-end tests: `tests/e2e.php`
 

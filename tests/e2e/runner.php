@@ -765,8 +765,8 @@ function e2e_cleanup_leftovers(E2eContext $ctx): void
     // same name would start the stale image instead of building the current Dockerfile.
     shell_exec("docker images -q --filter {$label} | xargs -r docker rmi -f >/dev/null 2>&1");
 
-    // It also keeps the certificates it made for each service: <service>.<project>.crt/.key.
-    foreach (glob(getenv('HOME') . '/.lando/certs/*.' . e2e_compose_project($ctx) . '.{crt,key}', GLOB_BRACE) as $cert) {
+    // It also keeps the certificates it made for each service.
+    foreach (lando_cert_files($ctx->name) as $cert) {
         @unlink($cert);
     }
 }

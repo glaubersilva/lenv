@@ -52,28 +52,16 @@ test('mail: lenv rebuild on a project from before Mailpit warns that the mail ad
  */
 function fake_lando_bin(array $plugins): string
 {
-    $bin  = scratch_dir();
-    $json = json_encode(array_map(fn ($name) => ['name' => $name], $plugins));
-    file_put_contents($bin . '/lando', "#!/bin/sh\ncase \"\$1\" in\n  version) echo v3.26.9 ;;\n  config) echo '{$json}' ;;\nesac\n");
-    chmod($bin . '/lando', 0755);
+    $bin = fake_bin(['lando']);
+    file_put_contents($bin . '/lando.version.out', "v3.26.9\n");
+    file_put_contents($bin . '/lando.config.out', json_encode(array_map(fn ($name) => ['name' => $name], $plugins)) . "\n");
 
     return $bin;
 }
 
-function run_lenv_with_path(array $args, string $cwd, string $pathPrefix): array
+function run_lenv_with_path(array $args, string $cwd, string $bin): array
 {
-    $process = proc_open(
-        array_merge([PHP_BINARY, LENV_ROOT . '/lenv'], $args),
-        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]],
-        $pipes,
-        $cwd,
-        ['PATH' => $pathPrefix . PATH_SEPARATOR . path_without_lando(), 'HOME' => (string) getenv('HOME')]
-    );
-    fclose($pipes[0]);
-    $output = stream_get_contents($pipes[1]);
-    fclose($pipes[1]);
-
-    return ['exit' => proc_close($process), 'output' => $output];
+    return run_lenv($args, $cwd, '', ['bin' => $bin]);
 }
 
 test('mail: lenv doctor flags a Lando without the @lando/mailpit plugin', function () {

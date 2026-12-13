@@ -23,6 +23,17 @@ function lando_compose_project(string $appName): string
     return preg_replace('/[-_.]+/', '', strtolower($appName));
 }
 
+/**
+ * The certificates Lando made for the services of an app, which `lando destroy` keeps:
+ * ~/.lando/certs/<service>.<compose project>.crt and .key.
+ */
+function lando_cert_files(string $appName): array
+{
+    $home = getenv('HOME') ?: (string) ($_SERVER['HOME'] ?? '');
+
+    return glob($home . '/.lando/certs/*.' . lando_compose_project($appName) . '.{crt,key}', GLOB_BRACE) ?: [];
+}
+
 function remove_lenv_project(string $projectDir): void
 {
     $projectDir = realpath($projectDir);
