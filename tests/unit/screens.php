@@ -202,15 +202,18 @@ test('screens: apply.php keeps an example file the developer already changed', f
     assert_same("// mine now\n", file_get_contents($app . '/resources/js/screens/example.jsx'));
 });
 
-test('screens: php-react is the default of the laravel-install menu, and listed first', function () {
+test('screens: inertia-react is the default of the laravel-install menu, and listed first', function () {
     [, $dir] = new_laravel();
     $script  = file_get_contents($dir . '/.lando/laravel-install.sh');
     $menu    = file_get_contents($dir . '/.lando/ui/choices.txt');
 
-    assert_contains('printf "Screens [php-react]: "', $script);
-    assert_contains('UI="${UI:-php-react}"', $script);
-    assert_true(strpos($menu, '  php-react ') < strpos($menu, '  inertia-react '), 'php-react comes first in choices.txt');
-    assert_contains('`php-react` (default in the menu)', file_get_contents(LENV_ROOT . '/environments/laravel/README.md'));
+    assert_contains('printf "Screens [inertia-react]: "', $script);
+    assert_contains('UI="${UI:-inertia-react}"', $script);
+    assert_true((bool) preg_match('/^  inertia-react +\(default\)/m', $menu), 'inertia-react is marked as the default in choices.txt');
+    assert_not_contains('(default) PHP pages', $menu);
+    assert_true(strpos($menu, '  inertia-react ') < strpos($menu, '  php-react '), 'inertia-react comes before php-react in choices.txt');
+    assert_contains('`inertia-react` (default in the menu)', file_get_contents(LENV_ROOT . '/environments/laravel/README.md'));
+    assert_contains('`inertia-react` (default)', file_get_contents($dir . '/.lando/README.md'));
 });
 
 test('screens: the php-react example has a private route for both doors: the session, or an API key with an ability', function () {

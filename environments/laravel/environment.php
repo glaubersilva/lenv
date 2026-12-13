@@ -155,7 +155,7 @@ return [
         'Vite' => "http://localhost:{$v['vite-port']}",
     ] + ($v['reverb'] === 'yes' ? ['Reverb' => "wss://reverb.{$v['name']}.lndo.site"] : []),
 
-    'next_steps' => ['lando laravel-install      # asks how the app draws its screens; or: --ui=php-react --pest'],
+    'next_steps' => ['lando laravel-install      # asks how the app draws its screens; or: --ui=inertia-react --pest --npm'],
 
     'update_warnings' => function (array $old, array $new): string {
         if ($new['database'] === $old['database']) {

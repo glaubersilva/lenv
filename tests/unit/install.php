@@ -7,7 +7,7 @@
  * Run a project's .lando/laravel-install.sh with a scratch folder as /app. $prepare receives the
  * folder before the script runs. Returns [app folder, exit code, output, the fake commands' calls].
  */
-function run_laravel_install(array $args, array $newOptions = [], ?callable $prepare = null): array
+function run_laravel_install(array $args, array $newOptions = [], ?callable $prepare = null, ?string $terminalInput = null): array
 {
     [, $dir] = new_laravel($newOptions, 'shop');
     $app     = scratch_dir();
@@ -46,8 +46,13 @@ SH);
 
     $script = $app . '/install.sh';
     file_put_contents($script, str_replace('/app', $app, file_get_contents($app . '/.lando/laravel-install.sh')));
-    $command = 'cd / && PATH=' . escapeshellarg($bin . ':/usr/bin:/bin') . ' sh ' . escapeshellarg($script) . ' '
-        . implode(' ', array_map('escapeshellarg', $args)) . ' < /dev/null 2>&1';
+    $run = 'cd / && PATH=' . escapeshellarg($bin . ':/usr/bin:/bin') . ' sh ' . escapeshellarg($script) . ' '
+        . implode(' ', array_map('escapeshellarg', $args));
+    // $terminalInput: run it in a pseudo-terminal (the real `script`), as a person at a terminal
+    // would, and type this. Without it, there is no terminal and nothing is asked.
+    $command = $terminalInput === null
+        ? $run . ' < /dev/null 2>&1'
+        : 'printf %s ' . escapeshellarg($terminalInput) . ' | /usr/bin/script -qec ' . escapeshellarg($run) . ' /dev/null 2>&1';
     exec($command, $output, $exit);
 
     return [$app, $exit, implode("\n", $output), fake_bin_calls($bin)];
@@ -73,6 +78,31 @@ test('install: laravel-install moves the whole app into the project folder and p
     }
     assert_not_contains('127.0.0.1', $env);
     assert_contains('php artisan migrate --force', $calls);
+});
+
+test('install: in a terminal, laravel-install shows the screens menu and Enter picks inertia-react', function () {
+    [, $exit, $output, $calls] = run_laravel_install(['--pest'], [], null, "\n");
+
+    assert_same(0, $exit, $output);
+    assert_contains('How should the app draw its screens?', $output);
+    assert_contains('Screens [inertia-react]:', $output);
+    assert_contains("laravel new .lenv-laravel-app --database=pgsql --react --pest\n", $calls);
+});
+
+test('install: in a terminal, a screen choice typed at the menu is the one installed', function () {
+    [, $exit, $output, $calls] = run_laravel_install(['--pest'], [], null, "php-react\n");
+
+    assert_same(0, $exit, $output);
+    assert_contains("laravel new .lenv-laravel-app --database=pgsql --no-interaction --pest\n", $calls);
+    assert_contains('php artisan install:api --no-interaction', $calls);
+});
+
+test('install: without a terminal and without --ui, nothing is asked and no screen choice is applied', function () {
+    [, $exit, $output, $calls] = run_laravel_install(['--pest']);
+
+    assert_same(0, $exit, $output);
+    assert_not_contains('How should the app draw its screens?', $output);
+    assert_contains("laravel new .lenv-laravel-app --database=pgsql --pest\n", $calls);
 });
 
 test('install: laravel-install never overwrites a file that is already in the project folder', function () {

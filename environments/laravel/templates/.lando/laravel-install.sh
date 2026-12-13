@@ -39,9 +39,9 @@ fi
 # In a terminal, explain the choices and ask; without one, the installer decides as before.
 if [ -z "$UI" ] && [ -t 0 ]; then
   cat /app/.lando/ui/choices.txt
-  printf "Screens [php-react]: "
+  printf "Screens [inertia-react]: "
   read -r UI
-  UI="${UI:-php-react}"
+  UI="${UI:-inertia-react}"
 fi
 
 case "$UI" in

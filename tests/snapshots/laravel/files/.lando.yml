@@ -85,7 +85,7 @@ tooling:
 
   # Run once after the first `lando start`. --ui=<choice> picks how the app draws its screens
   # (.lando/ui/choices.txt); the other options go to the Laravel installer, e.g.
-  # lando laravel-install --ui=php-react --pest
+  # lando laravel-install --ui=inertia-react --pest --npm
   laravel-install:
     service: appserver
     description: Create the Laravel app in the project folder

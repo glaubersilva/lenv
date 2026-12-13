@@ -1,16 +1,10 @@
 How should the app draw its screens? (lando laravel-install --ui=<choice>)
 
-  php-react       (default) PHP pages with a React app mounted, the way plugin screens work in
-                  the WordPress admin. Laravel owns the routes and the session; each page is a
-                  Blade view with an empty div, @vite loads the React bundle, and React reads a
-                  JSON API on the same domain with the session cookie. Lenv adds an example screen
-                  at /example and the API at /api/example (Sanctum). The same API takes API
-                  keys limited to some abilities, for integrations, CLIs and agents. One API
-                  for the screens and for everyone else. No login screens.
-  inertia-react   Inertia with React. The pages are React components; routes, data and login
-                  stay in Laravel, and each controller hands its page the data, with no API in
-                  between. Moving between screens does not reload the page. Official starter
-                  kit: login, shadcn/ui and typed routes ready.
+  inertia-react   (default) Inertia with React, the form of Laravel's own starter kits. The pages
+                  are React components; routes, data and login stay in Laravel, and each
+                  controller hands its page the data, with no API in between. Moving between
+                  screens does not reload the page. Official starter kit: login, shadcn/ui and
+                  typed routes ready.
   inertia-vue     The same, with Vue.
   inertia-svelte  The same, with Svelte.
   livewire        Components written in PHP. The server renders them and updates parts of the
@@ -18,6 +12,13 @@ How should the app draw its screens? (lando laravel-install --ui=<choice>)
                   with login.
   blade           PHP templates rendered by the server; every click is a new page. The simplest,
                   no JavaScript to build. No login screens (no starter kit).
+  php-react       PHP pages with a React app mounted, the way plugin screens work in the
+                  WordPress admin. Laravel owns the routes and the session; each page is a Blade
+                  view with an empty div, @vite loads the React bundle, and React reads a JSON
+                  API on the same domain with the session cookie. Lenv adds an example screen at
+                  /example and the API at /api/example (Sanctum). The same API takes API keys
+                  limited to some abilities, for integrations, CLIs and agents. One API for the
+                  screens and for everyone else. No login screens.
   spa             A separate React app in frontend/ that only talks to a Laravel JSON API, like
                   a React app over the WordPress REST API. React owns the screens, the routes
                   (React Router) and the login, with a Sanctum token instead of the session.

@@ -7,7 +7,7 @@ Lando's `laravel` recipe, with Node in the PHP container for Vite, and a
 lenv new --type=laravel        # or pick "laravel" at the first question
 cd myapp.lndo.site
 lando start
-lando laravel-install          # asks how the app draws its screens; or: --ui=php-react --pest
+lando laravel-install          # asks how the app draws its screens; or: --ui=inertia-react --pest --npm
 lando composer run dev         # Vite on http://localhost:5173, queue and logs
 ```
 
@@ -21,11 +21,11 @@ applied: the result is the plain Laravel skeleton, so give `--ui`.
 
 | `--ui` | How it works | Login | Changing screens | Closest thing in WordPress |
 |---|---|---|---|---|
-| `inertia-react` | The pages are React components. Routes, data and login stay in Laravel; each controller hands its page the data, with no API in between. Official starter kit, with shadcn/ui and typed routes | Ready (starter kit) | No reload | — |
+| `inertia-react` (default in the menu) | The pages are React components. Routes, data and login stay in Laravel; each controller hands its page the data, with no API in between. Official starter kit, with shadcn/ui and typed routes | Ready (starter kit) | No reload | — |
 | `inertia-vue`, `inertia-svelte` | The same, with Vue or Svelte | Ready | No reload | — |
 | `livewire` | Components written in PHP. The server renders them and updates parts of the page on each interaction, without writing JavaScript | Ready | Partial updates | — |
 | `blade` | PHP templates rendered by the server; every click is a new page. No JavaScript to build | Not included | Reload | A classic PHP theme |
-| `php-react` (default in the menu) | Laravel owns the routes and the session. Each screen is a Blade page with an empty `div`; `@vite` loads the React bundle, and React reads a JSON API on the same domain with the session cookie. The API also takes Sanctum tokens, so another client can use it | Not included (add Fortify, or Socialite for GitHub); the session then covers the pages and the API | Reload between pages; inside a page, React can change the URL without reloading | Plugin screens in the admin (Give): `add_menu_page` + `wp_enqueue_script` + REST API with the cookie and a nonce |
+| `php-react` | Laravel owns the routes and the session. Each screen is a Blade page with an empty `div`; `@vite` loads the React bundle, and React reads a JSON API on the same domain with the session cookie. The API also takes Sanctum tokens, so another client can use it | Not included (add Fortify, or Socialite for GitHub); the session then covers the pages and the API | Reload between pages; inside a page, React can change the URL without reloading | Plugin screens in the admin (Give): `add_menu_page` + `wp_enqueue_script` + REST API with the cookie and a nonce |
 | `spa` | A separate React app in `frontend/` (Vite, React Router) that only talks to a Laravel JSON API. React owns the screens, the routes and the login | A Sanctum token, kept by the React app and sent as `Authorization: Bearer` | No reload | A React app over the WordPress REST API with a JWT, like [wapuus](https://github.com/glaubersilva/wapuus) |
 
 Every other option goes to the installer (`--pest`, `--npm`, `--boost`...). For `blade`,

@@ -30,12 +30,12 @@ lando laravel-install
 ```
 
 In a terminal it first asks how the app draws its screens (the table below; Enter picks
-`php-react`), then runs the official Laravel installer, which asks its own questions when the
+`inertia-react`), then runs the official Laravel installer, which asks its own questions when the
 choice is a starter kit. To answer everything up front, in a script or from an AI agent:
 
 ```bash
-lando laravel-install --ui=php-react --pest
 lando laravel-install --ui=inertia-react --pest --npm
+lando laravel-install --ui=php-react --pest
 ```
 
 `--ui` is Lenv's. Every other option goes to the installer: the tests (`--pest` or
@@ -53,11 +53,11 @@ The screen choices:
 
 | `--ui` | In short |
 |---|---|
-| `inertia-react` | React pages served by Laravel, no API in between, login ready (official starter kit) |
+| `inertia-react` (default) | React pages served by Laravel, no API in between, login ready (official starter kit) |
 | `inertia-vue`, `inertia-svelte` | The same, with Vue or Svelte |
 | `livewire` | Components in PHP, updated by the server, login ready |
 | `blade` | Server-rendered PHP pages, no JavaScript build, no login |
-| `php-react` (default) | PHP pages that mount a React app, which reads a JSON API on the same domain with the session, like plugin screens in the WordPress admin. The same API takes API keys limited to some abilities (`lando artisan example:api-key test@example.com --ability=example:read`, then `Authorization: Bearer <key>` on `/api/example/private`). Example at `/example` |
+| `php-react` | PHP pages that mount a React app, which reads a JSON API on the same domain with the session, like plugin screens in the WordPress admin. The same API takes API keys limited to some abilities (`lando artisan example:api-key test@example.com --ability=example:read`, then `Authorization: Bearer <key>` on `/api/example/private`). Example at `/example` |
 | `spa` | A separate React app in `frontend/` over a Laravel JSON API, with a token login, like a React app over the WordPress REST API |
 
 The full explanation is in `.lando/ui/choices.txt` and in Lenv's Laravel README.

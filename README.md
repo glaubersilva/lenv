@@ -100,10 +100,11 @@ Then open `https://mysite.lndo.site`. If `lando start` fails on WSL2 (especially
 Desktop update), run `lenv doctor` then `lenv fix`.
 
 For Laravel, `lando laravel-install` first asks how the app draws its screens, with each choice
-explained: **PHP pages with a React app mounted** (like plugin screens in the WordPress admin,
-the default), Inertia with React, Vue or Svelte, Livewire, Blade, or a **separate React app over
-a JSON API**. `--ui=<choice>` answers it, and the other options go to the Laravel installer:
-`lando laravel-install --ui=php-react --pest`. See
+explained: **Inertia with React** (the form of Laravel's own starter kits, and the default), Vue
+or Svelte, Livewire, Blade, **PHP pages with a React app mounted** (like plugin screens in the
+WordPress admin) or a **separate React app over a JSON API**. `--ui=<choice>` answers it, and the
+other options go to the Laravel installer: `lando laravel-install --ui=inertia-react --pest --npm`.
+See
 [environments/laravel/README.md](environments/laravel/README.md#screens-how-the-app-draws-them).
 
 Every question can be answered as an option, for scripts and AI agents:
