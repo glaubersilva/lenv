@@ -207,3 +207,11 @@ test('install: the installer reaches Lando\'s database, so its own migrations an
         assert_contains("laravel-env {$line}\n", $calls);
     }
 });
+
+test('install: after moving the app, laravel-install says the installer\'s "cd .lenv-laravel-app" no longer applies', function () {
+    [$app, $exit, $output] = run_laravel_install(['--ui=blade']);
+
+    assert_same(0, $exit, $output);
+    assert_contains('.lenv-laravel-app', substr($output, strpos($output, 'Moving the app')));
+    assert_contains($app, substr($output, strpos($output, 'Moving the app')));
+});

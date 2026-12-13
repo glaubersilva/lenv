@@ -103,6 +103,8 @@ for item in "$TMP"/* "$TMP"/.[!.]* "$TMP"/..?*; do
   fi
 done
 rmdir "$TMP"
+echo "[lenv] The app is in the project folder, /app (the folder of .lando.yml on your machine)."
+echo "[lenv] Skip the installer's \"cd $TMP\" above: that was its temporary folder, now gone."
 
 # set_env and point_env_at_lando, shared with laravel-setup.sh.
 . /app/.lando/laravel-env.sh
