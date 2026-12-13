@@ -28,7 +28,12 @@ A starter kit option given straight to the installer (`--react`, `--livewire`...
 
 Every other option goes to the installer (`--pest`, `--npm`, `--boost`...). For `blade`,
 `php-react` and `spa` there is no starter kit, so the installer runs with `--no-interaction`:
-pass the choices you want as options.
+pass the choices you want as options. A starter kit option together with one of these three is
+refused before anything is installed.
+
+The `php-react` and `spa` examples are added by `.lando/ui/apply.php`. It checks every edit
+first and changes nothing when the Laravel skeleton is not the one it knows; it can run again
+(`lando ssh -c "php /app/.lando/ui/apply.php php-react"`), skipping what is already there.
 
 What Lenv adds for `php-react`:
 
@@ -71,7 +76,11 @@ Everything after `lando laravel-install`, apart from `--ui`, goes to `laravel ne
 the database (`--database`), which belongs to the environment.
 
 The install script creates the app in a temporary folder (the installer refuses a folder that
-is not empty), moves it to the project root, points `.env` at Lando and runs the migrations:
+is not empty), moves it to the project root, points `.env` at Lando and runs the migrations. It
+never overwrites a file of yours: when the new app has an entry that already exists in the
+project folder, it stops before moving anything and names it. With an `artisan` file already
+there it does nothing; to start over after an install that stopped halfway, delete everything
+except `.lando.yml` and `.lando/` and run it again.
 
 | `.env` | Value |
 |---|---|

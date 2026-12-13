@@ -271,7 +271,7 @@ Lando forwards `X-Forwarded-Proto: https`, but WordPress decides asset URLs via 
 - php /app/.lando/install-wp-config-https.php
 ```
 
-The script is idempotent: it prepends a small block to `wp-config.php` that sets `$_SERVER['HTTPS'] = 'on'` when `HTTP_X_FORWARDED_PROTO` contains `https`. It applies to **all webservers** — the bug is most visible on FrankenPHP, but the fix is the same behind Lando's proxy.
+The script is idempotent: it adds a small block right after the opening tag of `wp-config.php` that sets `$_SERVER['HTTPS'] = 'on'` when `HTTP_X_FORWARDED_PROTO` contains `https`. It applies to **all webservers** — the bug is most visible on FrankenPHP, but the fix is the same behind Lando's proxy. When it cannot add the block (no `wp-config.php`, or a file that does not start with `<?php`) it says so and exits with an error. It runs with the project's PHP, down to 7.4.
 
 **Existing projects** created before this script shipped can run it once:
 

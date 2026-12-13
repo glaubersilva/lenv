@@ -12,6 +12,8 @@ cd /app
 
 if [ -f artisan ]; then
   echo "[lenv] There is already an artisan file here: the Laravel app is installed."
+  echo "[lenv] To start over (after an install that stopped halfway, say), delete everything in"
+  echo "[lenv] this folder except .lando.yml and .lando/, then run lando laravel-install again."
   exit 1
 fi
 
@@ -26,10 +28,12 @@ for arg do
 done
 
 # A starter kit option given to the installer already answers the question.
-if [ -z "$UI" ]; then
-  case " $* " in
-    *" --react "*|*" --vue "*|*" --svelte "*|*" --livewire "*) UI="installer" ;;
-  esac
+KIT=""
+case " $* " in
+  *" --react "*|*" --vue "*|*" --svelte "*|*" --livewire "*|*" --using="*) KIT="yes" ;;
+esac
+if [ -z "$UI" ] && [ -n "$KIT" ]; then
+  UI="installer"
 fi
 
 # In a terminal, explain the choices and ask; without one, the installer decides as before.
@@ -46,7 +50,13 @@ case "$UI" in
   inertia-svelte) set -- --svelte "$@" ;;
   livewire) set -- --livewire "$@" ;;
   # No starter kit: --no-interaction makes the installer skip its starter kit question.
-  blade|php-react|spa) set -- --no-interaction "$@" ;;
+  blade|php-react|spa)
+    if [ -n "$KIT" ]; then
+      echo "[lenv] --ui=$UI has no starter kit: leave out the starter kit option (--react, --vue, --svelte, --livewire, --using)."
+      exit 1
+    fi
+    set -- --no-interaction "$@"
+    ;;
   ""|installer) ;;
   *)
     echo "[lenv] Unknown --ui=$UI. Choose from: inertia-react, inertia-vue, inertia-svelte, livewire, blade, php-react, spa (see .lando/ui/choices.txt)."
@@ -64,8 +74,28 @@ TMP=.lenv-laravel-app
 rm -rf "$TMP"
 "$LARAVEL" new "$TMP" --database=__DB_CONNECTION__ "$@"
 
+# Nothing of yours is overwritten: when an entry of the new app already exists here, stop
+# before moving anything, so the command can run again.
+CLASH=""
+for item in "$TMP"/* "$TMP"/.[!.]* "$TMP"/..?*; do
+  name="${item##*/}"
+  if [ -e "$item" ] && { [ -e "$name" ] || [ -L "$name" ]; }; then
+    CLASH="$CLASH $name"
+  fi
+done
+if [ -n "$CLASH" ]; then
+  echo "[lenv] The new app has these, and they already exist in the project folder:$CLASH"
+  echo "[lenv] Move them away and run lando laravel-install again (the new app waits in $TMP/"
+  echo "[lenv] and is created again by the next run)."
+  exit 1
+fi
+
 echo "[lenv] Moving the app to the project folder..."
-find "$TMP" -mindepth 1 -maxdepth 1 -exec mv {} . \;
+for item in "$TMP"/* "$TMP"/.[!.]* "$TMP"/..?*; do
+  if [ -e "$item" ] || [ -L "$item" ]; then
+    mv "$item" .
+  fi
+done
 rmdir "$TMP"
 
 # Set KEY=value in .env, replacing the line (commented or not) or adding it.

@@ -21,16 +21,25 @@ test('screens: every choice is explained in the laravel-install menu and in the 
 });
 
 test('screens: laravel-install takes --ui out of the installer options and maps the starter kits', function () {
+    $kits = ['inertia-react' => '--react', 'inertia-vue' => '--vue', 'inertia-svelte' => '--svelte', 'livewire' => '--livewire', 'blade' => '--no-interaction'];
+    foreach ($kits as $choice => $option) {
+        [, $exit, $output, $calls] = run_laravel_install(["--ui={$choice}", '--pest']);
+
+        assert_same(0, $exit, $output);
+        assert_contains("laravel new .lenv-laravel-app --database=pgsql {$option} --pest\n", $calls);
+        assert_not_contains('--ui', $calls);
+    }
+
+    [, $exit, $output, $calls] = run_laravel_install(['--ui=tailwind']);
+    assert_same(1, $exit, $output);
+    assert_contains('Unknown --ui=tailwind', $output);
+    assert_not_contains('laravel new', $calls);
+
+    // In a terminal without --ui, the menu is shown; a starter kit option skips it.
     [, $dir] = new_laravel();
     $script  = file_get_contents($dir . '/.lando/laravel-install.sh');
-
-    assert_contains('--ui=*) UI="${arg#--ui=}" ;;', $script);
-    foreach (['inertia-react) set -- --react', 'inertia-vue) set -- --vue', 'inertia-svelte) set -- --svelte', 'livewire) set -- --livewire', 'blade|php-react|spa) set -- --no-interaction'] as $line) {
-        assert_contains($line, $script);
-    }
-    // In a terminal without --ui, the menu is shown; a starter kit option skips it.
     assert_contains('cat /app/.lando/ui/choices.txt', $script);
-    assert_contains('*" --react "*|*" --vue "*|*" --svelte "*|*" --livewire "*) UI="installer" ;;', $script);
+    assert_contains('*" --react "*|*" --vue "*|*" --svelte "*|*" --livewire "*|*" --using="*) KIT="yes" ;;', $script);
 });
 
 test('screens: php-react and spa install the API with Sanctum and lenv\'s example', function () {
@@ -91,15 +100,18 @@ function laravel_skeleton(string $root): void
 /**
  * Run .lando/ui/apply.php against a skeleton in a scratch folder (it works on /app; point it here).
  */
-function run_apply(string $dir, string $choice): array
+function run_apply(string $dir, string $choice, ?string $app = null): array
 {
-    $app   = scratch_dir();
-    laravel_skeleton($app);
+    if ($app === null) {
+        $app = scratch_dir();
+        laravel_skeleton($app);
+    }
     $code  = str_replace("chdir('/app');", 'chdir(' . var_export($app, true) . ');', file_get_contents($dir . '/.lando/ui/apply.php'));
     $code  = str_replace('__DIR__', var_export($dir . '/.lando/ui', true), $code);
     $file  = $app . '/apply.php';
     file_put_contents($file, $code);
     exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($file) . ' ' . escapeshellarg($choice) . ' 2>&1', $output, $exit);
+    unlink($file);
 
     return [$app, $exit, implode("\n", $output)];
 }
@@ -134,17 +146,60 @@ test('screens: apply.php spa adds Sanctum tokens, the login API and the frontend
     assert_not_contains('react', file_get_contents($app . '/vite.config.js'));
 });
 
-test('screens: apply.php stops with a clear message when the skeleton is not the one it knows', function () {
+test('screens: apply.php changes nothing when the skeleton is not the one it knows, and says what it missed', function () {
     [, $dir] = new_laravel();
-    $app  = scratch_dir();
+    $app     = scratch_dir();
     laravel_skeleton($app);
-    file_put_contents($app . '/app/Models/User.php', "<?php\nclass User {}\n");
-    $code = str_replace(["chdir('/app');", '__DIR__'], ['chdir(' . var_export($app, true) . ');', var_export($dir . '/.lando/ui', true)], file_get_contents($dir . '/.lando/ui/apply.php'));
-    file_put_contents($app . '/apply.php', $code);
-    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($app . '/apply.php') . ' spa 2>&1', $output, $exit);
+    // The last file apply.php edits for php-react: the earlier ones must not be touched either.
+    file_put_contents($app . '/vite.config.js', "export default {};\n");
+    $before = read_tree($app);
 
-    assert_same(1, $exit);
-    assert_contains('does not have the expected text', implode("\n", $output));
+    [, $exit, $output] = run_apply($dir, 'php-react', $app);
+
+    assert_same(1, $exit, $output);
+    assert_contains('vite.config.js does not have the expected text', $output);
+    assert_contains('Nothing was changed', $output);
+    assert_same($before, read_tree($app), 'no file may change when one edit cannot be made');
+});
+
+test('screens: apply.php stops when a file it edits is missing', function () {
+    [, $dir] = new_laravel();
+    $app     = scratch_dir();
+    laravel_skeleton($app);
+    unlink($app . '/routes/api.php');
+    $before = read_tree($app);
+
+    [, $exit, $output] = run_apply($dir, 'spa', $app);
+
+    assert_same(1, $exit, $output);
+    assert_contains('routes/api.php is missing', $output);
+    assert_same($before, read_tree($app));
+});
+
+foreach (['php-react', 'spa'] as $choice) {
+    test("screens: apply.php {$choice} run twice leaves the app as one run does", function () use ($choice) {
+        [, $dir] = new_laravel();
+        [$app, $exit, $output] = run_apply($dir, $choice);
+        assert_same(0, $exit, $output);
+        $once = read_tree($app);
+
+        [, $exit, $output] = run_apply($dir, $choice, $app);
+
+        assert_same(0, $exit, $output);
+        assert_same($once, read_tree($app));
+        assert_same(1, substr_count($once['app/Models/User.php'], 'use Laravel\\Sanctum\\HasApiTokens;'));
+    });
+}
+
+test('screens: apply.php keeps an example file the developer already changed', function () {
+    [, $dir] = new_laravel();
+    [$app]   = run_apply($dir, 'php-react');
+    file_put_contents($app . '/resources/js/screens/example.jsx', "// mine now\n");
+
+    [, $exit, $output] = run_apply($dir, 'php-react', $app);
+
+    assert_same(0, $exit, $output);
+    assert_same("// mine now\n", file_get_contents($app . '/resources/js/screens/example.jsx'));
 });
 
 test('screens: php-react is the default of the laravel-install menu, and listed first', function () {

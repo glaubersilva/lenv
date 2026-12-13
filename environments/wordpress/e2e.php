@@ -47,6 +47,12 @@ return [
         if ($login['status'] !== 200 || !str_contains($login['body'], 'user_login')) {
             throw new E2eFailure("{$url}/wp-login.php returned {$login['status']} without the login form");
         }
+
+        // The HTTPS snippet of wp-config.php (.lando/install-wp-config-https.php): without it
+        // WordPress sees plain HTTP behind the proxy and links its styles and scripts over http://.
+        if (!str_contains($login['body'], "https://{$ctx->host()}/wp-") || str_contains($login['body'], "http://{$ctx->host()}/")) {
+            throw new E2eFailure("{$url}/wp-login.php links assets over http://: the wp-config HTTPS snippet is not working");
+        }
     },
 
     'send_email' => function (E2eContext $ctx, string $subject): void {
