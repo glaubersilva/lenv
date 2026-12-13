@@ -143,7 +143,8 @@ $isWsl = is_wsl();
 $extra = ['__PROJECT_IDE_PATH__' => ide_project_path($projectDir)];
 
 // An existing app gets what Lando needs and Lenv's docs; the extras are files for a new project.
-foreach (write_project_files($projectDir, $env, $values, $existing ? ['lando', 'docs'] : ['lando', 'docs', 'extras'], $extra) as $label) {
+$groups = $existing ? ['lando', 'docs'] : ['lando', 'docs', 'extras'];
+foreach (write_project_files($projectDir, $env, $values, $groups, $extra) as $label) {
     echo "  ✔ {$label}\n";
 }
 if ($teamFile !== null) {
@@ -166,13 +167,16 @@ foreach ($existing ? $env['existing']['next_steps'] : $env['next_steps'] as $ste
     echo "  {$step}\n";
 }
 echo "\n";
-if ($existing) {
-    echo "Lenv's files are yours, not the app's. To keep them out of git on this machine only:\n\n";
-    echo "  printf '.lando/\\n" . ($teamFile === null ? ".lando.yml\\n" : '') . "' >> .git/info/exclude\n\n";
-    if ($teamFile !== null) {
-        echo "⚠️  .lando.yml is the app's own file, now replaced by Lenv's: do not commit it.\n";
-        echo "   git restore .lando.yml brings the app's back (a copy is in .lando/original.lando.yml).\n\n";
-    }
+// .git/info/exclude works like .gitignore, for this clone only: Lenv's files stay out of git
+// without a change to the project's .gitignore. It cannot hide a file git already tracks.
+$exclude = array_values(array_diff(project_root_entries($env, $values, $groups), $teamFile !== null ? ['.lando.yml'] : []));
+echo $existing
+    ? "Lenv's files are yours, not the app's. To keep them out of git on this machine only,\nwithout changing the app's .gitignore:\n\n"
+    : "If this folder is (or becomes) a git repository, keep Lenv's files out of it on this machine\nonly, without changing the project's .gitignore:\n\n";
+echo "  printf '" . implode('\\n', $exclude) . "\\n' >> .git/info/exclude\n\n";
+if ($teamFile !== null) {
+    echo "⚠️  .lando.yml is the app's own file, now replaced by Lenv's: do not commit it.\n";
+    echo "   git restore .lando.yml brings the app's back (a copy is in .lando/original.lando.yml).\n\n";
 }
 if ($isWsl) {
     echo "If start fails, run `lenv doctor` then `lenv fix` — see .lando/docs/troubleshooting.md in the project.\n\n";

@@ -76,6 +76,18 @@ What Lenv and Lando add, beyond the Laravel app:
 
 Everything Lenv writes is `.lando.yml` or inside `.lando/`. `lenv remove` deletes the project folder. For an app added with `lenv new --existing`, it removes only Lenv's files, puts back the app's own `.lando.yml` and keeps the folder.
 
+**Lenv's files and git.** A Laravel project is often a git repository from its root, so Lenv's
+files sit inside it. To keep them out of git on this machine only, without adding them to the
+project's `.gitignore` nor committing them:
+
+```bash
+printf '.lando.yml\n.lando/\n' >> .git/info/exclude
+```
+
+`.git/info/exclude` works like `.gitignore` (same syntax), but stays in your clone. It cannot hide
+a file git already tracks, such as a team's own `.lando.yml`. `lenv new` prints this line, with
+the list of what it wrote.
+
 ## Screens: how the app draws them
 
 `lando laravel-install --ui=<choice>` picks how the app draws its screens. In a terminal,

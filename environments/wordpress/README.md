@@ -42,7 +42,15 @@ mysite.lndo.site/
 ```
 
 Your plugin or theme goes in `wp-content/plugins/<slug>` or `wp-content/themes/<slug>`, cloned
-there.
+there. It is its own git repository, and Lenv's files are outside it. If the whole site is a git
+repository, keep Lenv's files out of it on this machine only, without changing its `.gitignore`
+(`lenv new` prints this line, with `docker/` for FrankenPHP):
+
+```bash
+printf '.lando.yml\n.lando/\nlenv-phpinfo.php\nlenv-xdebuginfo.php\n' >> .git/info/exclude
+```
+
+`.git/info/exclude` works like `.gitignore` (same syntax), but stays in your clone.
 
 What Lenv and Lando add, beyond WordPress:
 

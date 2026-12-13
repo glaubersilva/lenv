@@ -78,3 +78,8 @@ Next steps:
   lando start
   lando wp-install
 
+If this folder is (or becomes) a git repository, keep Lenv's files out of it on this machine
+only, without changing the project's .gitignore:
+
+  printf '.lando.yml\n.lando/\nlenv-phpinfo.php\nlenv-xdebuginfo.php\n' >> .git/info/exclude
+

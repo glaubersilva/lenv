@@ -195,6 +195,25 @@ function remove_project_files(string $projectDir, array $env, array $values): vo
 }
 
 /**
+ * What the given groups put in the project root, once each: files by name, folders with a
+ * trailing slash (`.lando.yml`, `.lando/`, `lenv-phpinfo.php`). The list for .git/info/exclude.
+ */
+function project_root_entries(array $env, array $values, array $groups): array
+{
+    $root = [];
+    foreach (project_files($env, $values, $groups) as $entry) {
+        if (!empty($entry['remove'])) {
+            continue;
+        }
+        $parts = explode('/', $entry['dest']);
+        $isDir = count($parts) > 1 || (isset($entry['copy']) && is_dir($entry['copy']));
+        $root[$parts[0] . ($isDir ? '/' : '')] = true;
+    }
+
+    return array_keys($root);
+}
+
+/**
  * How a file entry is listed to people: folders end with a slash, removals are left out.
  */
 function project_file_label(array $entry): ?string

@@ -99,6 +99,11 @@ This was checked with a Laravel app (`--ui=php-react`) and a worktree of it runn
 side, each with its own site, database and Vite port. If the project commits `.lando.yml` and
 `.lando/`, the new name shows up in `git status`: do not commit it.
 
+**Lenv's files and git.** When the project folder is a git repository (a Laravel app, a whole
+site), keep Lenv's files out of it with the line `lenv new` prints, e.g.
+`printf '.lando.yml\n.lando/\n' >> .git/info/exclude`. It stays in the clone and leaves the
+project's `.gitignore` alone; never commit Lenv's files to a project that did not ask for them.
+
 **Several Laravel environments at once.** The Vite port is published on the host, so only one
 running project can use each port. Give each one its own, from 5173 to 5182:
 `lenv new ... --vite-port=5174`, or `lenv update <folder> --vite-port=5174 --yes` and

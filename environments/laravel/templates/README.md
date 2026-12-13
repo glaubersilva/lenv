@@ -124,6 +124,18 @@ starts.
   advertises `http://localhost:__VITE_PORT__`. Only `artisan serve` reads it in the app, and Lando does
   not use that.
 
+## Git
+
+Lenv's files are `.lando.yml` and `.lando/`. To keep them out of git on this machine only, without
+changing the app's `.gitignore`:
+
+```bash
+printf '.lando.yml\n.lando/\n' >> .git/info/exclude
+```
+
+`.git/info/exclude` works like `.gitignore`, but stays in your clone. It cannot hide a file git
+already tracks: if the repository versions its own `.lando.yml`, leave that one out of the line.
+
 ## Guides
 
 - [docs/troubleshooting.md](docs/troubleshooting.md) — Lando and Docker issues (`lando start`, proxy, WSL2)

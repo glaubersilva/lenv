@@ -172,6 +172,21 @@ Then `lando rebuild -y` — the run script auto-configures Composer auth inside 
 
 ---
 
+## Git
+
+A plugin or theme cloned into `wp-content/` is its own repository, and Lenv's files are outside it.
+If the whole site is a git repository, keep Lenv's files out of it on this machine only, without
+changing its `.gitignore`:
+
+```bash
+printf '.lando.yml\n.lando/\nlenv-phpinfo.php\nlenv-xdebuginfo.php\n' >> .git/info/exclude
+```
+
+With FrankenPHP, add `docker/` too. `.git/info/exclude` works like `.gitignore`, but stays in your
+clone.
+
+---
+
 ## Lenv commands
 
 Run these **from the host** to change project configuration (see [docs/environment.md](docs/environment.md)). Most commands accept an optional `[folder]` — run inside the project or pass the folder name from the parent directory (e.g. `lenv status fx-litespeed.lndo.site`).
