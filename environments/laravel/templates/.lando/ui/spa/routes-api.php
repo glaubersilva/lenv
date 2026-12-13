@@ -9,6 +9,8 @@ Route::get('/example', function () {
     ];
 });
 
+// At most 5 attempts a minute per address, as the starter kits' login: an example to copy should
+// not take unlimited password guesses.
 Route::post('/login', function (Request $request) {
     $credentials = $request->validate([
         'email'    => ['required', 'email'],
@@ -24,7 +26,7 @@ Route::post('/login', function (Request $request) {
         'token' => $user->createToken('frontend')->plainTextToken,
         'user'  => $user->only('id', 'name', 'email'),
     ];
-});
+})->middleware('throttle:5,1');
 
 Route::post('/logout', function (Request $request) {
     $request->user()->currentAccessToken()->delete();

@@ -237,3 +237,9 @@ test('screens: apply.php php-react adds the API key command and the app test of 
     assert_contains("Artisan::command('example:api-key", file_get_contents($app . '/routes/console.php'));
     assert_true(is_file($app . '/tests/Feature/ExampleApiTest.php'), 'tests/Feature/ExampleApiTest.php');
 });
+
+test('screens: the spa example\'s login limits the attempts, as a starter kit\'s does', function () {
+    $routes = file_get_contents(LENV_ROOT . '/environments/laravel/templates/.lando/ui/spa/routes-api.php');
+
+    assert_true((bool) preg_match("#Route::post\\('/login',.*?\\}\\)->middleware\\('throttle:5,1'\\);#s", $routes), 'POST /api/login has throttle:5,1');
+});
