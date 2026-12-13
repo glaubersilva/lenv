@@ -16,7 +16,8 @@ $screens = function (E2eContext $ctx): string {
 return [
     // Questions left at their default instead of multiplied: Xdebug is checked once per
     // webserver by the xdebug step.
-    'fixed' => ['xdebug'],
+    // The Vite port is one per machine; the cases run one at a time on the default.
+    'fixed' => ['xdebug', 'vite-port'],
 
     'smoke' => [
         ['php' => '8.3', 'database' => 'postgres:16', 'db-tool' => 'adminer', 'webserver' => 'apache', 'redis' => 'no', 'reverb' => 'no'],

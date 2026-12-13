@@ -93,7 +93,8 @@ starts.
 
 ## Known limits
 
-- Port 5173 is one per machine: two Laravel apps running Vite at the same time collide.
+- The Vite port (5173) is one per machine: two projects with the same port cannot run at the same time.
+  Move this one with `lenv update --vite-port=<5173-5182>` and `lando rebuild -y`.
 - `LARAVEL_SAIL=1` is set in the container so the Vite dev server listens outside it and
   advertises `http://localhost:5173`. Only `artisan serve` reads it in the app, and Lando does
   not use that.

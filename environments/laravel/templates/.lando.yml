@@ -1,7 +1,7 @@
 name: __PROJECT_NAME__
 recipe: laravel
 
-# The Vite port (5173) is published from this Compose file. In `overrides` it would also be
+# The Vite port (__VITE_PORT__) is published from this Compose file. In `overrides` it would also be
 # copied to appserver_nginx, and two containers cannot publish the same port.
 compose:
   - .lando/compose.vite.yml
@@ -28,8 +28,9 @@ services:
     overrides:
       environment:
         # The Laravel Vite plugin listens outside the container and advertises
-        # http://localhost:5173 when it sees this variable.
+        # http://localhost:<VITE_PORT> when it sees this variable.
         LARAVEL_SAIL: '1'
+        VITE_PORT: '__VITE_PORT__'
         # Must match the server name configured in PhpStorm (Settings > PHP > Servers)
         PHP_IDE_CONFIG: "serverName=__PROJECT_NAME__"
         # GitHub token for Composer private packages — set GITHUB_TOKEN in your shell profile

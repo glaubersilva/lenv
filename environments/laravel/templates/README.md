@@ -10,7 +10,7 @@ project root.
 | Service       | URL                                    | Notes |
 |---------------|----------------------------------------|-------|
 | Site          | https://__PROJECT_NAME__.lndo.site     | Served by the webserver from `public/` |
-| Vite          | http://localhost:5173                  | While `lando composer run dev` runs |
+| Vite          | http://localhost:__VITE_PORT__                  | While `lando composer run dev` runs |
 | Mailpit       | http://mail.__PROJECT_NAME__.lndo.site | Every email the app sends |
 | Reverb        | wss://reverb.__PROJECT_NAME__.lndo.site | Only with Reverb, while `lando reverb` runs |
 | Database tool | http://db.__PROJECT_NAME__.lndo.site   | Adminer: server `database`, database `laravel`; on PostgreSQL user `postgres`, password `lenv`; on MySQL/MariaDB user `laravel`, password `laravel`. pgAdmin opens without a login; phpMyAdmin signs in by itself |
@@ -60,9 +60,9 @@ It starts Vite (the page reloads when a file changes), the queue worker and the 
 opens without it too, from the last `npm run build`.
 
 With `--ui=spa`, the screens are in `frontend/`: `cd frontend && lando npm run dev` serves them
-on http://localhost:5173 (log in as `test@example.com` / `password`), and Laravel only answers
+on http://localhost:__VITE_PORT__ (log in as `test@example.com` / `password`), and Laravel only answers
 the API at https://__PROJECT_NAME__.lndo.site/api. Do not run both Vite servers at once: they
-share port 5173.
+share port __VITE_PORT__.
 
 ## Day to day
 
@@ -93,9 +93,10 @@ starts.
 
 ## Known limits
 
-- Port 5173 is one per machine: two Laravel apps running Vite at the same time collide.
+- The Vite port (__VITE_PORT__) is one per machine: two projects with the same port cannot run at the same time.
+  Move this one with `lenv update --vite-port=<5173-5182>` and `lando rebuild -y`.
 - `LARAVEL_SAIL=1` is set in the container so the Vite dev server listens outside it and
-  advertises `http://localhost:5173`. Only `artisan serve` reads it in the app, and Lando does
+  advertises `http://localhost:__VITE_PORT__`. Only `artisan serve` reads it in the app, and Lando does
   not use that.
 
 ## Guides

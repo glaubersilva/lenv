@@ -158,14 +158,14 @@ case "$UI" in
   php-react)
     echo "[lenv] Example screen: https://__PROJECT_NAME__.lndo.site/example (API: /api/example)"
     echo "[lenv] API key for /api/example/private: lando artisan example:api-key test@example.com --ability=example:read"
-    echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:5173, queue and logs)"
+    echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:__VITE_PORT__, queue and logs)"
     ;;
   spa)
     echo "[lenv] The React app is in frontend/. API: https://__PROJECT_NAME__.lndo.site/api"
-    echo "[lenv] Next: cd frontend && lando npm run dev   (http://localhost:5173, log in as test@example.com / password)"
+    echo "[lenv] Next: cd frontend && lando npm run dev   (http://localhost:__VITE_PORT__, log in as test@example.com / password)"
     ;;
   *)
-    echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:5173, queue and logs)"
+    echo "[lenv] Next: lando composer run dev   (Vite on http://localhost:__VITE_PORT__, queue and logs)"
     ;;
 esac
 if [ "$LENV_REVERB" = "yes" ]; then

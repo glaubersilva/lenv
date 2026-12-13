@@ -71,6 +71,15 @@ return [
             'options' => ['no', 'yes'],
             'default' => 'no',
         ],
+        // One port per machine: projects running at the same time (an agent per worktree, say)
+        // each take their own.
+        'vite-port' => [
+            'label'   => 'Vite port (one per machine; pick another one to run several Laravel projects at once)',
+            'invalid' => 'Vite port',
+            'summary' => 'Vite port',
+            'options' => array_map('strval', range(5173, 5182)),
+            'default' => '5173',
+        ],
         'xdebug' => php_xdebug_question(),
     ],
 
@@ -113,6 +122,7 @@ return [
             '__DB_PASSWORD__'   => $db['password'],
             '__REDIS__'         => $v['redis'],
             '__REVERB__'        => $v['reverb'],
+            '__VITE_PORT__'     => $v['vite-port'],
         ]);
     },
 
@@ -120,7 +130,7 @@ return [
         'lando' => array_merge(
             [
                 ['dest' => '.lando/laravel-install.sh', 'template' => $templates . '/.lando/laravel-install.sh'],
-                ['dest' => '.lando/compose.vite.yml', 'copy' => $templates . '/.lando/compose.vite.yml'],
+                ['dest' => '.lando/compose.vite.yml', 'template' => $templates . '/.lando/compose.vite.yml'],
             ],
             $uiFiles(),
             php_lando_files($v)
@@ -136,7 +146,7 @@ return [
 
     'urls' => fn (array $v) => [
         'Site' => "https://{$v['name']}.lndo.site",
-        'Vite' => 'http://localhost:5173',
+        'Vite' => "http://localhost:{$v['vite-port']}",
     ] + ($v['reverb'] === 'yes' ? ['Reverb' => "wss://reverb.{$v['name']}.lndo.site"] : []),
 
     'next_steps' => ['lando laravel-install --react --pest --npm   # options go to the Laravel installer'],

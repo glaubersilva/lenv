@@ -6,7 +6,7 @@ routes and the login.
 
 | What | Command (inside `frontend/`) |
 |---|---|
-| Develop, with hot reload on http://localhost:5173 | `lando npm run dev` |
+| Develop, with hot reload on http://localhost:__VITE_PORT__ | `lando npm run dev` |
 | Build for production into `dist/` | `lando npm run build` |
 
 - The API address is `VITE_API_URL` in `.env` (`https://__PROJECT_NAME__.lndo.site/api` locally).
@@ -15,5 +15,5 @@ routes and the login.
   user; `POST /api/logout` revokes the token. The test user is `test@example.com` / `password`.
 - The API routes are in `../routes/api.php`. Laravel's CORS defaults let this app call
   `/api/*` from another origin.
-- Port 5173 is the one the environment publishes: do not run Laravel's own Vite
+- Port __VITE_PORT__ is the one the environment publishes: do not run Laravel's own Vite
   (`lando composer run dev`) at the same time.

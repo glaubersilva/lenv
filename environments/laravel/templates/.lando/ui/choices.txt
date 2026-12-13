@@ -21,6 +21,6 @@ How should the app draw its screens? (lando laravel-install --ui=<choice>)
   spa             A separate React app in frontend/ that only talks to a Laravel JSON API, like
                   a React app over the WordPress REST API. React owns the screens, the routes
                   (React Router) and the login, with a Sanctum token instead of the session.
-                  It runs on http://localhost:5173; lenv adds /api/login, /api/user and
+                  It runs on http://localhost:__VITE_PORT__; lenv adds /api/login, /api/user and
                   /api/example, and a test user (test@example.com / password).
 

@@ -6,6 +6,7 @@ name: fx-laravel
 # lenv-webserver: apache
 # lenv-redis: no
 # lenv-reverb: no
+# lenv-vite-port: 5173
 # lenv-xdebug: debug
 recipe: laravel
 
@@ -39,8 +40,9 @@ services:
     overrides:
       environment:
         # The Laravel Vite plugin listens outside the container and advertises
-        # http://localhost:5173 when it sees this variable.
+        # http://localhost:<VITE_PORT> when it sees this variable.
         LARAVEL_SAIL: '1'
+        VITE_PORT: '5173'
         # Must match the server name configured in PhpStorm (Settings > PHP > Servers)
         PHP_IDE_CONFIG: "serverName=fx-laravel"
         # GitHub token for Composer private packages — set GITHUB_TOKEN in your shell profile

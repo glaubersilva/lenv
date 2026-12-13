@@ -60,7 +60,7 @@ test('screens: the spa example points the React app at this project\'s API and l
 
     assert_contains('VITE_API_URL=https://shop.lndo.site/api', file_get_contents($frontend . '/.env'));
     assert_contains('"name": "shop-frontend"', file_get_contents($frontend . '/package.json'));
-    assert_contains('port: 5173', file_get_contents($frontend . '/vite.config.js'));
+    assert_contains('port: Number(process.env.VITE_PORT ?? 5173)', file_get_contents($frontend . '/vite.config.js'));
     assert_contains("Authorization: `Bearer \${token}`", file_get_contents($frontend . '/src/api.js'));
     assert_contains("createToken('frontend')", file_get_contents($dir . '/.lando/ui/spa/routes-api.php'));
     assert_contains("node_modules\ndist\n", file_get_contents($frontend . '/.gitignore'));

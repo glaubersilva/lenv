@@ -2,10 +2,22 @@
 
 > **Early development:** `lenv` is experimental and under active development. Expect breaking changes, rough edges, and docs that may lag behind the code.
 
-`lenv` is short for "Lando environments": a CLI and templates that spin up complete local
-development environments with [Lando](https://lando.dev). `lenv new` asks what you want, writes
-the project folder, and `lando start` brings it up — with HTTPS, email capture, a database tool
-and Xdebug ready.
+`lenv` is short for "Lando environments", and it is **an abstraction of an abstraction**:
+
+| Layer | What it does for you |
+|---|---|
+| [Docker](https://www.docker.com) | Runs each service (PHP, the web server, the database...) in an isolated container |
+| [Lando](https://lando.dev) | Turns one `.lando.yml` into those containers: recipes for WordPress and Laravel, a proxy with HTTPS on `*.lndo.site`, and commands like `lando wp` and `lando artisan` |
+| **lenv** | Writes the `.lando.yml` and the scripts around it for you, from recipes tested end to end |
+
+Everything lenv writes, you could write by hand in Lando. What lenv adds is one command that
+produces the same tested environment every time: `lenv new` asks what you want (or takes the
+answers as options), writes the project folder, and `lando start` brings it up, with HTTPS,
+email capture, a database tool and Xdebug ready.
+
+That makes it as useful to AI agents as to people. An agent can create a throwaway environment
+for one task, or one isolated site per git worktree when several agents work on the same project
+in parallel, and remove it afterwards. [AGENTS.md](AGENTS.md) explains how.
 
 ## Environments
 
@@ -203,5 +215,6 @@ checks them and destroys them. See [docs/testing.md](docs/testing.md).
 - [docs/architecture.md](docs/architecture.md) — repository layout, environment definitions, fragments, and how to add an environment
 - [docs/platforms.md](docs/platforms.md) — WSL vs macOS differences and why templates are built the way they are
 - [docs/testing.md](docs/testing.md) — the two layers of tests
+- [AGENTS.md](AGENTS.md) — for AI agents: environments without prompts, one per git worktree, cleaning up, and working on lenv itself
 
 Each generated project also includes `.lando/README.md` and `.lando/docs/` with troubleshooting, Xdebug setup and environment configuration.
