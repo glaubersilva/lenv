@@ -41,7 +41,7 @@ services:
         # Must match the server name configured in PhpStorm (Settings > PHP > Servers)
         PHP_IDE_CONFIG: "serverName=fx-litespeed"
         # GitHub token for Composer private packages — set GITHUB_TOKEN in your shell profile
-        GITHUB_TOKEN: ${GITHUB_TOKEN}
+        GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       volumes:
         - ./.lando/php.ini:/usr/local/etc/php/conf.d/zzzz-lando-xdebug.ini
 

@@ -29,7 +29,7 @@ services:
         SERVER_NAME: ":8080"
         LENV_XDEBUG: off
         PHP_IDE_CONFIG: "serverName=__PROJECT_NAME__"
-        GITHUB_TOKEN: ${GITHUB_TOKEN}
+        GITHUB_TOKEN: ${GITHUB_TOKEN:-}
         WP_HOME: "https://__PROJECT_NAME__.lndo.site"
         WP_SITEURL: "https://__PROJECT_NAME__.lndo.site"
         DB_HOST: database

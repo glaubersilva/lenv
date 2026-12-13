@@ -35,7 +35,7 @@ services:
         SERVER_NAME: ":8080"
         LENV_XDEBUG: debug
         PHP_IDE_CONFIG: "serverName=fx-frankenphp"
-        GITHUB_TOKEN: ${GITHUB_TOKEN}
+        GITHUB_TOKEN: ${GITHUB_TOKEN:-}
         WP_HOME: "https://fx-frankenphp.lndo.site"
         WP_SITEURL: "https://fx-frankenphp.lndo.site"
         DB_HOST: database

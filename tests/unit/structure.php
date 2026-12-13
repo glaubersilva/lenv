@@ -223,3 +223,13 @@ test('structure: messages point at the guides where a project has them, in .land
         }
     }
 });
+
+test('structure: every variable a Landofile reads from the shell has a default, so Docker Compose does not warn when it is unset', function () {
+    $landofiles = array_merge(glob(LENV_ROOT . '/environments/*/templates/.lando*.yml'), glob(LENV_ROOT . '/shared/fragments/*.yml'));
+    assert_true($landofiles !== [], 'the Landofile templates are found');
+
+    foreach ($landofiles as $file) {
+        preg_match_all('/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/', file_get_contents($file), $bare);
+        assert_same([], $bare[0], substr($file, strlen(LENV_ROOT) + 1) . ' reads a variable with no default; write ${NAME:-} instead');
+    }
+});
