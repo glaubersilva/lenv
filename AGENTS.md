@@ -123,8 +123,9 @@ lando artisan test
 
 - **Where the clone goes.** `lenv new --existing` never moves, copies or deletes the clone: it
   writes `.lando.yml` and `.lando/` into `<name>.lndo.site` (or `--folder=`) in the current
-  directory, or into the current directory when you run it from inside the clone. Clone it first;
-  the whole repository is the project root.
+  directory, or into the current directory when you run it from inside the clone (there,
+  `lenv new --existing --yes` is enough: the name comes from the folder and the type is Laravel).
+  Clone it first; the whole repository is the project root.
 - **Read what Lenv suggests.** `lenv new --existing` prints what the app asks for (PHP, database,
   webserver, Node, Redis) and where each value came from: the app's own `.lando.yml`,
   `composer.json`, `composer.lock`, `.env.example`, `.nvmrc`. With `--yes` those are the answers.

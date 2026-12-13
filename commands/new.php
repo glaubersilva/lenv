@@ -12,6 +12,14 @@ $existing = !empty($cli['options']['existing']);
 
 box('New Lando Environment');
 
+// An existing app: the type is the environment that supports it, when only one does.
+if ($existing && !isset($cli['options']['type'])) {
+    $supporting = array_values(array_filter(environment_names(), fn ($name) => isset(load_environment($name)['existing'])));
+    if (count($supporting) === 1) {
+        $cli['options']['type'] = $supporting[0];
+    }
+}
+
 $env = choose_environment($cli);
 reject_foreign_options($env, $cli, $own);
 $typeCount = count(environment_names());
@@ -23,9 +31,18 @@ if (!$existing && !empty($cli['options']['replace-lando-file'])) {
     abort('--replace-lando-file only applies with --existing.');
 }
 
+// Run from inside the clone: the current folder is the app, and its name the default name
+// (myapp.lndo.site gives myapp).
+$inside      = $existing && !isset($cli['options']['folder']) && $env['existing']['check'](getcwd()) === null;
+$defaultName = '';
+if ($inside) {
+    $fromFolder  = preg_replace('/\.lndo\.site$/', '', basename(getcwd()));
+    $defaultName = validate_project_name($fromFolder) ? $fromFolder : '';
+}
+
 echo "Project name (Lando app name and URL subdomain).\n";
 echo "  Example: mysite  →  https://mysite.lndo.site\n\n";
-$projectName = ask($cli, 'name', "Project name");
+$projectName = ask($cli, 'name', "Project name", $defaultName);
 
 if (empty($projectName)) {
     abort("Project name is required.");
@@ -34,17 +51,16 @@ if (!validate_project_name($projectName)) {
     abort("Project name must be lowercase letters, numbers, hyphens and dots (no leading/trailing dot or hyphen).");
 }
 
-// The same folder for a new project and for an existing app cloned next to the others. Run from
-// inside the clone, the current folder is the app.
-$defaultFolder = "{$projectName}.lndo.site";
-if ($existing && !isset($cli['options']['folder']) && !is_dir(get_project_dir($defaultFolder))
-    && $env['existing']['check'](getcwd()) === null) {
-    $defaultFolder = '.';
-}
-echo "
+// The same folder for a new project and for an existing app cloned next to the others. From
+// inside the clone, the folder is the current one, and is not asked.
+if ($inside) {
+    $folderName = '.';
+} else {
+    echo "
   ⓘ  Press Enter to use default
 ";
-$folderName = ask($cli, 'folder', $existing ? "Folder of the existing app" : "Folder name", $defaultFolder);
+    $folderName = ask($cli, 'folder', $existing ? "Folder of the existing app" : "Folder name", "{$projectName}.lndo.site");
+}
 if (!validate_folder_name($folderName)) {
     abort("Folder name must be lowercase letters, numbers, hyphens, dots and underscores only.");
 }

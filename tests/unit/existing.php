@@ -393,3 +393,38 @@ test('existing: --folder=. is refused for a new project', function () {
 
     assert_same(1, $result['exit']);
 });
+
+test('existing: inside the clone, the name comes from the folder, the folder is not asked, and the type is Laravel', function () {
+    foreach (['myapp.lndo.site' => 'myapp', 'givewp-gateway-server' => 'givewp-gateway-server'] as $folder => $name) {
+        $cwd = scratch_dir();
+        $dir = existing_laravel_app($cwd, $folder);
+
+        $result = run_lenv(['new', '--existing', '--yes'], $dir);
+
+        assert_same(0, $result['exit'], "{$folder}:\n" . $result['output']);
+        $values = read_project_values(file_get_contents($dir . '/.lando.yml'));
+        assert_same(['laravel', $name], [$values['type'], $values['name']]);
+    }
+});
+
+test('existing: on the terminal inside the clone, the name is offered from the folder and the folder is not asked', function () {
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd, 'myapp.lndo.site');
+
+    $result = run_lenv(['new', '--existing'], $dir, str_repeat("\n", 12) . "y\n");
+
+    assert_same(0, $result['exit'], $result['output']);
+    assert_contains('Project name [myapp]:', $result['output']);
+    assert_not_contains('Folder of the existing app', $result['output']);
+    assert_not_contains('Project type', $result['output']);
+});
+
+test('existing: a folder name that is not a valid project name is not offered as one', function () {
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd, 'my_app');
+
+    $result = run_lenv(['new', '--existing', '--yes'], $dir);
+
+    assert_same(1, $result['exit']);
+    assert_contains('Project name is required.', $result['output']);
+});
