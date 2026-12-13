@@ -102,6 +102,39 @@ After `lenv update`, run `lando rebuild -y` inside the project. Use `lenv rebuil
 | Database tool | `http://db.mysite.lndo.site` | Adminer: server `database`, `admin` / `admin`. phpMyAdmin signs in by itself |
 | Mailpit | `http://mail.mysite.lndo.site` | — |
 
+## Changing the WordPress version
+
+Lenv has no command for it: WP-CLI, which `lando wp` runs in the container, moves WordPress to any
+version, older ones included. A plugin would do the same through the admin, but it also changes
+the site you are testing.
+
+```bash
+lando wp core version                          # the version now
+lando wp db export before-6.4.3.sql            # the database first: the code goes back, the database does not
+lando wp core update --version=6.4.3 --force   # any version; --force allows an older one
+lando wp core update-db                        # after moving to a newer version
+```
+
+**The active theme stays.** A default theme needs the WordPress it came with: after moving 7.2 to
+6.4.3, the site answered 500, because Ipsum, 7.2's default theme, requires 7.2. Activate a theme
+the older version runs:
+
+```bash
+lando wp theme activate twentytwentyfour --skip-themes   # --skip-themes: the broken theme is not loaded
+```
+
+**Going back.** `lando wp core update` (or `--version=` the one you had), then
+`lando wp db import before-6.4.3.sql`: the database, the active theme included, is as it was. An
+older WordPress may not read a database a newer one has updated, which is why the export comes
+first. Checked on 2026-12-13: 7.2 to 6.4.3 and back, on PHP 8.3.
+
+The export is written to the project folder. If the site is a git repository, keep it out of git
+or delete it when you are done.
+
+Plugins and themes take a version the same way:
+`lando wp plugin install <slug> --version=<version> --force` (or `theme install`). The WP Rollback
+plugin does it from the admin, when you prefer that.
+
 ## Known issues
 
 ### LiteSpeed on Lando 3.26.x
