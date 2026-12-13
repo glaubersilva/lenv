@@ -77,3 +77,23 @@ test('layout: the answers only edit the .lando.yml; the examples in the project 
     assert_contains("# lenv-xdebug: off     # default\n", file_get_contents($cwd . '/fdoc.lndo.site/.lando/README.md'));
     assert_contains("# lenv-xdebug: debug\n", file_get_contents($cwd . '/fdoc.lndo.site/.lando.yml'));
 });
+
+test('layout: every relative link in the docs written into a project points at a file the project has', function () {
+    $cwd = scratch_dir();
+    run_lenv(['new', '--name=links', '--yes'], $cwd);
+    [, $laravel] = new_laravel();
+
+    foreach ([$cwd . '/links.lndo.site', $laravel] as $dir) {
+        foreach (read_tree($dir) as $path => $content) {
+            if (!str_ends_with($path, '.md')) {
+                continue;
+            }
+            preg_match_all('/\]\(([^)#\s]+)(?:#[^)]*)?\)/', $content, $links);
+            foreach ($links[1] as $link) {
+                if (!preg_match('/^[a-z]+:/', $link)) {
+                    assert_true(file_exists(dirname($dir . '/' . $path) . '/' . $link), "{$path} links to {$link}, which the project does not have");
+                }
+            }
+        }
+    }
+});

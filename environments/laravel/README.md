@@ -72,7 +72,7 @@ What Lenv adds for `spa`:
 
 | `lenv new` (the environment) | `lando laravel-install` (the app) |
 |---|---|
-| PHP, database, database tool, webserver, Redis, Reverb, Xdebug | How the app draws its screens (`--ui`, above), and through the installer: tests, Boost, npm, and whatever else it asks |
+| PHP, database, database tool, webserver, Redis, Reverb, Vite port, Xdebug | How the app draws its screens (`--ui`, above), and through the installer: tests, Boost, npm, and whatever else it asks |
 
 Everything after `lando laravel-install`, apart from `--ui`, goes to `laravel new`. Lenv passes
 the database (`--database`), which belongs to the environment.
@@ -159,4 +159,6 @@ end-to-end tests (`tests/e2e.php`).
 | `e2e.php` | The end-to-end checks run by `tests/e2e.php` |
 | `templates/.lando.yml` | The Landofile template |
 | `templates/.lando/laravel-install.sh` | `lando laravel-install` |
+| `templates/.lando/ui/` | The screen choices: the menu text (`choices.txt`), `apply.php` and the `php-react` and `spa` examples |
+| `templates/.lando/compose.vite.yml` | Publishes the Vite port from the PHP container |
 | `templates/README.md` | The project's `.lando/README.md` |

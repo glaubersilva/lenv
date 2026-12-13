@@ -88,7 +88,7 @@ share port __VITE_PORT__.
 | Xdebug at runtime | `lenv xdebug on` / `lenv xdebug off` |
 | Reverb (with Reverb) | `lando reverb` — the WebSocket server, on port 8080 behind `wss://reverb.__PROJECT_NAME__.lndo.site` |
 | Redis (with Redis) | `lando ssh -s cache -c redis-cli` — the cache (database 1) and the queue live in the `cache` service |
-| Project settings | `lenv status`, `lenv update` (PHP, database, database tool, webserver, Redis, Reverb, Xdebug), then `lando rebuild -y` |
+| Project settings | `lenv status`, `lenv update` (PHP, database, database tool, webserver, Redis, Reverb, Vite port, Xdebug), then `lando rebuild -y` |
 
 ## Database
 
