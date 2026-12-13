@@ -13,12 +13,12 @@ function new_options_for(array $case): array
 }
 
 foreach (fixture_cases() as $fixture => $case) {
-    test("options: lenv new with every answer as an option writes the {$fixture} reference", function () use ($fixture, $case) {
+    test("options: lenv new with every answer as an option writes the {$fixture} snapshot", function () use ($fixture, $case) {
         $cwd    = scratch_dir();
         $result = run_lenv(new_options_for($case), $cwd);
 
         assert_same(0, $result['exit'], $result['output']);
-        assert_matches_fixture($fixture, $cwd . '/' . $case['folder']);
+        assert_matches_snapshot($fixture, $cwd . '/' . $case['folder']);
     });
 }
 

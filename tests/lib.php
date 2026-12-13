@@ -3,8 +3,9 @@
 
 define('LENV_ROOT', dirname(__DIR__));
 define('FIXTURE_DIR', __DIR__ . '/fixtures');
+define('SNAPSHOT_DIR', __DIR__ . '/snapshots');
 
-// The project folder path changes on every run; fixtures store this marker instead.
+// The project folder path changes on every run; fixtures and snapshots store this marker instead.
 define('FIXTURE_DIR_MARKER', '__FIXTURE_PROJECT_DIR__');
 
 $GLOBALS['lenv_tests'] = [];
@@ -166,48 +167,43 @@ function normalize_project_dir(array $files, string $projectDir): array
 }
 
 /**
- * Compare a generated project folder with tests/fixtures/<name>/files, or rewrite the fixture
- * when tests run with --update-fixtures.
+ * Compare a generated project folder with tests/snapshots/<name>/files (and the terminal output
+ * with transcript.txt), or rewrite the snapshot when tests run with --update-snapshots.
  */
-function assert_matches_fixture(string $fixture, string $projectDir, ?string $transcript = null): void
+function assert_matches_snapshot(string $snapshot, string $projectDir, ?string $transcript = null): void
 {
-    $fixtureDir = FIXTURE_DIR . '/' . $fixture;
-    $actual     = normalize_project_dir(read_tree($projectDir), $projectDir);
+    $snapshotDir = SNAPSHOT_DIR . '/' . $snapshot;
+    $actual      = normalize_project_dir(read_tree($projectDir), $projectDir);
 
-    if ($GLOBALS['updateFixtures'] ?? false) {
-        delete_tree($fixtureDir . '/files');
+    if ($GLOBALS['updateSnapshots'] ?? false) {
+        delete_tree($snapshotDir . '/files');
         foreach ($actual as $path => $content) {
-            $target = $fixtureDir . '/files/' . $path;
+            $target = $snapshotDir . '/files/' . $path;
             if (!is_dir(dirname($target))) {
                 mkdir(dirname($target), 0755, true);
             }
             file_put_contents($target, $content);
         }
         if ($transcript !== null) {
-            file_put_contents($fixtureDir . '/transcript.txt', $transcript);
+            file_put_contents($snapshotDir . '/transcript.txt', $transcript);
         }
 
         return;
     }
 
-    $expected = read_tree($fixtureDir . '/files');
-    assert_same(array_keys($expected), array_keys($actual), "file list differs from fixture {$fixture}");
+    $expected = read_tree($snapshotDir . '/files');
+    assert_same(array_keys($expected), array_keys($actual), "file list differs from snapshot {$snapshot}");
 
     foreach ($expected as $path => $content) {
-        if ($path === '.lando.yml') {
-            $content        = strip_accepted_lando_comments($content);
-            $actual[$path]  = strip_accepted_lando_comments($actual[$path]);
-        }
         if ($content !== $actual[$path]) {
-            fail("{$fixture}/{$path} differs from the fixture:\n" . first_difference($content, $actual[$path]));
+            fail("{$snapshot}/{$path} differs from the snapshot:\n" . first_difference($content, $actual[$path]));
         }
     }
 
     if ($transcript !== null) {
-        $expectedTranscript = transcript_until_creation(file_get_contents($fixtureDir . '/transcript.txt'));
-        $transcript         = transcript_until_creation($transcript);
+        $expectedTranscript = file_get_contents($snapshotDir . '/transcript.txt');
         if ($expectedTranscript !== $transcript) {
-            fail("{$fixture} transcript differs from the fixture:\n" . first_difference($expectedTranscript, $transcript));
+            fail("{$snapshot} transcript differs from the snapshot:\n" . first_difference($expectedTranscript, $transcript));
         }
     }
 }
@@ -231,24 +227,3 @@ foreach (glob(LENV_ROOT . '/lib/*.php') as $file) {
     require_once $file;
 }
 
-/**
- * The .lando.yml differences the reorganization accepts: the saved `# lenv-...` choices, and the
- * descriptive comments that now come with the shared fragments.
- */
-function strip_accepted_lando_comments(string $content): string
-{
-    $content = preg_replace('/^# lenv-[a-z][a-z0-9-]*:.*\n/m', '', $content);
-
-    return preg_replace('/^  # (Email capture \(replaces real SMTP in dev\)|Database manager)\n/m', '', $content);
-}
-
-/**
- * The questions and the summary of `lenv new`, up to the confirmation. The list of written files
- * that follows is generated from the environment's file list.
- */
-function transcript_until_creation(string $transcript): string
-{
-    $end = strpos($transcript, 'Create this environment?');
-
-    return $end === false ? $transcript : substr($transcript, 0, $end);
-}

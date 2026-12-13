@@ -78,7 +78,7 @@ test('structure: lenv update on a project in the old format keeps its choices an
 });
 
 foreach (array_keys(fixture_cases()) as $fixture) {
-    test("structure: lenv rebuild on the old-format {$fixture} project writes the reference again", function () use ($fixture) {
+    test("structure: lenv rebuild on the old-format {$fixture} project writes what lenv new writes today", function () use ($fixture) {
         $cwd = scratch_dir();
         $dir = legacy_project($cwd, $fixture);
         // What rebuild does not touch: README.md (kept by default), the diagnostic pages, and
@@ -86,14 +86,8 @@ foreach (array_keys(fixture_cases()) as $fixture) {
         $result = run_lenv(['rebuild', 'legacy.lndo.site', '--yes'], $cwd);
 
         assert_same(0, $result['exit'], $result['output']);
-        $expected = strip_accepted_lando_comments(file_get_contents(FIXTURE_DIR . "/{$fixture}/files/.lando.yml"));
-        assert_same($expected, strip_accepted_lando_comments(file_get_contents($dir . '/.lando.yml')));
-        foreach (['.lando/php.ini', '.lando/ensure-db-creds.sh', 'docs/environment.md', 'docs/troubleshooting.md'] as $file) {
-            assert_same(
-                str_replace(FIXTURE_DIR_MARKER, $dir, file_get_contents(FIXTURE_DIR . "/{$fixture}/files/{$file}")),
-                file_get_contents($dir . '/' . $file),
-                $file
-            );
+        foreach (['.lando.yml', '.lando/php.ini', '.lando/ensure-db-creds.sh', 'docs/environment.md', 'docs/troubleshooting.md'] as $file) {
+            assert_same(file_get_contents(SNAPSHOT_DIR . "/{$fixture}/files/{$file}"), file_get_contents($dir . '/' . $file), $file);
         }
     });
 }

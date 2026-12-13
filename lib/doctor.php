@@ -77,6 +77,29 @@ function get_lando_version_status(): array
     return ['ok' => true, 'detail' => trim($result['output'])];
 }
 
+/**
+ * The Lando plugins the shared services need (shared/fragments/fragments.php) that the installed
+ * Lando does not have. An older Lando without @lando/mailpit fails at `lando start`.
+ */
+function get_lando_plugins_status(): array
+{
+    $result = run_host_command('lando config --path plugins --format json');
+    $plugins = json_decode($result['output'], true);
+    if ($result['exit'] !== 0 || !is_array($plugins)) {
+        return ['ok' => false, 'detail' => 'could not list the Lando plugins (lando config --path plugins)'];
+    }
+
+    $installed = array_column($plugins, 'name');
+    $required  = array_values(array_unique(array_filter(array_column(fragment_catalog(), 'plugin'))));
+    $missing   = array_diff($required, $installed);
+
+    if ($missing !== []) {
+        return ['ok' => false, 'detail' => 'missing ' . implode(', ', $missing) . ' — update Lando (https://docs.lando.dev/install)'];
+    }
+
+    return ['ok' => true, 'detail' => implode(', ', $required)];
+}
+
 function get_powershell_status(): array
 {
     if (!command_exists('powershell.exe')) {
@@ -151,6 +174,12 @@ function run_lando_doctor_checks(?array $project = null): int
     print_doctor_check('Lando', $lando['ok'], $lando['detail']);
     if (!$lando['ok']) {
         $issues++;
+    } else {
+        $plugins = get_lando_plugins_status();
+        print_doctor_check('Lando plugins', $plugins['ok'], $plugins['detail']);
+        if (!$plugins['ok']) {
+            $issues++;
+        }
     }
 
     if (is_wsl()) {

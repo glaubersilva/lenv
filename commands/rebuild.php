@@ -23,6 +23,8 @@ echo "\nKept unless you opt in below:\n";
 echo "  ○  README.md        — default: keep your existing file\n\n";
 echo "Custom edits in .lando.yml are also lost (extra services, tooling, overrides, etc.).\n\n";
 
+print_address_changes(file_get_contents($projectDir . '/.lando.yml'), render_lando_file($env, $values));
+
 $keepReadme = ask_confirm(
     $cli,
     "Keep existing README.md? (answer n to replace it with the template)",

@@ -1,0 +1,65 @@
+
+╔══════════════════════════════════════════╗
+║          New Lando Environment           ║
+╚══════════════════════════════════════════╝
+
+Project name (Lando app name and URL subdomain).
+  Example: mysite  →  https://mysite.lndo.site
+
+Project name: 
+  ⓘ  Press Enter to use default
+Folder name [fx-frankenphp.lndo.site]: 
+  ⓘ  Press Enter to use default. Options: 8.3, 8.2, 8.1, 8.0, 7.4
+PHP version [8.3]: 
+  ⓘ  Press Enter to use default. Options: mysql:8.0, mysql:5.7, mariadb:11.4, mariadb:10.6
+Database [mysql:8.0]: 
+  ⓘ  Press Enter to use default. Options: apache, nginx, litespeed, frankenphp
+  ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
+Webserver [apache]: 
+  ⓘ  Press Enter to use default. Options: off, debug
+Xdebug [off]: 
+┌─────────────────────────────────────────────────────────
+│  Summary
+├─────────────────────────────────────────────────────────
+│  App name:   fx-frankenphp
+│  Folder:     fx-frankenphp.lndo.site/
+│  PHP:        8.2
+│  Database:   mariadb:10.6
+│  Webserver:  frankenphp
+│  Xdebug:     debug
+├─────────────────────────────────────────────────────────
+│  URLs
+│    Site:       https://fx-frankenphp.lndo.site
+│    WP Admin:   https://fx-frankenphp.lndo.site/wp-admin
+│    phpMyAdmin: http://phpmyadmin.fx-frankenphp.lndo.site
+│    Mailpit:    http://mail.fx-frankenphp.lndo.site
+└─────────────────────────────────────────────────────────
+
+Create this environment? [y/n] [y]: 
+Creating environment...
+  ✔ .lando.yml
+  ✔ docker/
+  ✔ .lando/install-wp-config-https.php
+  ✔ .lando/ensure-db-creds.sh
+  ✔ .lando/ensure-dev-extensions.sh
+  ✔ .lando/ensure-wp-rewrites.sh
+  ✔ .lando/xdebug-on.sh
+  ✔ .lando/xdebug-off.sh
+  ✔ .lando/php.ini
+  ✔ README.md
+  ✔ docs/environment.md
+  ✔ docs/troubleshooting.md
+  ✔ docs/xdebug.md
+  ✔ lenv-phpinfo.php
+  ✔ lenv-xdebuginfo.php
+
+╔══════════════════════════════════════════╗
+║    Environment created successfully!     ║
+╚══════════════════════════════════════════╝
+
+Next steps:
+
+  cd fx-frankenphp.lndo.site
+  lando start
+  lando wp-install
+

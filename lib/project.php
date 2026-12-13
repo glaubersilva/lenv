@@ -150,6 +150,41 @@ function project_urls(array $env, array $values): array
     return $urls;
 }
 
+/**
+ * The hostnames a .lando.yml registers in its `proxy:` section, without ports.
+ */
+function proxy_hosts(string $lando): array
+{
+    if (!preg_match('/^proxy:\n((?:[ #].*\n|\n)*)/m', $lando, $m)) {
+        return [];
+    }
+
+    preg_match_all('/^\s+- ([^\s:]+)/m', $m[1], $hosts);
+
+    return $hosts[1];
+}
+
+/**
+ * List the addresses that stop answering and the new ones, when a .lando.yml is about to change.
+ */
+function print_address_changes(string $before, string $after): void
+{
+    $gone  = array_diff(proxy_hosts($before), proxy_hosts($after));
+    $added = array_diff(proxy_hosts($after), proxy_hosts($before));
+    if ($gone === [] && $added === []) {
+        return;
+    }
+
+    echo "⚠️  Addresses change after lando rebuild -y:\n";
+    foreach ($gone as $host) {
+        echo "   ✖  http://{$host}  (stops answering)\n";
+    }
+    foreach ($added as $host) {
+        echo "   ✔  http://{$host}  (new)\n";
+    }
+    echo "\n";
+}
+
 function print_project_status(array $project): void
 {
     $env = load_environment($project['type']);

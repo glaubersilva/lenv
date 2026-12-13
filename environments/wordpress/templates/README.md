@@ -19,7 +19,7 @@ Docker Desktop → Settings → Resources → WSL Integration → enable Ubuntu.
 | Site       | https://__PROJECT_NAME__.lndo.site             | —                               |
 | WP Admin   | https://__PROJECT_NAME__.lndo.site/wp-admin    | admin / admin                   |
 | phpMyAdmin | http://phpmyadmin.__PROJECT_NAME__.lndo.site   | admin / admin                   |
-| Mailhog    | http://mailhog.__PROJECT_NAME__.lndo.site      | —                               |
+| Mailpit    | http://mail.__PROJECT_NAME__.lndo.site         | —                               |
 | PHP info   | https://__PROJECT_NAME__.lndo.site/lenv-phpinfo.php | — |
 | Xdebug info | https://__PROJECT_NAME__.lndo.site/lenv-xdebuginfo.php | — |
 

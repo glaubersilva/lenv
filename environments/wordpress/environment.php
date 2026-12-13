@@ -68,7 +68,7 @@ return [
 
     'template' => fn (array $v) => $templates . ($v['webserver'] === 'frankenphp' ? '/.lando.frankenphp.yml' : '/.lando.yml'),
 
-    'fragments' => fn (array $v) => ['mailhog', 'phpmyadmin'],
+    'fragments' => fn (array $v) => ['mailpit', 'phpmyadmin'],
 
     // Substitutions in every file this environment fills: the recipe's config keys, or the
     // FrankenPHP build arguments and services.

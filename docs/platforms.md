@@ -244,7 +244,7 @@ These are real differences users encounter but are outside what templates can fi
 
 Once `lando start` completes successfully:
 
-- URLs: `https://{name}.lndo.site`, phpMyAdmin, Mailhog (dots in `{name}` preserved when using current templates)
+- URLs: `https://{name}.lndo.site`, phpMyAdmin, Mailpit at `mail.{name}.lndo.site` (dots in `{name}` preserved when using current templates)
 - Credentials: `admin` / `admin`
 - Commands: `lando wp`, `lando composer`, `lando wp-install`
 - Host CLI: `lenv status`, `lenv update`, `lenv rebuild`, `lenv remove`, `lenv doctor`, `lenv fix`, `lenv xdebug`

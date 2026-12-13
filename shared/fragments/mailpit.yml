@@ -1,0 +1,10 @@
+proxy:
+  mail:
+    - mail.__PROJECT_NAME__.lndo.site
+
+services:
+  # Email capture (replaces real SMTP in dev)
+  mail:
+    type: mailpit
+    mailFrom:
+      - appserver

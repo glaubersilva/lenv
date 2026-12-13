@@ -441,6 +441,11 @@ function e2e_step_start(E2eContext $ctx): void
 
 function e2e_step_email(E2eContext $ctx): void
 {
+    $ui = http_request(e2e_mail_url($ctx) . '/');
+    if ($ui['status'] !== 200) {
+        throw new E2eFailure('the mail catcher at ' . e2e_mail_url($ctx) . " returned {$ui['status']} {$ui['error']}");
+    }
+
     $subject = 'lenv-e2e ' . bin2hex(random_bytes(4));
     ($ctx->spec['send_email'])($ctx, $subject);
     e2e_wait(60, fn () => e2e_mail_has($ctx, $subject), "the email '{$subject}' in the mail catcher");
@@ -451,16 +456,29 @@ function e2e_step_email(E2eContext $ctx): void
 }
 
 /**
- * True when the mail catcher of the project holds a message whose raw JSON mentions $needle.
+ * The mail catcher answers on mail.<project>.lndo.site, whatever the tool (decision 1 of the plan).
+ */
+function e2e_mail_url(E2eContext $ctx): string
+{
+    return 'http://' . $ctx->host('mail');
+}
+
+/**
+ * True when the project's Mailpit finds a message matching $needle (Mailpit's search API).
  */
 function e2e_mail_has(E2eContext $ctx, string $needle): bool
 {
-    $response = http_request('http://' . $ctx->host('mailhog') . '/api/v2/messages?limit=50');
+    $response = http_request(e2e_mail_url($ctx) . '/api/v1/search?query=' . rawurlencode('"' . $needle . '"'));
     if ($response['status'] !== 200) {
-        throw new E2eFailure("mail API returned {$response['status']} {$response['error']}");
+        throw new E2eFailure("Mailpit search API returned {$response['status']} {$response['error']}");
     }
 
-    return str_contains($response['body'], $needle);
+    $json = json_decode($response['body'], true);
+    if (!is_array($json) || !isset($json['messages']) || !is_array($json['messages'])) {
+        throw new E2eFailure('the mail API did not answer like Mailpit: ' . substr($response['body'], 0, 200));
+    }
+
+    return count($json['messages']) > 0;
 }
 
 function e2e_step_db_tool(E2eContext $ctx): void

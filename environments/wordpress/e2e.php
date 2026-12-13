@@ -45,6 +45,14 @@ return [
         e2e_lando($ctx, 'wp eval ' . escapeshellarg($php), 180);
     },
 
+    // WordPress's own mail: the password reset email of the admin user.
+    'extra_email_checks' => [
+        function (E2eContext $ctx): void {
+            e2e_lando($ctx, 'wp eval ' . escapeshellarg('retrieve_password("admin");'), 180);
+            e2e_wait(60, fn () => e2e_mail_has($ctx, 'Password Reset'), 'the password reset email in the mail catcher');
+        },
+    ],
+
     'db_tool' => fn (E2eContext $ctx) => [
         'tool'      => 'phpmyadmin',
         'subdomain' => 'phpmyadmin',

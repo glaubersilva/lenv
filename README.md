@@ -15,7 +15,7 @@ Every project created by `lenv new` is a self-contained Lando stack:
 | **WordPress** | Core installed via `lando wp-install`, pretty permalinks, `WP_DEBUG` enabled |
 | **Database** | MySQL or MariaDB (configurable), plus a `wordpress_tests` database for PHPUnit |
 | **phpMyAdmin** | Web UI at `http://phpmyadmin.mysite.lndo.site` — credentials `admin` / `admin` |
-| **Mailhog** | Captures all outgoing email at `http://mailhog.mysite.lndo.site` |
+| **Mailpit** | Captures all outgoing email at `http://mail.mysite.lndo.site` |
 | **Xdebug** | Off by default; enable with `lenv update` or `lenv xdebug on` |
 | **IDE integration** | `PHP_IDE_CONFIG` and path mappings pre-configured for PhpStorm / VS Code |
 | **WP-CLI & Composer** | `lando wp` and `lando composer` run inside the container with the project's PHP version |
@@ -30,7 +30,7 @@ Every project created by `lenv new` is a self-contained Lando stack:
 | Site | `https://mysite.lndo.site` | — |
 | WP Admin | `https://mysite.lndo.site/wp-admin` | `admin` / `admin` |
 | phpMyAdmin | `http://phpmyadmin.mysite.lndo.site` | `admin` / `admin` |
-| Mailhog | `http://mailhog.mysite.lndo.site` | — |
+| Mailpit | `http://mail.mysite.lndo.site` | — |
 
 Project names can include dots (e.g. `local.mysite`) when a plugin requires a `local.*` domain for licensing.
 

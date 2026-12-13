@@ -37,6 +37,7 @@ echo "└───────────────────────�
 if (isset($env['update_warnings'])) {
     echo $env['update_warnings']($project, $values);
 }
+print_address_changes(file_get_contents($projectDir . '/.lando.yml'), render_lando_file($env, $values));
 
 if (!ask_confirm($cli, "Apply changes?")) {
     abort("Aborted.");
