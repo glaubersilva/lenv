@@ -17,6 +17,7 @@ lenv/
     prompt.php            <- questions, confirmations, command-line options
     project.php           <- find a project, read and write its saved choices, lenv status
     template.php          <- apply templates and fragments, write a project's files
+    services.php          <- the shared services: fragment catalog, database tool rule
     environments.php      <- find and load environments, ask their questions, check their rules
     lando.php             <- call Lando for a project
     xdebug.php            <- runtime Xdebug state (environments that declare `xdebug`)
@@ -27,18 +28,27 @@ lenv/
     wordpress/
       environment.php     <- the definition (see below)
       e2e.php             <- the environment's end-to-end checks (tests/e2e.php)
+      README.md           <- the environment's options, addresses and known issues
       templates/          <- everything that goes into a WordPress project
         .lando.yml            <- recipe template (apache, nginx, litespeed)
         .lando.frankenphp.yml <- FrankenPHP custom appserver template
         docker/               <- FrankenPHP Dockerfile, Caddyfile, entrypoint
         .lando/               <- WordPress scripts (wp-config HTTPS, DB creds, uopz, rewrites)
-        README.md             <- project README template
-        docs/environment.md   <- environment configuration guide
+        README.md             <- the project's .lando/README.md
+        docs/environment.md   <- the project's .lando/docs/environment.md
         lenv-phpinfo.php, lenv-xdebuginfo.php <- diagnostic pages served from the web root
+    laravel/
+      environment.php, e2e.php, README.md
+      templates/
+        .lando.yml            <- laravel recipe template
+        .lando/laravel-install.sh <- lando laravel-install
+        .lando/compose.vite.yml   <- publishes the Vite port from the PHP container only
+        README.md             <- the project's .lando/README.md
   shared/
-    fragments/            <- shared services written once: mail catcher and database tools
-      fragments.php       <- kind, label and subdomain of each fragment
+    fragments/            <- shared services written once: Mailpit, Adminer, phpMyAdmin, pgAdmin
+      fragments.php       <- the catalog: kind, label, subdomain, engines, plugin, files
       <name>.yml          <- the fragment: a `proxy:` and a `services:` section
+      adminer-password.php, pgadmin-servers.json <- files the fragments bring into .lando/
     php/                  <- what any PHP environment uses
       php.php             <- the Xdebug question and the php.ini / Xdebug files
       php.ini, php-xdebug.ini, xdebug-on.sh, xdebug-off.sh, docs/xdebug.md
@@ -75,7 +85,8 @@ The rules of the organization:
 | `template` | `fn (array $values): string` — the Landofile template for these answers |
 | `fragments` | `fn (array $values): array` — the shared services to insert (`shared/fragments/`) |
 | `apply` | Substitutions applied to every file the environment fills |
-| `files` | `fn (array $values): array` — the files per group: `lando` (new, update, rebuild), `readme`, `docs` (new, rebuild) and `extras` (new) |
+| `files` | `fn (array $values): array` — the files per group: `lando` (new, update, rebuild), `docs` (new, rebuild: `.lando/README.md` and `.lando/docs/`) and `extras` (new only) |
+| `legacy_files` | Files an older lenv wrote in the project root; `lenv rebuild` lists the ones that exist and leaves them |
 | `urls`, `next_steps` | What the `lenv new` summary and `lenv status` show, and the steps after `lando start` |
 | `update_warnings` | What `lenv update` warns before applying |
 | `legacy_values` | How to read a `.lando.yml` written before lenv saved its choices |
@@ -128,6 +139,21 @@ Each fragment in `shared/fragments/<name>.yml` has a `proxy:` and a `services:` 
 environment's `fragments` lists which ones a project gets; their bodies replace the markers, in
 that order.
 
+The catalog, `shared/fragments/fragments.php`, describes each fragment:
+
+| Key | Meaning |
+|---|---|
+| `kind` | `mail` or `dbtool`. Every fragment of a kind answers on the same subdomain (`mail.`, `db.`), so changing the tool never changes the address |
+| `label`, `subdomain` | What `lenv new` and `lenv status` show |
+| `engines` | For a database tool, the database engines it manages. `db_tool_options()` (`lib/services.php`) builds the database tool question from it |
+| `plugin` | The Lando plugin the service type needs; `lenv doctor` checks it |
+| `files` | Files the fragment brings into `.lando/` (Adminer's Password plugin, pgAdmin's servers file) |
+
+Each database tool keeps its own Lando service name (`adminer`, `phpmyadmin`, `pgadmin`), on
+the shared `db.` address. Lando mounts a home volume per service at `/var/www`, where
+phpMyAdmin and Adminer keep their code; under one shared name, a switch kept serving the
+previous tool.
+
 ## Updating templates
 
 Changes to templates only affect **future** projects. For existing projects, use:
@@ -139,8 +165,10 @@ lenv rebuild [folder]
 Then inside the project: `lando rebuild -y`
 
 > `lenv rebuild` rewrites the `lando` and `docs` file groups from the templates and reapplies the
-> project's saved choices, so any other custom `.lando.yml` edits are lost. It asks before
-> overwriting `README.md` (default: keep existing file).
+> project's saved choices, so any other custom `.lando.yml` edits are lost. Everything it writes
+> is `.lando.yml` or inside `.lando/`, which belong to lenv; the rest of the project is never
+> touched. Before applying, it lists the addresses that change and the old root files an older
+> lenv wrote.
 
 ## Commands (implementation)
 
@@ -150,7 +178,7 @@ Then inside the project: `lando rebuild -y`
 | `lenv status` | Show the project type, URLs, saved choices and Xdebug state (`[folder]` optional) |
 | `lenv update` | Ask the environment's questions again with the current answers as defaults; rewrites the `lando` group |
 | `lenv rebuild` | Rewrites the `lando` and `docs` groups; keeps `README.md` unless you opt in to replace it |
-| `lenv remove` | Runs `lando destroy`, then deletes the project folder; asks for confirmation (default: no) |
+| `lenv remove` | Runs `lando destroy`, removes the Docker volumes Lando leaves for services an update removed, then deletes the project folder; asks for confirmation (default: no) |
 | `lenv doctor` | Check Docker/Lando/WSL readiness; orphan build-engine `.exe` files are warnings only |
 | `lenv fix` | WSL2 recovery wrapper (clean orphans, `lando update`, then `lando start`) |
 | `lenv xdebug` | Toggle or inspect Xdebug in the running container (`on`, `off`, `status`) |
@@ -172,7 +200,35 @@ For `xdebug`, the folder comes after the action: `lenv xdebug status mysite.lndo
 
 Validation helpers (`validate_project_name`, `validate_folder_name`) live in `lib/project.php`. Project names allow dots (e.g. for `local.*` domains required by some plugin licenses).
 
-## Web server templates: recipe vs FrankenPHP
+## Adding an environment
+
+An environment is a folder in `environments/`. The common code finds it by itself: `lenv new`
+lists it (and asks the type first, once there are two or more), and `tests/e2e.php` builds its
+combinations from the definition.
+
+1. **Create `environments/<name>/environment.php`** returning the definition (table above).
+   Start from `environments/laravel/environment.php`. Declare only what the environment needs;
+   the common code never names an environment, and a test fails if `commands/` or `lib/` does.
+2. **Write the questions** with the options that work today. Reuse the shared ones: the database
+   tool (`db_tool_question()`), and for PHP environments the Xdebug question and the PHP files
+   from `shared/php/php.php` (require it). Add `rules` for combinations that do not work.
+3. **Write the Landofile template** in `templates/.lando.yml`, with `__PROJECT_NAME__`, an
+   explicit `proxy:` for the site (Lando's default proxy drops dots from the name), and the
+   `# lenv-fragments: proxy` and `# lenv-fragments: services` markers.
+4. **List the files** of each group in `files` (scripts in `.lando/`, `.lando/README.md` and
+   `.lando/docs/`), the `urls`, the `next_steps`, the `update_warnings`, and `supports`
+   (`xdebug` for PHP).
+5. **Write `environments/<name>/e2e.php`**: `install`, `check_site`, `send_email`, `db_tool`,
+   `status_lines`, `update_change`, `expected_files`, the `smoke` cases, `fixed` and `exclude`,
+   and `extra_steps` for checks only this environment has. Start from the Laravel one.
+6. **Add tests** to `tests/unit/` (what `lenv new` writes, the options) and a snapshot.
+7. **Run** `php tests/run.php`, then `php tests/e2e.php --type=<name> --list` to see the
+   combinations and `php tests/e2e.php smoke --type=<name>` to check them. An option goes into
+   the definition only after it passes end to end.
+8. **Document** the environment in `environments/<name>/README.md` and add a row to the
+   Environments table of the main README.
+
+## WordPress: web server templates, recipe vs FrankenPHP
 
 The WordPress environment picks one of two Landofile templates (`template` in `environments/wordpress/environment.php`):
 
@@ -196,7 +252,7 @@ LiteSpeed remains in the recipe template but is **experimental** on Lando 3.26.x
 
 FrankenPHP may return **404** for 10–30 seconds after `lando start` while the appserver warms up — documented in `README.md` and `shared/templates/docs/troubleshooting.md`.
 
-## HTTPS behind Lando proxy
+## WordPress: HTTPS behind Lando proxy
 
 Lando terminates TLS at the edge proxy. The browser uses `https://`, but the appserver often receives plain HTTP on an internal port (especially FrankenPHP on `:8080`).
 

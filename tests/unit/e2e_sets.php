@@ -50,6 +50,27 @@ foreach (environment_names() as $type) {
     });
 }
 
-test('e2e sets: WordPress has 168 combinations (5 PHP x 4 databases x 3 tools x 3 webservers, minus FrankenPHP with PHP 7.4)', function () {
-    assert_same(168, count(e2e_all_combinations('wordpress')));
+test('e2e sets: WordPress has 144 combinations (5 PHP x 4 databases x 3 tools x 3 webservers, minus FrankenPHP below PHP 8.2)', function () {
+    assert_same(144, count(e2e_all_combinations('wordpress')));
+});
+
+test('e2e sets: the cleanup removes the Lando certificates of its own project, and nothing else', function () {
+    $home = scratch_dir();
+    mkdir($home . '/.lando/certs', 0755, true);
+    foreach (['appserver.lenve2e99.crt', 'mail.lenve2e99.key', 'appserver.lenve2e9.crt', 'appserver.give.crt', 'LandoCA.crt'] as $file) {
+        touch($home . '/.lando/certs/' . $file);
+    }
+
+    $realHome = getenv('HOME');
+    putenv('HOME=' . $home);
+    try {
+        $ctx = new E2eContext(scratch_dir(), ['type' => 'wordpress'], [], 99, scratch_dir());
+        e2e_cleanup_leftovers($ctx);
+    } finally {
+        putenv('HOME=' . $realHome);
+    }
+
+    $left = array_values(array_diff(scandir($home . '/.lando/certs'), ['.', '..']));
+    sort($left);
+    assert_same(['LandoCA.crt', 'appserver.give.crt', 'appserver.lenve2e9.crt'], $left);
 });

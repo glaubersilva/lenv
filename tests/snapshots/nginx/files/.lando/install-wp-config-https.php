@@ -13,7 +13,8 @@ if (!is_readable($file)) {
 
 $content = file_get_contents($file);
 
-if (str_contains($content, 'HTTP_X_FORWARDED_PROTO')) {
+// strpos, not str_contains: this runs in the container, which may be PHP 7.4.
+if (strpos($content, 'HTTP_X_FORWARDED_PROTO') !== false) {
     exit(0);
 }
 

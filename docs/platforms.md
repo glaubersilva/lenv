@@ -28,6 +28,36 @@ Both platforms share the same templates. Differences are handled inside the cont
 
 `lenv new` and `lenv update` support all four options. Switching to or from FrankenPHP replaces `.lando.yml` and syncs or removes `docker/`.
 
+The table above is the WordPress environment. The Laravel PHP environment offers Apache and
+Nginx on Lando's `laravel` recipe (see `environments/laravel/README.md`).
+
+### Email and database tool (shared services)
+
+Every environment gets the same two shared services, written once in `shared/fragments/`:
+
+| Service | Since this version | Before |
+|---|---|---|
+| Email capture | **Mailpit** (`type: mailpit`, service `mail`, `mailFrom: appserver`) at `mail.{name}.lndo.site`. Works with the recipe appservers and with the FrankenPHP custom appserver | MailHog at `mailhog.{name}.lndo.site` |
+| Database tool | A choice: **Adminer** (default), **phpMyAdmin** (MySQL, MariaDB), **pgAdmin** (PostgreSQL) or none, always at `db.{name}.lndo.site` | phpMyAdmin, always, at `phpmyadmin.{name}.lndo.site` |
+
+Notes behind the templates:
+
+- The proxy line for Mailpit needs no port; Adminer answers on 8080, phpMyAdmin and pgAdmin on 80.
+- Each database tool keeps its own service name (`adminer`, `phpmyadmin`, `pgadmin`) on the shared
+  `db.` address: Lando mounts a home volume per service at `/var/www`, where phpMyAdmin and
+  Adminer keep their code, so a shared service name kept serving the old tool after a switch.
+- Lando's Postgres accepts any password, and Adminer refuses such servers. lenv mounts
+  Adminer's `Password` plugin: the password `lenv` is checked by Adminer, which connects without
+  one. MySQL and MariaDB logins (`admin`/`admin`, `laravel`/`laravel`) work as usual.
+- pgAdmin runs in desktop mode (no login). The database is registered from
+  `.lando/pgadmin-servers.json`, for the desktop user (`pgadmin4@pgadmin.org`).
+- Lando's phpMyAdmin service signs in by itself, as root.
+- `lenv doctor` checks that Lando has `@lando/mailpit` and `@lando/phpmyadmin`.
+- `lando destroy` keeps the home volume of a service that an update removed; `lenv remove`
+  deletes those too.
+
+These were checked on Linux only (Lando 3.26.9, Docker 29.10); WSL2 and macOS were not tested.
+
 ### Project names with dots
 
 Lando's default recipe proxy strips dots from the app name (`local.mysite` → `localmysite.lndo.site`). lenv registers `proxy.appserver: __PROJECT_NAME__.lndo.site` in the wordpress recipe template so the documented URL matches WordPress `siteurl` / `home`. FrankenPHP already used an explicit appserver proxy.

@@ -57,7 +57,7 @@ opens without it too, from the last `npm run build`.
 | Database console | PostgreSQL: `lando psql -d laravel` (`lando psql` alone opens another, empty database). MySQL/MariaDB: `lando mysql laravel` |
 | Xdebug at runtime | `lenv xdebug on` / `lenv xdebug off` |
 | Reverb (with Reverb) | `lando reverb` — the WebSocket server, on port 8080 behind `wss://reverb.__PROJECT_NAME__.lndo.site` |
-| Redis (with Redis) | `lando redis-cli` — the cache and the queue live in the `cache` service |
+| Redis (with Redis) | `lando ssh -s cache -c redis-cli` — the cache (database 1) and the queue live in the `cache` service |
 | Project settings | `lenv status`, `lenv update` (PHP, database, database tool, webserver, Redis, Reverb, Xdebug), then `lando rebuild -y` |
 
 ## Database

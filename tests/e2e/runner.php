@@ -764,6 +764,11 @@ function e2e_cleanup_leftovers(E2eContext $ctx): void
     // lando destroy keeps images built from a Dockerfile (FrankenPHP); a later run with the
     // same name would start the stale image instead of building the current Dockerfile.
     shell_exec("docker images -q --filter {$label} | xargs -r docker rmi -f >/dev/null 2>&1");
+
+    // It also keeps the certificates it made for each service: <service>.<project>.crt/.key.
+    foreach (glob(getenv('HOME') . '/.lando/certs/*.' . e2e_compose_project($ctx) . '.{crt,key}', GLOB_BRACE) as $cert) {
+        @unlink($cert);
+    }
 }
 
 /** Last-resort cleanup when lenv remove failed or the run was interrupted. */

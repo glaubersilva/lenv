@@ -6,7 +6,8 @@ require_once LENV_DIR . '/shared/php/php.php';
 
 $templates = __DIR__ . '/templates';
 
-$frankenphpPhp = ['8.3', '8.2', '8.1', '8.0'];
+// dunglas/frankenphp publishes images for PHP 8.2 and newer only.
+$frankenphpPhp = ['8.3', '8.2'];
 
 $printLitespeedWarning = function (): void {
     echo "\n⚠️  LiteSpeed warning\n";
@@ -62,7 +63,7 @@ return [
         [
             'keys'  => ['php', 'webserver'],
             'check' => fn (array $v) => $v['webserver'] === 'frankenphp' && !in_array($v['php'], $frankenphpPhp, true)
-                ? 'FrankenPHP requires PHP 8.0 or newer. Choose from: ' . implode(', ', $frankenphpPhp)
+                ? 'FrankenPHP requires PHP 8.2 or newer. Choose from: ' . implode(', ', $frankenphpPhp)
                 : null,
         ],
     ],

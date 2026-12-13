@@ -1,49 +1,50 @@
-# lenv - local WordPress dev environments with Lando.
+# lenv - local dev environments with Lando.
 
 > **Early development:** `lenv` is experimental and under active development. Expect breaking changes, rough edges, and docs that may lag behind the code.
 
-CLI and templates for spinning up complete local WordPress development environments with [Lando](https://lando.dev).
+`lenv` is short for "Lando environments": a CLI and templates that spin up complete local
+development environments with [Lando](https://lando.dev). `lenv new` asks what you want, writes
+the project folder, and `lando start` brings it up — with HTTPS, email capture, a database tool
+and Xdebug ready.
 
-Run `lenv new` to scaffold a project folder (e.g. `mysite.lndo.site`), then `cd` into it and run `lando start` and `lando wp-install` — you get a working WordPress site with database tools, email capture, debugging, and WP-CLI ready to go.
+## Environments
 
-## What each environment includes
+| Environment | What you get | Install the app with | Docs |
+|---|---|---|---|
+| **WordPress** | Lando's `wordpress` recipe with Apache, Nginx or LiteSpeed, or a FrankenPHP appserver; MySQL or MariaDB | `lando wp-install` | [environments/wordpress/README.md](environments/wordpress/README.md) |
+| **Laravel PHP** | Lando's `laravel` recipe with Apache or Nginx, Node for Vite, PostgreSQL, MySQL or MariaDB, optional Redis and Reverb | `lando laravel-install` (options go to the Laravel installer) | [environments/laravel/README.md](environments/laravel/README.md) |
 
-Every project created by `lenv new` is a self-contained Lando stack:
+`lenv new` asks the type first (WordPress by default). Each environment is a folder in
+[`environments/`](environments/); adding one is described in
+[docs/architecture.md](docs/architecture.md#adding-an-environment).
+
+## What every environment includes
 
 | Component | Description |
 |---|---|
-| **WordPress** | Core installed via `lando wp-install`, pretty permalinks, `WP_DEBUG` enabled |
-| **Database** | MySQL or MariaDB (configurable), plus a `wordpress_tests` database for PHPUnit |
-| **Database tool** | Adminer (default), phpMyAdmin or none, at `http://db.mysite.lndo.site` |
-| **Mailpit** | Captures all outgoing email at `http://mail.mysite.lndo.site` |
-| **Xdebug** | Off by default; enable with `lenv update` or `lenv xdebug on` |
+| **HTTPS** | `https://<name>.lndo.site`, with a certificate the host trusts after `lenv cert` |
+| **Mailpit** | Captures every email the app sends, at `http://mail.<name>.lndo.site` |
+| **Database tool** | Adminer (default), phpMyAdmin (MySQL and MariaDB) or pgAdmin (PostgreSQL), or none — always at `http://db.<name>.lndo.site` |
+| **Xdebug** | Off by default; `lenv xdebug on/off` at runtime, or `lenv update` for the default |
 | **IDE integration** | `PHP_IDE_CONFIG` and path mappings pre-configured for PhpStorm / VS Code |
-| **WP-CLI & Composer** | `lando wp` and `lando composer` run inside the container with the project's PHP version |
-| **Dev PHP extensions** | `uopz` (for plugin test suites) installed automatically; Git `safe.directory` configured for WSL bind mounts |
-| **Diagnostic pages** | `lenv-phpinfo.php` and `lenv-xdebuginfo.php` in the project root |
-| **Project docs** | `README.md` with URLs and credentials; `docs/troubleshooting.md`, `docs/xdebug.md`, and `docs/environment.md` |
+| **Project docs** | `.lando/README.md` with the URLs, credentials and commands, and `.lando/docs/` with troubleshooting and Xdebug guides |
 
-### URLs and credentials (example: `mysite`)
-
-| Service | URL | Credentials |
-|---|---|---|
-| Site | `https://mysite.lndo.site` | — |
-| WP Admin | `https://mysite.lndo.site/wp-admin` | `admin` / `admin` |
-| Database tool | `http://db.mysite.lndo.site` | Adminer: server `database`, `admin` / `admin`. phpMyAdmin signs in by itself |
-| Mailpit | `http://mail.mysite.lndo.site` | — |
+lenv keeps its own files in `.lando/` (README, guides and scripts), so the project root stays
+yours. Only WordPress's two diagnostic pages (`lenv-phpinfo.php`, `lenv-xdebuginfo.php`) live
+in the root, which is served.
 
 Project names can include dots (e.g. `local.mysite`) when a plugin requires a `local.*` domain for licensing.
 
 ## Requirements
 
-- [PHP CLI](https://www.php.net) — the `lenv` script itself is a PHP script; only `php-cli` is needed on the host (WordPress runs inside Lando containers):
+- [PHP CLI](https://www.php.net) — the `lenv` script itself is a PHP script; only `php-cli` is needed on the host (WordPress, Laravel and their tools run inside Lando containers):
   - Ubuntu / Debian / Mint: `sudo apt install php-cli`
   - Fedora: `sudo dnf install php-cli`
   - macOS (Homebrew): `brew install php`
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 - [Lando](https://lando.dev)
 
-**Windows:** WSL2 with **Ubuntu** and Docker Desktop WSL integration enabled (Settings → Resources → WSL Integration). If WSL ↔ Windows interop breaks (`UtilAcceptVsock`), see [`scripts/windows/`](scripts/windows/) and each project's `docs/troubleshooting.md`.
+**Windows:** WSL2 with **Ubuntu** and Docker Desktop WSL integration enabled (Settings → Resources → WSL Integration). If WSL ↔ Windows interop breaks (`UtilAcceptVsock`), see [`scripts/windows/`](scripts/windows/) and each project's `.lando/docs/troubleshooting.md`.
 
 > **Troubleshooting:** if `lenv` fails with ``/usr/bin/env: ‘php’: No such file or directory``, PHP is not installed on the host — see [Requirements](#requirements).
 
@@ -76,63 +77,43 @@ Not sure which shell you use? Run `echo $SHELL` — it will say `/bin/zsh` or `/
 ## Quick start
 
 ```bash
-lenv new                  # interactive — see Environment options below
+lenv new                  # asks the type (WordPress or Laravel PHP), the name and the settings
 cd mysite.lndo.site
-lando start               # day-to-day start
-lando wp-install          # download WordPress, create DB, run initial setup
+lando start
+lando wp-install          # WordPress
+lando laravel-install --react --pest --npm   # Laravel PHP: options go to the Laravel installer
 ```
 
-If `lando start` fails on WSL2 (especially after a Docker Desktop update), run `lenv doctor` then `lenv fix`.
+Then open `https://mysite.lndo.site`. If `lando start` fails on WSL2 (especially after a Docker
+Desktop update), run `lenv doctor` then `lenv fix`.
 
-Then open `https://mysite.lndo.site` to verify the install.
+Every question can be answered as an option, for scripts and AI agents:
 
-## Environment options
-
-`lenv new` and `lenv update` prompt for the same settings. Press Enter to accept the default shown in brackets.
-
-| Setting | Default (`lenv new`) | Options | Notes |
-|---|---|---|---|
-| **Project name** | — | lowercase letters, numbers, hyphens, dots | Becomes the Lando app name and `{name}.lndo.site` URL |
-| **Folder name** | `{name}.lndo.site` | letters, numbers, hyphens, dots, underscores | Where the project is created on disk |
-| **PHP** | `8.3` | `8.3`, `8.2`, `8.1`, `8.0`, `7.4` | FrankenPHP requires **8.0+** |
-| **Database** | `mysql:8.0` | `mysql:8.0`, `mysql:5.7`, `mariadb:11.4`, `mariadb:10.6` | Changing engine in `lenv update` **destroys data** |
-| **Database tool** | `adminer` | `adminer`, `phpmyadmin`, `none` | Always at `http://db.{name}.lndo.site`. A project created before this option keeps phpMyAdmin |
-| **Webserver** | `apache` | `apache`, `nginx`, `litespeed`, `frankenphp` | See below |
-| **Xdebug** | `off` | `off`, `debug` | Use `lenv xdebug on/off` at runtime without rebuild |
-
-### Webservers
-
-| Value | How it runs |
-|---|---|
-| `apache` | Lando `wordpress` recipe (`config.via: apache`) |
-| `nginx` | Lando `wordpress` recipe (`config.via: nginx`) |
-| `litespeed` | Lando `wordpress` recipe (`config.via: litespeed`) — **experimental** on Lando 3.26.x; lenv warns before applying |
-| `frankenphp` | Custom `type: lando` appserver with `docker/frankenphp/` (Caddy + FrankenPHP) |
-
-Switching to or from **FrankenPHP** replaces `.lando.yml` and adds or removes `docker/`. Other webserver changes replace `.lando.yml` only.
-
-After `lenv update`, run `lando rebuild -y` inside the project. Use `lenv rebuild` first if you need the latest templates from this repo.
-
-## Known issues
-
-### LiteSpeed on Lando 3.26.x
-
-The Lando `wordpress` recipe lists `litespeed` as a `via` option, but **Lando 3.26.x currently fails** when building a LiteSpeed environment. `lando rebuild` typically ends with:
-
-```
-TypeError: Cannot read properties of undefined (reading 'version')
+```bash
+lenv new --type=laravel --name=myapp --database=postgres:16 --db-tool=pgadmin --redis=yes --yes
+lenv update myapp.lndo.site --db-tool=adminer --yes
+lenv remove myapp.lndo.site --yes
 ```
 
-`lenv new` and `lenv update` show a warning and ask for confirmation before applying LiteSpeed (default: no). Prefer **apache**, **nginx**, or **frankenphp** unless you have verified LiteSpeed works on your Lando version.
+`--yes` accepts the default of every question that was not given. An option the chosen
+environment does not ask is refused.
 
-### FrankenPHP — 404 right after `lando start`
+## Upgrading a project from an older lenv
 
-FrankenPHP takes a few seconds to become ready after containers start. Until then:
+Run `lenv rebuild` in the project (it lists what changes and asks first), then `lando rebuild -y`:
 
-- Opening the site in the browser may return **404**
-- `lando start` may report the appserver healthcheck as **`[404]`** in the vitals table
-
-This is a **startup timing issue**, not a broken project. Wait 10–30 seconds and refresh — the site should load normally. If it still fails after a minute, check `lando logs -s appserver`.
+- **Email:** MailHog becomes Mailpit, and its address changes once more, from
+  `mailhog.<name>.lndo.site` to `mail.<name>.lndo.site`.
+- **Database tool:** the project keeps phpMyAdmin, now at `db.<name>.lndo.site`
+  (`phpmyadmin.<name>.lndo.site` stops answering). Switch to Adminer with
+  `lenv update --db-tool=adminer`.
+- **Files:** lenv's README and guides are now written to `.lando/README.md` and `.lando/docs/`.
+  The old `README.md` and `docs/` in the project root are left as they are; delete them by hand
+  if you did not edit them.
+- **Settings:** the choices are saved as `# lenv-...` comments at the top of `.lando.yml`.
+- **Nginx:** the site hostname now goes to the container that serves HTTP, which fixes
+  intermittent 502 errors.
+- Custom edits in `.lando.yml` are lost, as before.
 
 ## CLI commands
 
@@ -143,7 +124,17 @@ lenv status                  # from inside the project folder
 lenv status mysite.lndo.site # from the parent directory
 ```
 
-Commands that support `[folder]`: **`status`**, **`update`**, **`rebuild`**, **`remove`**, **`doctor`**, **`fix`**, and **`xdebug`** (folder comes after `on`, `off`, or `status`). **`new`** and **`cert`** do not — `new` creates a project interactively and `cert` operates on the host's Lando certificates.
+| Command | What it does |
+|---|---|
+| `lenv new` | Create an environment: the type, the name, the folder and the environment's settings |
+| `lenv status [folder]` | Show the type, the addresses, the settings and the runtime Xdebug state |
+| `lenv update [folder]` | Change the settings of a project (not its type); then `lando rebuild -y` |
+| `lenv rebuild [folder]` | Rewrite `.lando.yml` and `.lando/` from the current templates, keeping the settings; then `lando rebuild -y` |
+| `lenv remove [folder]` | `lando destroy`, the Docker volumes it leaves, and the project folder. Asks first (default: no) |
+| `lenv doctor [folder]` | Check Docker, Lando, the Lando plugins lenv needs, and WSL2 interop |
+| `lenv fix [folder]` | WSL2 recovery: clean orphans, `lando update`, then `lando start` |
+| `lenv cert [status]` | Trust the Lando CA so `https://*.lndo.site` is valid HTTPS |
+| `lenv xdebug <on\|off\|status> [folder]` | Toggle or inspect Xdebug in the running container |
 
 ### `lenv cert [status]`
 
@@ -169,29 +160,9 @@ On Linux, Chromium/Edge do **not** read `/etc/ssl/certs` — they use the NSS da
 
 > **Firefox** keeps its own certificate store. Even after `lenv cert`, import `LandoCA.crt` manually under Settings → Privacy & Security → Certificates → View Certificates → Authorities. The command prints these steps.
 
-### `lenv new`
-
-Create a new environment interactively — prompts for all settings in [Environment options](#environment-options).
-
-### `lenv status [folder]`
-
-Show the current project configuration (PHP, database, webserver, Xdebug) and runtime Xdebug state when Lando is running.
-
-### `lenv update [folder]`
-
-Change any [Environment options](#environment-options) on an existing project. Run `lando rebuild -y` inside the project afterward.
-
-### `lenv rebuild [folder]`
-
-Re-apply the latest `.lando.yml`, `.lando/php.ini`, `.lando/*.sh`, and `docs/*.md` templates to an existing project, preserving its current settings. Asks whether to keep `README.md` (default: yes). Run `lando rebuild -y` inside the project afterward.
-
-### `lenv remove [folder]`
-
-Permanently remove a project: runs `lando destroy`, then deletes the project folder. Asks for confirmation (default: no).
-
 ### `lenv doctor [folder]`
 
-Check host and project readiness: Docker, Lando version, PowerShell/wslvar on WSL2, and orphan `.exe` files (shown as a warning only — not a blocking error). Run this when `lando start` fails with *Could not automatically start Docker* even though Docker Desktop is running.
+Check host and project readiness: Docker, Lando version, the Lando plugins the shared services need (`@lando/mailpit`, `@lando/phpmyadmin`), PowerShell/wslvar on WSL2, and orphan `.exe` files (shown as a warning only — not a blocking error). Run this when `lando start` fails with *Could not automatically start Docker* even though Docker Desktop is running.
 
 ### `lenv fix [folder]`
 
@@ -215,9 +186,17 @@ lenv xdebug status mysite.lndo.site # from the parent directory
 
 Requires `lando start` to be running. To change the default for new containers, use `lenv update` and run `lando rebuild -y`.
 
+## Testing
+
+`php tests/run.php` checks the logic in seconds, without Lando. `php tests/e2e.php smoke` (or
+`pairs`, or a filter such as `--type=laravel --webserver=nginx`) creates real environments,
+checks them and destroys them. See [docs/testing.md](docs/testing.md).
+
 ## Documentation
 
-- [docs/architecture.md](docs/architecture.md) — repository layout, templates, and how updates propagate to existing projects
+- [environments/wordpress/README.md](environments/wordpress/README.md) and [environments/laravel/README.md](environments/laravel/README.md) — options, addresses and known issues of each environment
+- [docs/architecture.md](docs/architecture.md) — repository layout, environment definitions, fragments, and how to add an environment
 - [docs/platforms.md](docs/platforms.md) — WSL vs macOS differences and why templates are built the way they are
+- [docs/testing.md](docs/testing.md) — the two layers of tests
 
-Each generated project also includes its own `README.md` and `docs/` with troubleshooting, Xdebug setup, and environment configuration.
+Each generated project also includes `.lando/README.md` and `.lando/docs/` with troubleshooting, Xdebug setup and environment configuration.

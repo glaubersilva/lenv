@@ -7,14 +7,14 @@ lenv update              # from inside the project folder
 lenv update mysite.lndo.site   # from the parent directory
 ```
 
-This walks you through changing PHP version, database, webserver, and Xdebug interactively,
+This walks you through changing PHP version, database, database tool, webserver, and Xdebug interactively,
 then updates `.lando.yml` and tells you when to run `lando rebuild -y`.
 
 Other host-side commands:
 
 | Command | Purpose |
 |---|---|
-| `lenv status [folder]` | Show current PHP, database, webserver, and Xdebug settings |
+| `lenv status [folder]` | Show current PHP, database, database tool, webserver, and Xdebug settings |
 | `lenv update [folder]` | Change PHP, database, webserver, or Xdebug setting |
 | `lenv rebuild [folder]` | Re-apply lenv templates; then run `lando rebuild -y` |
 | `lenv remove [folder]` | Destroy the Lando app and delete the project folder |
@@ -152,7 +152,7 @@ Select `frankenphp` in `lenv new` or `lenv update`. lenv scaffolds a custom `typ
 - `docker/dev/Caddyfile` — webroot at `/app`
 - `docker/dev/entrypoint.sh` — waits for database, starts FrankenPHP
 
-FrankenPHP requires **PHP 8.0+**. After creating or switching to FrankenPHP:
+FrankenPHP requires **PHP 8.2+** (dunglas/frankenphp has no image for older PHP). After creating or switching to FrankenPHP:
 
 ```bash
 lando rebuild -y
@@ -177,7 +177,7 @@ Set the persistent default with `lenv update`, then `lando rebuild -y`.
 
 Project names can include dots (e.g. `local.mysite`) when a plugin license requires a `local.*` domain. The site URL is always `https://{name}.lndo.site`.
 
-lenv registers an explicit `proxy.appserver` hostname so Lando routes the dotted URL correctly. Always use the URL documented in this project's README — not Lando's auto-generated hostname with dots stripped (e.g. `localmysite` instead of `local.mysite`).
+lenv registers an explicit `proxy.appserver` hostname so Lando routes the dotted URL correctly. Always use the URL documented in this project's `.lando/README.md` — not Lando's auto-generated hostname with dots stripped (e.g. `localmysite` instead of `local.mysite`).
 
 ---
 

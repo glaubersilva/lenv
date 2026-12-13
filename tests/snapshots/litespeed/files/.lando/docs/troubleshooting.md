@@ -31,7 +31,7 @@ lenv rebuild
 lando rebuild -y
 ```
 
-Confirm `lando info` lists `https://{your-name}.lndo.site` under appserver URLs. Always browse the **documented** URL from this README.
+Confirm `lando info` lists `https://{your-name}.lndo.site` under appserver URLs. Always browse the **documented** URL from `.lando/README.md`.
 
 ---
 
