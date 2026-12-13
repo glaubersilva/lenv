@@ -126,15 +126,16 @@ starts.
 
 ## Git
 
-Lenv's files are `.lando.yml` and `.lando/`. To keep them out of git on this machine only, without
+Lenv's files are `__LANDO_FILE__` and `.lando/`. To keep them out of git on this machine only, without
 changing the app's `.gitignore`:
 
 ```bash
-printf '.lando.yml\n.lando/\n' >> .git/info/exclude
+printf '__LANDO_FILE__\n.lando/\n' >> .git/info/exclude
 ```
 
 `.git/info/exclude` works like `.gitignore`, but stays in your clone. It cannot hide a file git
-already tracks: if the repository versions its own `.lando.yml`, leave that one out of the line.
+already tracks: if Lenv replaced the app's own `.lando.yml` (`--replace-lando-file`), leave that one
+out of the line.
 
 ## Guides
 

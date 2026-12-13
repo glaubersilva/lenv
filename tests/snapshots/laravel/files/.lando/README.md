@@ -134,7 +134,8 @@ printf '.lando.yml\n.lando/\n' >> .git/info/exclude
 ```
 
 `.git/info/exclude` works like `.gitignore`, but stays in your clone. It cannot hide a file git
-already tracks: if the repository versions its own `.lando.yml`, leave that one out of the line.
+already tracks: if Lenv replaced the app's own `.lando.yml` (`--replace-lando-file`), leave that one
+out of the line.
 
 ## Guides
 

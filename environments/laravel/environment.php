@@ -101,6 +101,9 @@ $questions = function (array $answers): array {
     ];
 };
 
+// The options an existing app is offered, for the suggestions read from its files.
+$offered = array_map(fn ($q) => $q['options'], array_intersect_key($questions(['existing' => 'yes']), array_flip(['php', 'database', 'webserver', 'node'])));
+
 return [
     'name'  => 'laravel',
     'label' => 'Laravel PHP',
@@ -187,14 +190,15 @@ return [
 
     'next_steps' => ['lando laravel-install      # asks how the app draws its screens; or: --ui=inertia-react --pest --npm'],
 
-    // lenv new --existing: Lenv's files added to an app that already exists.
+    // lenv new --existing: Lenv's files added to an app that already exists. With the app's own
+    // .lando.yml, Lenv's additions go to .lando.local.yml (lib/overlay.php).
     'existing' => [
-        'check'      => fn (string $dir) => laravel_existing_check($dir),
-        'suggest'    => fn (string $dir) => laravel_existing_suggest(
-            $dir,
-            array_map(fn ($q) => $q['options'], array_intersect_key($questions(['existing' => 'yes']), array_flip(['php', 'database', 'webserver', 'node'])))
-        ),
-        'next_steps' => ['lando laravel-setup        # dependencies, .env pointed at Lando, app key, front end build, migrations'],
+        'check'            => fn (string $dir) => laravel_existing_check($dir),
+        'suggest'          => fn (string $dir) => laravel_existing_suggest($dir, $offered),
+        'check_lando_file' => fn (string $team) => laravel_check_lando_file($team),
+        'team_values'      => fn (string $team) => laravel_team_values($team, $offered)['values'],
+        'config_keys'      => ['php' => 'php', 'database' => 'database', 'webserver' => 'via', 'xdebug' => 'xdebug', 'redis' => 'cache'],
+        'next_steps'       => ['lando laravel-setup        # dependencies, .env pointed at Lando, app key, front end build, migrations'],
     ],
 
     'update_warnings' => function (array $old, array $new): string {

@@ -98,7 +98,7 @@ The rules of the organization:
 | `update_warnings` | What `lenv update` warns before applying |
 | `legacy_values` | How to read a `.lando.yml` written before Lenv saved its choices |
 | `supports` | Common commands the environment supports, e.g. `xdebug` |
-| `existing` | Optional. Support for `lenv new --existing` (Lenv's files added to an app that already exists): `check` (`fn (string $dir): ?string`, an error when the folder is not such an app), `suggest` (`fn (string $dir): array`, the suggested answers and a note on where each came from) and `next_steps`. The questions receive `existing => 'yes'` in their answers, and may offer more options then (legacy versions, not covered by the end-to-end tests) |
+| `existing` | Optional. Support for `lenv new --existing` (Lenv's files added to an app that already exists): `check` (`fn (string $dir): ?string`, an error when the folder is not such an app), `suggest` (`fn (string $dir): array`, the suggested answers and a note on where each came from) and `next_steps`. The questions receive `existing => 'yes'` in their answers, and may offer more options then (legacy versions, not covered by the end-to-end tests). For an app with its own `.lando.yml` (see below): `check_lando_file` (`fn (string $team): ?string`, an error when Lenv cannot add to that file), `team_values` (`fn (string $team): array`, the answers the team's file sets) and `config_keys` (`[question => Lando config key]`) |
 
 ## Saved choices: the `# lenv-...` comments
 
@@ -116,7 +116,19 @@ name: mysite
 
 A project made with `lenv new --existing` also gets `# lenv-existing: yes`, which keeps its
 environment's options for existing apps on `update` and `rebuild`. `lenv status`, `update` and
-`rebuild` read them back. A file without them (written by an older
+`rebuild` read them back.
+
+**An app with its own `.lando.yml`** (`lib/overlay.php`). Lenv's Landofile is then
+`.lando.local.yml`, which Lando reads after `.lando.yml`; Lenv finds a project by the
+`# lenv-type:` comment in it. It is Lenv's full Landofile cut down to what it adds: no `recipe:`,
+in `config:` only the keys the team's file does not set and the local overrides, and without the
+shared services (by service name) and tooling the team's file already has. The proxy addresses
+stay, so Lenv's address of a service the team has reaches the team's service. The answers the
+team's file sets (`team_values`) follow it on every read, except the ones named in
+`# lenv-overrides:`, the answers that differed from the team's file when they were last written.
+With `--replace-lando-file`, Lenv's Landofile is `.lando.yml` and the team's is kept in
+`.lando/original.lando.yml`; `update` and `rebuild` compare that copy with `git show
+HEAD:.lando.yml` first, and stop when they differ unless a yes is typed on the terminal. A file without them (written by an older
 Lenv) is read by the default environment's `legacy_values`, and gets the comments on the next
 `lenv update` or `lenv rebuild`.
 
@@ -176,8 +188,9 @@ lenv rebuild [folder]
 Then inside the project: `lando rebuild -y`
 
 > `lenv rebuild` rewrites the `lando` and `docs` file groups from the templates and reapplies the
-> project's saved choices, so any other custom `.lando.yml` edits are lost. Everything it writes
-> is `.lando.yml` or inside `.lando/`, which belong to Lenv; the rest of the project is never
+> project's saved choices, so any other custom edits of Lenv's Landofile are lost. Everything it
+> writes is Lenv's Landofile (`.lando.yml`, or `.lando.local.yml` in an app with its own
+> `.lando.yml`) or inside `.lando/`, which belong to Lenv; the rest of the project is never
 > touched. Before applying, it lists the addresses that change and the old root files an older
 > Lenv wrote.
 
@@ -185,11 +198,11 @@ Then inside the project: `lando rebuild -y`
 
 | Command | What it does |
 |---|---|
-| `lenv new` | Wizard — asks the type (when there is more than one environment), name, folder and the environment's questions; writes the project. With `--existing`, writes Lenv's files into an app that already exists, with the environment's suggestions as defaults; an app's own `.lando.yml` is replaced only with `--replace-lando-file`, and kept in `.lando/original.lando.yml` |
+| `lenv new` | Wizard — asks the type (when there is more than one environment), name, folder and the environment's questions; writes the project. With `--existing`, writes Lenv's files into an app that already exists, with the environment's suggestions as defaults; in an app with its own `.lando.yml`, Lenv's Landofile is `.lando.local.yml`, and the team's file is replaced only with `--replace-lando-file`, and kept in `.lando/original.lando.yml` |
 | `lenv status` | Show the project type, URLs, saved choices and Xdebug state (`[folder]` optional) |
 | `lenv update` | Ask the environment's questions again with the current answers as defaults; rewrites the `lando` and `docs` groups, so the project README shows the new answers |
 | `lenv rebuild` | Rewrites the `lando` and `docs` groups with the saved answers. A `README.md` or `docs/` in the project root is never touched |
-| `lenv remove` | Runs `lando destroy`, removes what it leaves (the Docker volumes of services an update removed, the images built from a Dockerfile, the app's certificates in `~/.lando/certs`), then deletes the project folder without following symbolic links; asks for confirmation (default: no). It stops before deleting anything when `lando` is missing or `lando destroy` fails. For an app added with `lenv new --existing`, it removes only the files of the `lando` and `docs` groups, puts back `.lando/original.lando.yml` as `.lando.yml`, and keeps the folder |
+| `lenv remove` | Runs `lando destroy`, removes what it leaves (the Docker volumes of services an update removed, the images built from a Dockerfile, the app's certificates in `~/.lando/certs`), then deletes the project folder without following symbolic links; asks for confirmation (default: no). It stops before deleting anything when `lando` is missing or `lando destroy` fails. For an app added with `lenv new --existing`, it removes only the files of the `lando` and `docs` groups (`.lando.local.yml` included), puts back `.lando/original.lando.yml` as `.lando.yml` when there is one, and keeps the folder |
 | `lenv doctor` | Check Docker/Lando/WSL readiness; orphan build-engine `.exe` files are warnings only |
 | `lenv fix` | WSL2 recovery wrapper (clean orphans, `lando update`, then `lando start`) |
 | `lenv xdebug` | Toggle or inspect Xdebug in the running container (`on`, `off`, `status`) |

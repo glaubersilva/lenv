@@ -1,9 +1,12 @@
 <?php
-// Finding a project, and reading and writing the choices saved in its .lando.yml.
+// Finding a project, and reading and writing the choices saved in its Landofile.
 //
 // The choices live in `# lenv-<key>: <value>` comments right after the `name:` line. A file
 // written before Lenv saved them belongs to the default environment, which reads its old
 // format through the definition's `legacy_values`.
+//
+// Lenv's Landofile is .lando.yml, or .lando.local.yml in an app with its own .lando.yml (see
+// lib/overlay.php).
 
 function validate_project_name(string $name): bool
 {
@@ -24,22 +27,57 @@ function get_project_dir(string $folder): string
     return getcwd() . '/' . $folder;
 }
 
-function detect_current_project(): ?array
+/**
+ * The Landofile Lenv writes in $dir: .lando.local.yml when it holds Lenv's choices (an app with
+ * its own .lando.yml), otherwise .lando.yml. Null when there is neither.
+ */
+function lenv_lando_file(string $dir): ?string
 {
-    $cwd       = getcwd();
-    $landoFile = $cwd . '/.lando.yml';
-
-    if (!file_exists($landoFile)) {
-        return null;
+    $overlay = $dir . '/' . LANDO_OVERLAY_FILE;
+    if (is_file($overlay) && read_lenv_settings(file_get_contents($overlay)) !== []) {
+        return LANDO_OVERLAY_FILE;
     }
 
-    $values = read_project_values(file_get_contents($landoFile));
-
-    return array_merge(['dir' => $cwd, 'folder' => basename($cwd)], $values);
+    return is_file($dir . '/.lando.yml') ? '.lando.yml' : null;
 }
 
 /**
- * The saved `# lenv-<key>: <value>` comments of a .lando.yml.
+ * The name of Lenv's Landofile for a project's values.
+ */
+function lando_file_name(array $values): string
+{
+    return ($values['overlay'] ?? '') === 'yes' ? LANDO_OVERLAY_FILE : '.lando.yml';
+}
+
+/**
+ * The project in $dir: where it is, its type, name and answers. In an app with its own
+ * .lando.yml, the answers the team's file sets follow it ('followed' lists what changed).
+ */
+function read_project(string $dir): ?array
+{
+    $file = lenv_lando_file($dir);
+    if ($file === null) {
+        return null;
+    }
+
+    $values = read_project_values(file_get_contents($dir . '/' . $file));
+    if ($file === LANDO_OVERLAY_FILE) {
+        $env                = load_environment($values['type']);
+        $values['overlay']  = 'yes';
+        [$values, $followed] = follow_team_file($env, $values, (string) @file_get_contents($dir . '/.lando.yml'));
+        $values['followed'] = $followed;
+    }
+
+    return array_merge(['dir' => $dir, 'folder' => basename($dir)], $values);
+}
+
+function detect_current_project(): ?array
+{
+    return read_project(getcwd());
+}
+
+/**
+ * The saved `# lenv-<key>: <value>` comments of a Landofile.
  */
 function read_lenv_settings(string $content): array
 {
@@ -54,7 +92,7 @@ function read_lenv_settings(string $content): array
 }
 
 /**
- * The project type, name and every answer of its environment, read from a .lando.yml.
+ * The project type, name and every answer of its environment, read from its Landofile.
  */
 function read_project_values(string $content): array
 {
@@ -69,6 +107,10 @@ function read_project_values(string $content): array
     // existed. Its environment may offer more (older versions) than for a new app.
     if (($saved['existing'] ?? '') === 'yes') {
         $values['existing'] = 'yes';
+    }
+    // The answers that differ from the app's own .lando.yml on purpose (lib/overlay.php).
+    if (($saved['overrides'] ?? '') !== '') {
+        $values['overrides'] = explode(',', $saved['overrides']);
     }
     foreach (array_keys(environment_questions($env, $values)) as $key) {
         $question     = environment_questions($env, $values)[$key];
@@ -87,6 +129,9 @@ function lenv_settings_block(array $env, array $values): string
     if (($values['existing'] ?? '') === 'yes') {
         $block .= "# lenv-existing: yes\n";
     }
+    if (($values['overrides'] ?? []) !== []) {
+        $block .= '# lenv-overrides: ' . implode(',', $values['overrides']) . "\n";
+    }
     foreach (array_keys(environment_questions($env, $values)) as $key) {
         $block .= "# lenv-{$key}: {$values[$key]}\n";
     }
@@ -95,7 +140,7 @@ function lenv_settings_block(array $env, array $values): string
 }
 
 /**
- * Replace the saved choices of a .lando.yml with $block, right after the `name:` line.
+ * Replace the saved choices of a Landofile with $block, right after the `name:` line.
  */
 function write_lenv_settings(string $content, string $block): string
 {
@@ -119,7 +164,7 @@ function resolve_lenv_project(?string $folder, string $usage): array
         }
 
         $projectDir = get_project_dir($folder);
-        if (!is_dir($projectDir) || !file_exists($projectDir . '/.lando.yml')) {
+        if (!is_dir($projectDir) || lenv_lando_file($projectDir) === null) {
             abort("Project not found: {$folder}");
         }
 
@@ -136,9 +181,8 @@ function resolve_lenv_project(?string $folder, string $usage): array
 function load_lenv_project(?string $folder, string $usage): array
 {
     $project = resolve_lenv_project($folder, $usage);
-    $values  = read_project_values(file_get_contents($project['dir'] . '/.lando.yml'));
 
-    return array_merge($project, $values);
+    return array_merge(read_project($project['dir']), $project);
 }
 
 /**
@@ -159,7 +203,7 @@ function project_urls(array $env, array $values): array
 }
 
 /**
- * The hostnames a .lando.yml registers in its `proxy:` section, without ports.
+ * The hostnames a Landofile registers in its `proxy:` section, without ports.
  */
 function proxy_hosts(string $lando): array
 {
@@ -173,7 +217,7 @@ function proxy_hosts(string $lando): array
 }
 
 /**
- * List the addresses that stop answering and the new ones, when a .lando.yml is about to change.
+ * List the addresses that stop answering and the new ones, when a Landofile is about to change.
  */
 function print_address_changes(string $before, string $after): void
 {

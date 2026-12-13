@@ -16,8 +16,11 @@ echo "Current settings:\n\n";
 
 $values    = ['type' => $project['type'], 'name' => $project['name']];
 // An existing app (lenv new --existing) stays one: its environment may offer it more options.
-$values   += ask_environment_questions($env, $cli, $project, array_intersect_key($project, ['existing' => true]));
+// One with its own .lando.yml keeps its Lenv file in .lando.local.yml.
+$values   += ask_environment_questions($env, $cli, $project, array_intersect_key($project, ['existing' => true, 'overlay' => true]));
 $questions = environment_questions($env, $values);
+$landoFile = lando_file_name($values);
+$team      = ($values['overlay'] ?? '') === 'yes' ? (string) @file_get_contents($projectDir . '/.lando.yml') : null;
 
 $changed = array_filter(array_keys($questions), fn ($key) => $values[$key] !== ($project[$key] ?? null));
 
@@ -25,6 +28,8 @@ if ($changed === []) {
     echo "\nNo changes made.\n\n";
     exit(0);
 }
+
+guard_replaced_team_file($project, 'update');
 
 echo "\n";
 echo "┌─────────────────────────────────────────────────────────\n";
@@ -38,7 +43,11 @@ echo "└───────────────────────�
 if (isset($env['update_warnings'])) {
     echo $env['update_warnings']($project, $values);
 }
-print_address_changes(file_get_contents($projectDir . '/.lando.yml'), render_lando_file($env, $values));
+if ($team !== null) {
+    print_followed_team_changes($env, $values, $project['followed']);
+    print_overlay_overrides($env, $values, $team);
+}
+print_address_changes(file_get_contents($projectDir . '/' . $landoFile), render_project_lando_file($projectDir, $env, $values));
 print_legacy_files_note($env, $projectDir);
 
 if (!ask_confirm($cli, "Apply changes?")) {

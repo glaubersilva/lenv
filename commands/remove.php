@@ -11,6 +11,7 @@ $composeProject = lando_compose_project($project['name']);
 // An app that existed before Lenv (lenv new --existing): its folder is not Lenv's to delete.
 $existing     = ($project['existing'] ?? '') === 'yes';
 $originalFile = $project['dir'] . '/.lando/original.lando.yml';
+$landoFile    = lando_file_name($project);
 
 echo "Folder:   {$project['folder']}\n";
 echo "Path:     {$project['dir']}\n";
@@ -20,7 +21,8 @@ echo "  • run lando destroy (remove containers, networks, and Lando app state)
 echo "  • remove what lando destroy leaves: the Docker volumes and built images of the\n";
 echo "    Compose project \"{$composeProject}\", and the app's certificates in ~/.lando/certs\n";
 if ($existing) {
-    echo "  • remove Lenv's files (.lando.yml and what Lenv wrote in .lando/) and keep the app's files\n";
+    echo "  • remove Lenv's files ({$landoFile} and what Lenv wrote in .lando/) and keep the app's files"
+        . ($landoFile === LANDO_OVERLAY_FILE ? ", its own .lando.yml included" : '') . "\n";
     if (is_file($originalFile)) {
         echo "  • put back the app's own .lando.yml, from .lando/original.lando.yml\n";
     }

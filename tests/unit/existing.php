@@ -73,16 +73,10 @@ test('existing: a folder that does not exist is refused, and points at lenv new 
     assert_contains('Folder not found: app', $result['output']);
 });
 
-test('existing: an app with its own .lando.yml needs --replace-lando-file, and Lenv keeps a copy of it', function () {
+test('existing: --replace-lando-file replaces the app\'s own .lando.yml, and Lenv keeps a copy of it', function () {
     $cwd  = scratch_dir();
     $team = "name: gateway\nrecipe: laravel\nconfig:\n  php: '8.0'\n";
     $dir  = existing_laravel_app($cwd, 'app', ['.lando.yml' => $team]);
-
-    $refused = new_existing($cwd);
-    assert_same(1, $refused['exit']);
-    assert_contains('.lando.local.yml', $refused['output']);
-    assert_contains('--replace-lando-file', $refused['output']);
-    assert_same($team, file_get_contents($dir . '/.lando.yml'));
 
     $result = new_existing($cwd, ['--replace-lando-file']);
     assert_same(0, $result['exit'], $result['output']);

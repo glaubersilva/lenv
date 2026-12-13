@@ -57,7 +57,8 @@ A new option enters the tests by itself. Each environment's `e2e.php` lists what
 (LiteSpeed, which fails on Lando 3.26) and what is not multiplied (Xdebug). The legacy options of
 an existing Laravel app (`lenv new --existing`) are not in the combinations: the cases install a
 new app, which cannot run on them. They were checked by hand, and the logic tests cover how they
-are offered and how `lando laravel-setup` prepares an app.
+are offered, how `lando laravel-setup` prepares an app, and the `.lando.local.yml` of an app with
+its own `.lando.yml` (`tests/unit/overlay.php`).
 
 The screen choice of a Laravel case comes from `--installer-args` (`--ui=<choice>`, or a
 starter kit option; the default is `--react --phpunit --npm --no-boost`). When Chrome is on the

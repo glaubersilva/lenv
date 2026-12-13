@@ -118,21 +118,24 @@ environment follows what the app asks for, not Lenv's defaults:
 ```bash
 cd <sites-folder>                       # e.g. ~/Dev/sites, where the other projects are
 git clone <repository> <name>.lndo.site # the clone IS the project folder (or keep its own name and pass --folder=)
-lenv new --type=laravel --existing --name=<name> --yes
 cd <name>.lndo.site
-printf '.lando.yml\n.lando/\n' >> .git/info/exclude
+lenv new --existing --yes               # the name comes from the folder, the type is Laravel
+printf '<the line lenv new prints>' >> .git/info/exclude
 lando start
 lando laravel-setup
 lando artisan test
 ```
 
 - **Where the clone goes.** `lenv new --existing` never moves, copies or deletes the clone: it
-  writes `.lando.yml` and `.lando/` into `<name>.lndo.site` (or `--folder=`) in the current
-  directory, or into the current directory when you run it from inside the clone (there,
-  `lenv new --existing --yes` is enough: the name comes from the folder and the type is Laravel).
-  Clone it first; the whole repository is the project root.
+  writes into the current directory when you run it from inside the clone, or into
+  `<name>.lndo.site` (or `--folder=`) of the current directory. Clone it first; the whole
+  repository is the project root.
+- **What it writes.** `.lando.yml` and `.lando/` in an app without Lando files. In an app with its
+  own `.lando.yml` (the team's, tracked by git), `.lando.local.yml` and `.lando/`: Lando reads
+  `.lando.local.yml` after `.lando.yml`, and Lenv never touches the team's file. Copy the
+  `.git/info/exclude` line `lenv new` prints; it names the right files.
 - **Read what Lenv suggests.** `lenv new --existing` prints what the app asks for (PHP, database,
-  webserver, Node, Redis) and where each value came from: the app's own `.lando.yml`,
+  webserver, Xdebug, Node, Redis) and where each value came from: the app's own `.lando.yml`,
   `composer.json`, `composer.lock`, `.env.example`, `.nvmrc`. With `--yes` those are the answers.
   Check them against the app's CI (`.github/workflows/`) and its README, and give an option
   (`--php=8.0`, `--database=mysql:5.7`, `--node=18`) where they disagree.
@@ -140,10 +143,17 @@ lando artisan test
   MariaDB 10.6 besides the usual databases, and Node 18 to 24. They are legacy options: the
   end-to-end tests do not cover them. When the app needs a version Lenv does not offer, Lenv says
   so and uses the closest one; tell the human.
-- **An app with its own `.lando.yml`** is the team's setup. The default is to use it as it is
-  (`lando start`, with your changes in a `.lando.local.yml`). Use Lenv there only when asked, with
-  `--replace-lando-file`: Lenv keeps the team's file in `.lando/original.lando.yml`. Never commit
-  `.lando.yml` afterwards; `git restore .lando.yml` brings the team's back.
+- **An app with its own `.lando.yml`** is the team's setup, and its settings stay the team's:
+  `.lando.local.yml` sets only what the team's file does not, and services or tools the team
+  already has (its own mail catcher, say) stay the team's. After a `git pull` that changes the
+  team's file, run `lenv rebuild` and `lando rebuild -y`: Lenv follows it. A different PHP or
+  database through `lenv update` is a local override; Lenv warns, and you tell the human. Never
+  edit or commit the team's `.lando.yml`.
+- **`--replace-lando-file`** replaces the team's file with Lenv's (Lenv keeps a copy in
+  `.lando/original.lando.yml`): only when asked, or when Lenv refuses the team's file (a recipe
+  other than `laravel`, `lamp` or `lemp`). Never commit `.lando.yml` afterwards. When the team's
+  file changed in git since, `lenv rebuild` and `lenv update` stop and wait for a yes typed on the
+  terminal: hand that to the human.
 - **`lando laravel-setup`** installs the dependencies, points `.env` at Lando, generates the key,
   builds the front end and migrates. It lists the variables `config/` reads with no default that
   `.env` does not set: ask the human for those values, never invent them.
@@ -185,7 +195,8 @@ docker volume ls -q --filter label=com.docker.compose.project=<project>
 ```
 
 For an app added with `lenv new --existing`, `lenv remove` keeps the folder: it removes only
-Lenv's files and puts back the app's own `.lando.yml`.
+Lenv's files (`.lando.local.yml` included), leaves the team's `.lando.yml`, and puts it back after
+`--replace-lando-file`.
 
 **Only touch what you created.** Never remove, stop, rebuild or edit a project you did not make.
 

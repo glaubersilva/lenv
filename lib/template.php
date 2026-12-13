@@ -68,7 +68,7 @@ function remove_tree(string $dir): void
  */
 function apply_template(string $content, array $env, array $values, array $extra = []): string
 {
-    $content = str_replace(PLACEHOLDER, $values['name'], $content);
+    $content = str_replace([PLACEHOLDER, '__LANDO_FILE__'], [$values['name'], lando_file_name($values)], $content);
 
     if (isset($env['apply'])) {
         $content = $env['apply']($content, $values);
@@ -124,10 +124,11 @@ function insert_fragments(string $template, array $names): string
 }
 
 /**
- * The .lando.yml of a project: the environment's template, its fragments, the substitutions,
+ * Lenv's Landofile of a project: the environment's template, its fragments, the substitutions,
  * the environment's edits for these answers (`landofile`), and the saved choices at the top.
+ * In an app with its own .lando.yml ($team), only what Lenv adds to it (lib/overlay.php).
  */
-function render_lando_file(array $env, array $values, array $extra = []): string
+function render_lando_file(array $env, array $values, array $extra = [], ?string $team = null): string
 {
     $template = file_get_contents($env['template']($values));
     $template = insert_fragments($template, array_keys(project_services($env, $values)));
@@ -137,12 +138,29 @@ function render_lando_file(array $env, array $values, array $extra = []): string
         $content = $env['landofile']($content, $values);
     }
 
-    return write_lenv_settings($content, lenv_settings_block($env, $values));
+    if (($values['overlay'] ?? '') !== 'yes') {
+        return write_lenv_settings($content, lenv_settings_block($env, $values));
+    }
+
+    $values['overrides'] = overlay_overrides($env, $values, (string) $team);
+    $content             = write_lenv_settings($content, lenv_settings_block($env, $values));
+
+    return lando_overlay($env, $values, $content, (string) $team)['content'];
+}
+
+/**
+ * Lenv's Landofile for the project in $projectDir, as it would be written now.
+ */
+function render_project_lando_file(string $projectDir, array $env, array $values, array $extra = []): string
+{
+    $team = ($values['overlay'] ?? '') === 'yes' ? (string) @file_get_contents($projectDir . '/.lando.yml') : null;
+
+    return render_lando_file($env, $values, $extra, $team);
 }
 
 /**
  * The files an environment writes for $values, from the groups asked for, in order.
- * Each entry has a `dest` and one of: `lando` (the .lando.yml), `copy` (a file or folder),
+ * Each entry has a `dest` and one of: `lando` (Lenv's Landofile), `copy` (a file or folder),
  * `template` (a file filled by apply_template), `content` (a string) or `remove` (a folder).
  */
 function project_files(array $env, array $values, array $groups): array
@@ -151,7 +169,7 @@ function project_files(array $env, array $values, array $groups): array
     $entries = [];
     foreach ($groups as $group) {
         if ($group === 'lando') {
-            $entries[] = ['dest' => '.lando.yml', 'lando' => true];
+            $entries[] = ['dest' => lando_file_name($values), 'lando' => true];
             // Files a shared service needs next to the .lando.yml (e.g. pgAdmin's servers file).
             foreach (project_services($env, $values) as $service) {
                 foreach ($service['files'] ?? [] as $entry) {
@@ -244,7 +262,7 @@ function write_project_files(string $projectDir, array $env, array $values, arra
         }
 
         if (!empty($entry['lando'])) {
-            file_put_contents($target, render_lando_file($env, $values, $extra));
+            file_put_contents($target, render_project_lando_file($projectDir, $env, $values, $extra));
         } elseif (isset($entry['copy'])) {
             is_dir($entry['copy']) ? copy_tree($entry['copy'], $target) : copy($entry['copy'], $target);
         } elseif (isset($entry['template'])) {

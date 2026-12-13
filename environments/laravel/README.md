@@ -179,33 +179,108 @@ the folder a new project would have. Lenv's files go in that root, next to `arti
 `public/` is a folder of the repository. Do not clone it into `public/`, nor into another site.
 
 **Clone it where your sites are, as the project folder.** `lenv new --existing` does not move,
-copy or delete anything: it writes `.lando.yml` and `.lando/` into a folder of the current
-directory, and only there. The folder is `<name>.lndo.site` by default, the same as a new
-project, so clone it with that name:
+copy or delete anything: it writes its files into a folder of the current directory, and only
+there. The folder is `<name>.lndo.site` by default, the same as a new project. Run it from inside
+the clone, like the other `lenv` commands: when the current directory is a Laravel app, the
+folder is the current one, the name defaults to the folder's (`myapp.lndo.site` gives `myapp`),
+and `--existing` means Laravel, the one environment that takes it. Give `--name` when the folder
+name is not a valid project name, or to use another one.
+
+What Lenv writes depends on one thing: whether the repository has its own `.lando.yml`.
+
+### An app without its own `.lando.yml`
+
+Lenv writes `.lando.yml` and `.lando/`, as for a new project:
 
 ```bash
 cd ~/Dev/sites
-git clone <repository> myapp.lndo.site                  # the project folder: ~/Dev/sites/myapp.lndo.site
-lenv new --type=laravel --existing --name=myapp --yes   # writes Lenv's files into that folder
+git clone <repository> myapp.lndo.site       # the project folder: ~/Dev/sites/myapp.lndo.site
 cd myapp.lndo.site
-printf '.lando.yml\n.lando/\n' >> .git/info/exclude     # keeps Lenv's files out of git status
+lenv new --existing --yes                    # the same as --type=laravel --name=myapp --folder=.
+printf '.lando.yml\n.lando/\n' >> .git/info/exclude   # keeps Lenv's files out of git status
 lando start
 lando laravel-setup
 ```
 
-Or run it from inside the clone, like the other `lenv` commands. When the current directory is a
-Laravel app, Lenv adds itself there and asks less: the folder is the current one, the name
-defaults to the folder's (`myapp.lndo.site` gives `myapp`), and `--existing` means Laravel, the
-one environment that takes it:
+### An app with its own `.lando.yml`
 
-```bash
-cd ~/Dev/sites/myapp.lndo.site
-lenv new --existing --yes                # the same as --type=laravel --name=myapp --folder=.
-```
+The `.lando.yml` is the team's: it is tracked by git and changes with the app. Lenv never touches
+it. It writes its additions to `.lando.local.yml`, which
+[Lando reads after the `.lando.yml`](https://docs.lando.dev/landofile/), and its files to
+`.lando/`:
 
-Give `--name` when the folder name is not a valid project name, or to use another one.
+1. Clone the app where your sites are, as the project folder, and go into it:
 
-A clone with another folder name works too; name it with `--folder`, from the same directory:
+   ```bash
+   cd ~/Dev/sites
+   git clone <repository> myapp.lndo.site
+   cd myapp.lndo.site
+   ```
+
+2. Add Lenv. It reads the team's settings (PHP, database, webserver, Xdebug) as the answers, and
+   lists what `.lando.local.yml` adds:
+
+   ```bash
+   lenv new --existing --yes
+   ```
+
+   | `.lando.local.yml` has | |
+   |---|---|
+   | `name:` | The Lando app name: `myapp`, for `https://myapp.lndo.site` |
+   | Addresses | `myapp.lndo.site`, the database tool and the mail catcher, next to the team's |
+   | `config:` | Only what the team's file does not set (`cache: redis` with `--redis=yes`, say), and your local overrides |
+   | Services | Node and the Vite port in `appserver`, the database tool, Mailpit |
+   | Tooling | `npm`, `npx`, `node`, `laravel-setup`, `xdebug-on`, `xdebug-off` |
+
+   A service or a tool the team's file already has stays the team's. The gateway server, for one,
+   has its own MailHog service called `mail`: Lenv adds no Mailpit, and
+   `mail.myapp.lndo.site` opens the team's MailHog.
+
+3. Keep Lenv's files out of git, on this machine only:
+
+   ```bash
+   printf '.lando.local.yml\n.lando/\n' >> .git/info/exclude
+   ```
+
+4. Start the app and set it up:
+
+   ```bash
+   lando start
+   lando laravel-setup
+   ```
+
+**After a `git pull` that changes the team's `.lando.yml`,** run `lenv rebuild` and
+`lando rebuild -y`. Lenv follows the team's file: when the team moves to PHP 8.1, so does
+`.lando.local.yml`, and `lenv rebuild` says what changed.
+
+**A local override.** `lenv update --php=8.2` on an app whose `.lando.yml` says `8.0` writes
+`php: '8.2'` in `.lando.local.yml`: this machine runs 8.2, the team's file stays as it is, and
+Lenv warns that it is a local override. Lenv keeps it after a `git pull`, and
+`lenv update --php=8.0` (the team's value) ends it.
+
+**What Lenv cannot add to.** Its additions extend the `appserver` service of the `laravel`, `lamp`
+and `lemp` recipes. A `.lando.yml` with another recipe, or none, is refused: use it as it is
+(`lando start`), or replace it (below). A `.lando.local.yml` you already have is refused too:
+move it aside, run `lenv new --existing`, and bring your changes back into Lenv's file. Keep a
+copy: `lenv rebuild` rewrites it.
+
+### Replacing the app's `.lando.yml` (`--replace-lando-file`)
+
+The exception, for a team file Lenv cannot add to: `--replace-lando-file` writes Lenv's
+`.lando.yml` over the team's, and keeps a copy of the team's in `.lando/original.lando.yml`. Git
+sees `.lando.yml` as changed: never commit it, and leave it out of `.git/info/exclude` (git
+cannot hide a tracked file). `git restore .lando.yml` brings the team's back.
+
+A `git pull` that changes the team's file stops on Lenv's. After it, `lenv rebuild` and
+`lenv update` compare the copy with the `.lando.yml` in git, and stop when the team changed it:
+Lenv's file does not have the change. They go on when you type yes on the terminal (`--yes` does
+not answer it), or after you mark the change as seen with
+`git show HEAD:.lando.yml > .lando/original.lando.yml`. To follow the team's file instead: `lenv
+remove`, `git restore .lando.yml`, then `lenv new --existing`.
+
+### More about existing apps
+
+A clone with another folder name works too; name it with `--folder`, from the directory above it:
 
 ```bash
 cd ~/Dev/sites
@@ -233,8 +308,9 @@ where it came from:
 | PHP | The app's own `.lando.yml`, `config.platform.php` in `composer.json`, the lowest version `require.php` allows. Lenv also names the Laravel version in `composer.lock` and the PHP it runs on |
 | Database | The app's own `.lando.yml`, `DB_CONNECTION` in `.env.example` |
 | Webserver | The app's own `.lando.yml` |
+| Xdebug | The app's own `.lando.yml` (`true` is `debug`) |
 | Node | `.nvmrc` or `.node-version`, `engines.node` in `package.json` |
-| Redis | `CACHE_STORE`, `CACHE_DRIVER`, `QUEUE_CONNECTION` or `SESSION_DRIVER` set to `redis` in `.env.example` |
+| Redis | `cache:` in the app's own `.lando.yml`, then `CACHE_STORE`, `CACHE_DRIVER`, `QUEUE_CONNECTION` or `SESSION_DRIVER` set to `redis` in `.env.example` |
 | Reverb | `laravel/reverb` in `composer.json` |
 
 An option given on the command line wins over the suggestion. When the app asks for a version Lenv
@@ -263,13 +339,6 @@ Each Laravel version runs on these PHP versions
 | 12 | 8.2 to 8.5 |
 | 13 | 8.3 to 8.6 |
 
-**An app with its own `.lando.yml`.** It is the team's setup. You can use it as it is
-(`lando start`), with your own changes in a `.lando.local.yml`, which
-[Lando reads after the `.lando.yml`](https://docs.lando.dev/landofile/). To use Lenv instead, add
-`--replace-lando-file`: Lenv reads the team's settings as suggestions, replaces the file and
-keeps a copy in `.lando/original.lando.yml`. The file is tracked by git: do not commit Lenv's,
-and `git restore .lando.yml` brings the team's back.
-
 **`lando laravel-setup`**, in this order:
 
 1. `composer install`;
@@ -285,18 +354,21 @@ and `git restore .lando.yml` brings the team's back.
    set: the API keys of third-party services, whose values come from the team. Laravel's stock
    config files are left out.
 
-**`lenv remove`** on such an app runs `lando destroy` and removes what Lenv wrote (`.lando.yml` and
-its files in `.lando/`); it puts back the app's own `.lando.yml` when there was one, and keeps the
-folder with the app.
+**`lenv remove`** on such an app runs `lando destroy` and removes what Lenv wrote (`.lando.yml`
+or `.lando.local.yml`, and its files in `.lando/`), and keeps the folder with the app. The team's
+`.lando.yml` stays; after `--replace-lando-file`, Lenv puts its copy back.
 
 Run `lando laravel-setup` again after a `git pull` that changes dependencies or migrations. For later Mix builds,
 `lando ssh -c "NODE_OPTIONS=--openssl-legacy-provider npm run dev"` if `lando npm run dev` gives
 `ERR_OSSL_EVP_UNSUPPORTED`. `lando laravel-install` refuses a folder that has `artisan`.
 
 Checked by hand on 2026-12-13: the GiveWP gateway server, a Laravel 8 app with its own
-`.lando.yml` (PHP 8.0, MySQL 8.0, Nginx, Laravel Mix 6 with webpack 5.38), through
-`--existing --replace-lando-file` and `lando laravel-setup` (the Mix build on Node 24, the
-migrations, the site and its 65 tests passed), and a Laravel 13 app without Lando files.
+`.lando.yml` (PHP 8.0, MySQL 8.0, Nginx, MailHog, Laravel Mix 6 with webpack 5.38), with
+`.lando.local.yml` (the team's services and tools kept, `mail.<name>.lndo.site` on its MailHog,
+`lando laravel-setup` with the Mix build on Node 24 and the migrations, the site and its 65 tests;
+a PHP 8.1 local override, then back to 8.0; a change of the team's file followed by
+`lenv rebuild`; `lenv remove`, which left the clone as git had it) and with
+`--replace-lando-file`, and a Laravel 13 app without Lando files.
 
 ## Options
 

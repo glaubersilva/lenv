@@ -25,23 +25,55 @@ function laravel_existing_check(string $dir): ?string
 }
 
 /**
- * The keys of the `config:` section of a Lando file (`php`, `database`, `via`...).
+ * Whether Lenv can add to the app's own .lando.yml: its additions extend the `appserver` of the
+ * recipes built on LAMP and LEMP.
  */
-function laravel_lando_config(string $yaml): array
+function laravel_check_lando_file(string $team): ?string
 {
-    $config = [];
-    $inside = false;
-    foreach (explode("\n", $yaml) as $line) {
-        if (preg_match('/^config:\s*$/', $line)) {
-            $inside = true;
-        } elseif ($inside && preg_match('/^\S/', $line)) {
-            break;
-        } elseif ($inside && preg_match('/^\s+([a-z_]+):\s*[\'"]?([^\'"\s#]+)/', $line, $m)) {
-            $config[$m[1]] = $m[2];
-        }
+    $recipe = preg_match('/^recipe:\s*[\'"]?([^\'"\s#]+)/m', $team, $m) ? $m[1] : null;
+    if (in_array($recipe, ['laravel', 'lamp', 'lemp'], true)) {
+        return null;
     }
 
-    return $config;
+    return "The app's .lando.yml " . ($recipe !== null ? "uses the {$recipe} recipe" : 'uses no recipe')
+        . ": Lenv's additions need the laravel, lamp or lemp recipe.\n"
+        . "  Use the app's own Lando setup as it is (lando start), or replace it with Lenv's: --replace-lando-file.";
+}
+
+/**
+ * The answers the app's own .lando.yml sets, from its `config:` section:
+ * ['values' => [question => answer], 'notes' => where each came from].
+ */
+function laravel_team_values(string $team, array $offered): array
+{
+    $config = lando_section($team, 'config');
+    $values = [];
+    $notes  = [];
+
+    if (($config['php'] ?? '') !== '') {
+        $php = implode('.', array_slice(explode('.', $config['php']), 0, 2));
+        $values['php'] = laravel_closest_option($php, $offered['php']);
+        $notes[]       = "PHP {$php}, from the app's own .lando.yml" . ($values['php'] !== $php ? '. Lenv offers ' . implode(', ', $offered['php']) . ": using {$values['php']}" : '');
+    }
+    if (in_array($config['database'] ?? '', $offered['database'], true)) {
+        $values['database'] = $config['database'];
+        $notes[]            = "Database {$config['database']}, from the app's own .lando.yml";
+    }
+    if (in_array($config['via'] ?? '', $offered['webserver'], true)) {
+        $values['webserver'] = $config['via'];
+        $notes[]             = "Webserver {$config['via']}, from the app's own .lando.yml";
+    }
+    // Lando takes true for the debug mode.
+    $xdebug = ['true' => 'debug', 'debug' => 'debug', 'false' => 'off', 'off' => 'off'][$config['xdebug'] ?? ''] ?? null;
+    if ($xdebug !== null) {
+        $values['xdebug'] = $xdebug;
+    }
+    // The recipe's Redis service is called `cache`.
+    if (($config['cache'] ?? '') !== '') {
+        $values['redis'] = str_starts_with($config['cache'], 'redis') ? 'yes' : 'no';
+    }
+
+    return ['values' => $values, 'notes' => $notes];
 }
 
 /**
@@ -81,20 +113,19 @@ function laravel_closest_option(string $wanted, array $options): string
  */
 function laravel_existing_suggest(string $dir, array $offered): array
 {
-    $values = [];
-    $notes  = [];
-
-    $team     = is_file($dir . '/.lando.yml') ? laravel_lando_config(file_get_contents($dir . '/.lando.yml')) : [];
+    $team     = laravel_team_values((string) @file_get_contents($dir . '/.lando.yml'), $offered);
     $composer = json_decode((string) @file_get_contents($dir . '/composer.json'), true) ?: [];
     $lock     = json_decode((string) @file_get_contents($dir . '/composer.lock'), true) ?: [];
     $envFile  = (string) @file_get_contents($dir . '/.env.example');
     $env      = fn (string $key) => preg_match('/^' . $key . '=["\']?([^"\'\s#]*)/m', $envFile, $m) ? $m[1] : null;
 
-    // PHP: the team's Lando file, then the platform Composer resolves for, then the lowest
-    // version composer.json allows.
+    // The team's Lando file first; the app's other files for what it does not set.
+    [$values, $notes] = [$team['values'], $team['notes']];
+
+    // PHP: the platform Composer resolves for, then the lowest version composer.json allows.
     $php = null;
-    if (isset($team['php'])) {
-        [$php, $from] = [$team['php'], "the app's own .lando.yml"];
+    if (isset($values['php'])) {
+        // Set by the team's file.
     } elseif (isset($composer['config']['platform']['php'])) {
         [$php, $from] = [laravel_lowest_version($composer['config']['platform']['php']), 'config.platform.php in composer.json'];
     } elseif (isset($composer['require']['php']) && ($lowest = laravel_lowest_version($composer['require']['php'])) !== null) {
@@ -121,23 +152,15 @@ function laravel_existing_suggest(string $dir, array $offered): array
         }
     }
 
-    // The database: the team's Lando file, then the connection of .env.example.
+    // The database: the connection of .env.example.
     $byConnection = ['mysql' => 'mysql:8.0', 'mariadb' => 'mariadb:11.4', 'pgsql' => 'postgres:16'];
-    if (isset($team['database']) && in_array($team['database'], $offered['database'], true)) {
-        $values['database'] = $team['database'];
-        $notes[]            = "Database {$team['database']}, from the app's own .lando.yml";
-    } elseif (($connection = $env('DB_CONNECTION')) !== null) {
+    if (!isset($values['database']) && ($connection = $env('DB_CONNECTION')) !== null) {
         if (isset($byConnection[$connection])) {
             $values['database'] = $byConnection[$connection];
             $notes[]            = "Database {$values['database']}, from DB_CONNECTION={$connection} in .env.example (check the version production runs)";
         } else {
             $notes[] = "DB_CONNECTION={$connection} in .env.example: pick the database production runs with --database";
         }
-    }
-
-    if (isset($team['via']) && in_array($team['via'], $offered['webserver'], true)) {
-        $values['webserver'] = $team['via'];
-        $notes[]             = "Webserver {$team['via']}, from the app's own .lando.yml";
     }
 
     // Node: .nvmrc or .node-version, then package.json engines.
