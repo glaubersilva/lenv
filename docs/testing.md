@@ -75,7 +75,7 @@ headless and look for the data React put there; without Chrome they skip that pa
 | status | `lenv status` shows the choices | Same |
 | xdebug | `lenv xdebug on` / `off` change the runtime state — once per webserver of each environment | Same |
 | update | `lenv update` switches the database tool, `lando rebuild -y`, and the site, email and database checks run again — once per webserver of each environment | Same |
-| destroy | `lenv remove --yes`; no container, volume or folder left | Same |
+| destroy | `lenv remove --yes`; no container, volume, built image, certificate or folder left | Same |
 
 The migration case starts from `tests/fixtures/apache` (MailHog and phpMyAdmin on their old
 addresses): the old addresses answer, `lenv rebuild` brings it up to date (Mailpit on `mail.`,
@@ -96,10 +96,10 @@ as they were, and `lenv update` switches phpMyAdmin to Adminer.
 
 - Projects are named `lenv-e2e-<n>` and live in a temporary folder (`/tmp/lenv-e2e-<time>`),
   never in your sites folder. The run only destroys what it created, also when a check fails or
-  on Ctrl-C, and removes the images it built (FrankenPHP).
+  on Ctrl-C. The `destroy` step fails when `lenv remove` leaves a container, a volume, a built
+  image (FrankenPHP) or a Lando certificate; the run then removes them itself.
 - One case at a time: the Vite port and the Lando proxy are shared.
-- It finds `lando` in `PATH` or at `~/.lando/bin/lando`, and puts its folder in the `PATH` of
-  every command it runs (`lenv` itself calls `lando`).
+- It finds `lando` in `PATH` or at `~/.lando/bin/lando`, like Lenv itself.
 - Logs of the failed cases stay in `tests/e2e-logs/` (ignored by git); the others are deleted.
 - At the end it prints a table: every case, every step, passed (✔), failed (✖), not reached
   (-) or not run in that case (·). The exit code is 1 when a case failed.

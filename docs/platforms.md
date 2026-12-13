@@ -53,8 +53,9 @@ Notes behind the templates:
   `.lando/pgadmin-servers.json`, for the desktop user (`pgadmin4@pgadmin.org`).
 - Lando's phpMyAdmin service signs in by itself, as root.
 - `lenv doctor` checks that Lando has `@lando/mailpit` and `@lando/phpmyadmin`.
-- `lando destroy` keeps the home volume of a service that an update removed; `lenv remove`
-  deletes those too.
+- `lando destroy` keeps the home volume of a service that an update removed, the images built
+  from a Dockerfile (FrankenPHP) and the certificates it made in `~/.lando/certs`; `lenv remove`
+  deletes those too, by the app's Docker Compose project name.
 
 These were checked on Linux only (Lando 3.26.9, Docker 29.10); WSL2 and macOS were not tested.
 
@@ -69,7 +70,7 @@ Lando's default recipe proxy strips dots from the app name (`local.mysite` → `
 | `lenv status [folder]` | Project config; Xdebug shows `configured` vs `runtime` |
 | `lenv update [folder]` | Change PHP, database, webserver, Xdebug |
 | `lenv rebuild [folder]` | Re-sync templates from this repo |
-| `lenv remove [folder]` | `lando destroy` + delete project folder |
+| `lenv remove [folder]` | `lando destroy`, what it leaves behind, and the project folder |
 | `lenv doctor [folder]` | Preflight checks for Layer 1 issues (Docker, PowerShell); orphan `.exe` files are warnings only |
 | `lenv fix [folder]` | WSL2 recovery — clean orphans, `lando update`, then `lando start` |
 | `lenv cert [status]` | Trust the Lando CA in the host system store so `https://*.lndo.site` is valid HTTPS |

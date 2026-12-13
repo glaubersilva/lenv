@@ -89,6 +89,14 @@ function detect_platform_label(): string
     return $id !== '' ? ucfirst($id) . ' (Linux)' : 'Linux';
 }
 
+/**
+ * The user's home folder, where Lando keeps its own files (~/.lando).
+ */
+function home_dir(): string
+{
+    return getenv('HOME') ?: (string) ($_SERVER['HOME'] ?? '');
+}
+
 function command_exists(string $command): bool
 {
     $path = trim((string) shell_exec('command -v ' . escapeshellarg($command) . ' 2>/dev/null'));

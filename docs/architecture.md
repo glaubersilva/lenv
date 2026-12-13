@@ -178,7 +178,7 @@ Then inside the project: `lando rebuild -y`
 | `lenv status` | Show the project type, URLs, saved choices and Xdebug state (`[folder]` optional) |
 | `lenv update` | Ask the environment's questions again with the current answers as defaults; rewrites the `lando` group |
 | `lenv rebuild` | Rewrites the `lando` and `docs` groups; keeps `README.md` unless you opt in to replace it |
-| `lenv remove` | Runs `lando destroy`, removes the Docker volumes Lando leaves for services an update removed, then deletes the project folder; asks for confirmation (default: no) |
+| `lenv remove` | Runs `lando destroy`, removes what it leaves (the Docker volumes of services an update removed, the images built from a Dockerfile, the app's certificates in `~/.lando/certs`), then deletes the project folder without following symbolic links; asks for confirmation (default: no). It stops before deleting anything when `lando` is missing or `lando destroy` fails |
 | `lenv doctor` | Check Docker/Lando/WSL readiness; orphan build-engine `.exe` files are warnings only |
 | `lenv fix` | WSL2 recovery wrapper (clean orphans, `lando update`, then `lando start`) |
 | `lenv xdebug` | Toggle or inspect Xdebug in the running container (`on`, `off`, `status`) |

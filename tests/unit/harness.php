@@ -11,7 +11,7 @@ test('harness: a lenv run reaches the fake docker, finds no lando and has an emp
 
 test('harness: lenv remove asks the fake docker for the volumes, not the real one', function () {
     $cwd = scratch_dir();
-    $bin = fake_bin();
+    $bin = fake_bin(['lando']);
     run_lenv(['new', '--name=harness', '--yes'], $cwd, '', ['bin' => $bin]);
     run_lenv(['remove', 'harness.lndo.site', '--yes'], $cwd, '', ['bin' => $bin]);
 

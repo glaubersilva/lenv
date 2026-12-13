@@ -3,7 +3,7 @@
 
 function get_lando_ca_path(): ?string
 {
-    $home = getenv('HOME') ?: (string) ($_SERVER['HOME'] ?? '');
+    $home = home_dir();
     $path = $home . '/.lando/certs/LandoCA.crt';
 
     return is_file($path) ? $path : null;
@@ -52,7 +52,7 @@ function get_nssdb_path(): ?string
         return null;
     }
 
-    $home = getenv('HOME') ?: (string) ($_SERVER['HOME'] ?? '');
+    $home = home_dir();
     $db   = $home . '/.pki/nssdb';
 
     return is_dir($db) ? $db : null;

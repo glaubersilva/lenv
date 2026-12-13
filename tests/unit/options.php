@@ -120,7 +120,7 @@ test('options: lenv remove --yes deletes the project folder without asking', fun
     $cwd = scratch_dir();
     $dir = new_project($cwd);
 
-    $result = run_lenv(['remove', 'proj.lndo.site', '--yes'], $cwd);
+    $result = run_lenv(['remove', 'proj.lndo.site', '--yes'], $cwd, '', ['bin' => fake_bin(['lando'])]);
 
     assert_same(0, $result['exit'], $result['output']);
     assert_true(!is_dir($dir), 'project folder should be gone');

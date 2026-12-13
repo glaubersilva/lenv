@@ -29,26 +29,36 @@ function copy_tree(string $src, string $dest): void
     }
 }
 
+/**
+ * Delete a folder and everything in it. A symbolic link is removed as a link, never followed:
+ * what it points at (a plugin checkout outside the project, say) is not the project's to delete.
+ * What cannot be deleted is left in place; callers that care check afterwards.
+ */
 function remove_tree(string $dir): void
 {
+    if (is_link($dir)) {
+        @unlink($dir);
+        return;
+    }
+
     if (!is_dir($dir)) {
         return;
     }
 
-    foreach (scandir($dir) as $item) {
+    foreach (scandir($dir) ?: [] as $item) {
         if ($item === '.' || $item === '..') {
             continue;
         }
 
         $path = $dir . '/' . $item;
-        if (is_dir($path)) {
+        if (is_dir($path) && !is_link($path)) {
             remove_tree($path);
         } else {
-            unlink($path);
+            @unlink($path);
         }
     }
 
-    rmdir($dir);
+    @rmdir($dir);
 }
 
 /**

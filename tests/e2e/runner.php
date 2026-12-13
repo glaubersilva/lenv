@@ -70,7 +70,6 @@ function e2e_main(array $argv): int
     }
 
     $lando = e2e_find_lando();
-    putenv('PATH=' . dirname($lando) . PATH_SEPARATOR . getenv('PATH'));
 
     $workspace = sys_get_temp_dir() . '/' . E2E_PREFIX . date('Ymd-His');
     $logDir    = E2E_ROOT . '/tests/e2e-logs/' . date('Ymd-His');
@@ -263,20 +262,17 @@ function case_label(array $case, string $glue = ' '): string
     return implode($glue, array_map(fn ($v) => str_replace(':', '', (string) $v), array_values($case)));
 }
 
+/**
+ * The lando executable, from PATH or ~/.lando/bin (which then joins the PATH of this run).
+ */
 function e2e_find_lando(): string
 {
-    $path = trim((string) shell_exec('command -v lando 2>/dev/null'));
-    if ($path !== '') {
-        return $path;
+    if (!ensure_lando_in_path()) {
+        fwrite(STDERR, "lando not found in PATH nor at ~/.lando/bin/lando\n");
+        exit(2);
     }
 
-    $fallback = getenv('HOME') . '/.lando/bin/lando';
-    if (is_executable($fallback)) {
-        return $fallback;
-    }
-
-    fwrite(STDERR, "lando not found in PATH nor at ~/.lando/bin/lando\n");
-    exit(2);
+    return trim((string) shell_exec('command -v lando'));
 }
 
 function e2e_say(string $message): void
@@ -636,9 +632,9 @@ function e2e_step_destroy(E2eContext $ctx): void
         throw new E2eFailure("{$ctx->dir} still exists after lenv remove");
     }
 
-    $left = e2e_docker_leftovers($ctx);
+    $left = e2e_leftovers($ctx);
     if ($left !== '') {
-        throw new E2eFailure("Docker objects left after lenv remove:\n{$left}");
+        throw new E2eFailure("left on the machine after lenv remove:\n{$left}");
     }
 
     e2e_cleanup_leftovers($ctx);
@@ -743,15 +739,31 @@ function e2e_compose_project(E2eContext $ctx): string
     return lando_compose_project($ctx->name);
 }
 
-function e2e_docker_leftovers(E2eContext $ctx): string
+/**
+ * What an app still has on the machine: containers, volumes, built images and Lando certificates.
+ */
+function e2e_leftovers(E2eContext $ctx): string
 {
     $label = escapeshellarg('label=com.docker.compose.project=' . e2e_compose_project($ctx));
-    $containers = trim((string) shell_exec("docker ps -aq --filter {$label} 2>/dev/null"));
-    $volumes    = trim((string) shell_exec("docker volume ls -q --filter {$label} 2>/dev/null"));
+    $left  = [
+        'containers'   => trim((string) shell_exec("docker ps -aq --filter {$label} 2>/dev/null")),
+        'volumes'      => trim((string) shell_exec("docker volume ls -q --filter {$label} 2>/dev/null")),
+        'images'       => trim((string) shell_exec("docker images -q --filter {$label} 2>/dev/null")),
+        'certificates' => implode("\n", lando_cert_files($ctx->name)),
+    ];
 
-    return trim($containers . "\n" . $volumes);
+    $lines = [];
+    foreach (array_filter($left) as $kind => $items) {
+        $lines[] = "{$kind}: " . str_replace("\n", ' ', $items);
+    }
+
+    return implode("\n", $lines);
 }
 
+/**
+ * Remove whatever an app of this run left behind: before a case (a name reused from an
+ * interrupted run) and as the last resort when lenv remove failed.
+ */
 function e2e_cleanup_leftovers(E2eContext $ctx): void
 {
     if (!str_starts_with($ctx->name, E2E_PREFIX)) {
@@ -761,11 +773,7 @@ function e2e_cleanup_leftovers(E2eContext $ctx): void
     $label = escapeshellarg('label=com.docker.compose.project=' . e2e_compose_project($ctx));
     shell_exec("docker ps -aq --filter {$label} | xargs -r docker rm -f >/dev/null 2>&1");
     shell_exec("docker volume ls -q --filter {$label} | xargs -r docker volume rm -f >/dev/null 2>&1");
-    // lando destroy keeps images built from a Dockerfile (FrankenPHP); a later run with the
-    // same name would start the stale image instead of building the current Dockerfile.
     shell_exec("docker images -q --filter {$label} | xargs -r docker rmi -f >/dev/null 2>&1");
-
-    // It also keeps the certificates it made for each service.
     foreach (lando_cert_files($ctx->name) as $cert) {
         @unlink($cert);
     }

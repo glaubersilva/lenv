@@ -38,14 +38,16 @@ the project without it. Run `lenv` with no command for the full list.
 
 ### Find `lando`
 
-In a non-interactive shell `lando` is often not in `PATH`. Lenv calls `lando` itself (`remove`,
-`status`, `xdebug`), so put it there first:
+In a non-interactive shell `lando` is often not in `PATH`. Lenv finds it by itself, in `PATH` or
+at `~/.lando/bin/lando`. Your own `lando start`, `lando wp-install` and the like need it in
+`PATH`:
 
 ```bash
 command -v lando || export PATH="$HOME/.lando/bin:$PATH"
 ```
 
-Without it, `lenv remove` deletes the folder and leaves the containers behind.
+When there is no `lando` in either place, or `lando destroy` fails, `lenv remove` stops and
+deletes nothing.
 
 ### Names
 
@@ -102,11 +104,17 @@ fixed host port and run side by side.
 
 ### Cleaning up
 
-`lenv remove <folder> --yes` runs `lando destroy`, removes the Docker volumes Lando leaves for
-services that an update removed, and deletes the folder. Two things stay: images built from a
-Dockerfile (FrankenPHP: `docker images --filter label=com.docker.compose.project=<project>`) and
-the certificates Lando made, `~/.lando/certs/*.<project>.{crt,key}` (`<project>` is the name
-without hyphens and dots). Remove only the ones for names you created.
+`lenv remove <folder> --yes` runs `lando destroy`, removes what it leaves (the Docker volumes of
+services an update removed, the images built from a Dockerfile, the certificates in
+`~/.lando/certs`) and deletes the folder. A symbolic link inside the folder is removed as a
+link; what it points at stays. The command exits with an error, and says what is left, when it
+could not finish: check the exit code. To confirm nothing is left (`<project>` is the name
+without hyphens and dots):
+
+```bash
+docker ps -aq --filter label=com.docker.compose.project=<project>
+docker volume ls -q --filter label=com.docker.compose.project=<project>
+```
 
 **Only touch what you created.** Never remove, stop, rebuild or edit a project you did not make.
 

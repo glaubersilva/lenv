@@ -5,6 +5,9 @@ foreach (glob(__DIR__ . '/lib/*.php') as $file) {
     require $file;
 }
 
+// Every command that calls Lando finds it, also from a shell without ~/.lando/bin in its PATH.
+ensure_lando_in_path();
+
 $command     = $argv[1] ?? 'help';
 $commandFile = __DIR__ . '/commands/' . $command . '.php';
 
