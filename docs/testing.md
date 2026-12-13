@@ -54,7 +54,10 @@ WordPress. With neither a set nor a filter, the command refuses to run.
 The combinations come from the environment definitions (`environments/<name>/environment.php`):
 the questions, their options (which may depend on earlier answers) and the rules between them.
 A new option enters the tests by itself. Each environment's `e2e.php` lists what stays out
-(LiteSpeed, which fails on Lando 3.26) and what is not multiplied (Xdebug).
+(LiteSpeed, which fails on Lando 3.26) and what is not multiplied (Xdebug). The legacy options of
+an existing Laravel app (`lenv new --existing`) are not in the combinations: the cases install a
+new app, which cannot run on them. They were checked by hand, and the logic tests cover how they
+are offered and how `lando laravel-setup` prepares an app.
 
 The screen choice of a Laravel case comes from `--installer-args` (`--ui=<choice>`, or a
 starter kit option; the default is `--react --phpunit --npm --no-boost`). When Chrome is on the

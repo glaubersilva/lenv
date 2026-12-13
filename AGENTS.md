@@ -105,14 +105,40 @@ running project can use each port. Give each one its own, from 5173 to 5182:
 `lando rebuild -y`. Vite then answers on `http://localhost:5174`. WordPress environments have no
 fixed host port and run side by side.
 
-### An existing Laravel app
+### An existing Laravel app, old ones included
 
-For a Laravel repository you cloned, follow
+For a Laravel repository someone asks you to run (a cloned app, often an old one), the
+environment follows what the app asks for, not Lenv's defaults:
+
+```bash
+lenv new --type=laravel --existing --folder=<repo-folder> --name=<name> --yes
+cd <repo-folder>
+printf '.lando.yml\n.lando/\n' >> .git/info/exclude
+lando start
+lando laravel-setup
+lando artisan test
+```
+
+- **Read what Lenv suggests.** `lenv new --existing` prints what the app asks for (PHP, database,
+  webserver, Node, Redis) and where each value came from: the app's own `.lando.yml`,
+  `composer.json`, `composer.lock`, `.env.example`, `.nvmrc`. With `--yes` those are the answers.
+  Check them against the app's CI (`.github/workflows/`) and its README, and give an option
+  (`--php=8.0`, `--database=mysql:5.7`, `--node=18`) where they disagree.
+- **Old versions are there.** For an existing app Lenv offers PHP 7.4 to 8.4, MySQL 5.7 and
+  MariaDB 10.6 besides the usual databases, and Node 18 to 24. They are legacy options: the
+  end-to-end tests do not cover them. When the app needs a version Lenv does not offer, Lenv says
+  so and uses the closest one; tell the human.
+- **An app with its own `.lando.yml`** is the team's setup. The default is to use it as it is
+  (`lando start`, with your changes in a `.lando.local.yml`). Use Lenv there only when asked, with
+  `--replace-lando-file`: Lenv keeps the team's file in `.lando/original.lando.yml`. Never commit
+  `.lando.yml` afterwards; `git restore .lando.yml` brings the team's back.
+- **`lando laravel-setup`** installs the dependencies, points `.env` at Lando, generates the key,
+  builds the front end and migrates. It lists the variables `config/` reads with no default that
+  `.env` does not set: ask the human for those values, never invent them.
+- **Never run `lando laravel-install`** in an existing app (it refuses a folder with `artisan`).
+
+The details are in
 [environments/laravel/README.md#an-existing-laravel-app](environments/laravel/README.md#an-existing-laravel-app).
-In short: the repository is the project root. If it has its own `.lando.yml`, use it and put your
-changes in a `.lando.local.yml`; never run `lenv rebuild` there. Otherwise copy the files of a
-scratch `lenv new` into it, then `lenv rebuild --yes`, `lando start`, `lando composer install`,
-the `.env` and `lando artisan migrate`. Never run `lando laravel-install` in it.
 
 ### What is shared
 
@@ -171,7 +197,9 @@ environment, the definitions, the fragments, how to add an environment) and
   `smoke`. `pairs` takes over an hour; never run `all` unless asked. Cases run one at a time,
   named `lenv-e2e-<n>`, in a temporary folder, and clean up after themselves. Logs of failed
   cases stay in `tests/e2e-logs/`.
-- **An option enters a question's list only after it passes end to end.**
+- **An option enters a question's list only after it passes end to end.** The one exception is
+  a legacy option, offered only for an existing app (`lenv new --existing`) because a new app
+  cannot run on it: it is checked by hand once, on a real app, and its note says it is legacy.
 - **Never put Lando, Docker or a browser in `tests/run.php`.** Every Lenv run there gets a fake
   `docker`, no `lando` and an empty `HOME`; a test that needs an answer from `lando` or `docker`
   builds it with `fake_bin()` (`tests/lib.php`). The scripts that run inside the container are

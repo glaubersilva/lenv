@@ -98,6 +98,7 @@ The rules of the organization:
 | `update_warnings` | What `lenv update` warns before applying |
 | `legacy_values` | How to read a `.lando.yml` written before Lenv saved its choices |
 | `supports` | Common commands the environment supports, e.g. `xdebug` |
+| `existing` | Optional. Support for `lenv new --existing` (Lenv's files added to an app that already exists): `check` (`fn (string $dir): ?string`, an error when the folder is not such an app), `suggest` (`fn (string $dir): array`, the suggested answers and a note on where each came from) and `next_steps`. The questions receive `existing => 'yes'` in their answers, and may offer more options then (legacy versions, not covered by the end-to-end tests) |
 
 ## Saved choices: the `# lenv-...` comments
 
@@ -113,7 +114,9 @@ name: mysite
 # lenv-xdebug: off
 ```
 
-`lenv status`, `update` and `rebuild` read them back. A file without them (written by an older
+A project made with `lenv new --existing` also gets `# lenv-existing: yes`, which keeps its
+environment's options for existing apps on `update` and `rebuild`. `lenv status`, `update` and
+`rebuild` read them back. A file without them (written by an older
 Lenv) is read by the default environment's `legacy_values`, and gets the comments on the next
 `lenv update` or `lenv rebuild`.
 
@@ -182,7 +185,7 @@ Then inside the project: `lando rebuild -y`
 
 | Command | What it does |
 |---|---|
-| `lenv new` | Wizard — asks the type (when there is more than one environment), name, folder and the environment's questions; writes the project |
+| `lenv new` | Wizard — asks the type (when there is more than one environment), name, folder and the environment's questions; writes the project. With `--existing`, writes Lenv's files into an app that already exists, with the environment's suggestions as defaults; an app's own `.lando.yml` is replaced only with `--replace-lando-file`, and kept in `.lando/original.lando.yml` |
 | `lenv status` | Show the project type, URLs, saved choices and Xdebug state (`[folder]` optional) |
 | `lenv update` | Ask the environment's questions again with the current answers as defaults; rewrites the `lando` and `docs` groups, so the project README shows the new answers |
 | `lenv rebuild` | Rewrites the `lando` and `docs` groups with the saved answers. A `README.md` or `docs/` in the project root is never touched |

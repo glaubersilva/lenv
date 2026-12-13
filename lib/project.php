@@ -65,6 +65,11 @@ function read_project_values(string $content): array
     $older = isset($env['legacy_values']) ? $env['legacy_values']($content) : [];
 
     $values = ['type' => $type, 'name' => trim($m[1] ?? PLACEHOLDER)];
+    // A project made with lenv new --existing: Lenv's files were added to an app that already
+    // existed. Its environment may offer more (older versions) than for a new app.
+    if (($saved['existing'] ?? '') === 'yes') {
+        $values['existing'] = 'yes';
+    }
     foreach (array_keys(environment_questions($env, $values)) as $key) {
         $question     = environment_questions($env, $values)[$key];
         $values[$key] = $saved[$key] ?? $older[$key] ?? $question['default'];
@@ -79,6 +84,9 @@ function read_project_values(string $content): array
 function lenv_settings_block(array $env, array $values): string
 {
     $block = "# lenv-type: {$env['name']}\n";
+    if (($values['existing'] ?? '') === 'yes') {
+        $block .= "# lenv-existing: yes\n";
+    }
     foreach (array_keys(environment_questions($env, $values)) as $key) {
         $block .= "# lenv-{$key}: {$values[$key]}\n";
     }
@@ -232,6 +240,9 @@ function print_project_status(array $project): void
     $row('Path', $project['dir']);
     $row('Type', $env['label']);
     $row('App name', $project['name']);
+    if (($project['existing'] ?? '') === 'yes') {
+        $row('App', 'existing (Lenv files added with lenv new --existing)');
+    }
     if (is_file($project['dir'] . '/' . LENV_README)) {
         $row('README', LENV_README);
     }

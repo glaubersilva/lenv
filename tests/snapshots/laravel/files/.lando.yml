@@ -7,6 +7,7 @@ name: fx-laravel
 # lenv-redis: no
 # lenv-reverb: no
 # lenv-vite-port: 5173
+# lenv-node: 24
 # lenv-xdebug: debug
 recipe: laravel
 
@@ -90,6 +91,13 @@ tooling:
     service: appserver
     description: Create the Laravel app in the project folder
     cmd: /bin/sh /app/.lando/laravel-install.sh
+
+  # For an app that already existed (lenv new --existing): its dependencies, .env, key, front end
+  # build and migrations.
+  laravel-setup:
+    service: appserver
+    description: Set up an app that already existed
+    cmd: /bin/sh /app/.lando/laravel-setup.sh
 
   xdebug-on:
     service: appserver

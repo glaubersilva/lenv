@@ -25,6 +25,19 @@ lando start
 
 **2. Create the Laravel app:**
 
+If the app already existed (Lenv's files were added with `lenv new --existing`), set it up
+instead, and skip to step 3:
+
+```bash
+lando laravel-setup
+```
+
+It installs the dependencies, points `.env` at Lando, generates the app key, builds the front end
+and runs the migrations, then lists the variables the app reads that `.env` does not set. Their
+values come from your team.
+
+For a new app:
+
 ```bash
 lando laravel-install
 ```

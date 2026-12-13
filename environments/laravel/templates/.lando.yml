@@ -23,7 +23,7 @@ services:
     # The recipe has no Node. The Vite dev server runs in the PHP container, because the
     # Laravel Vite plugin calls PHP (Wayfinder generates the route types).
     build_as_root:
-      - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+      - curl -fsSL https://deb.nodesource.com/setup___NODE_VERSION__.x | bash -
       - apt-get install -y nodejs
     overrides:
       environment:
@@ -55,6 +55,13 @@ tooling:
     service: appserver
     description: Create the Laravel app in the project folder
     cmd: /bin/sh /app/.lando/laravel-install.sh
+
+  # For an app that already existed (lenv new --existing): its dependencies, .env, key, front end
+  # build and migrations.
+  laravel-setup:
+    service: appserver
+    description: Set up an app that already existed
+    cmd: /bin/sh /app/.lando/laravel-setup.sh
 
   xdebug-on:
     service: appserver

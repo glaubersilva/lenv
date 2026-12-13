@@ -6,6 +6,7 @@
 // installer owns the app's choices (starter kit, tests, Boost), passed to laravel-install.
 
 require_once LENV_DIR . '/shared/php/php.php';
+require_once __DIR__ . '/existing.php';
 
 $templates = __DIR__ . '/templates';
 
@@ -30,24 +31,31 @@ $databaseEnv = [
     'mariadb'  => ['connection' => 'mariadb', 'port' => '3306', 'username' => 'laravel', 'password' => 'laravel'],
 ];
 
-return [
-    'name'  => 'laravel',
-    'label' => 'Laravel PHP',
+// The questions, for a new app or an existing one ($answers['existing'] is 'yes').
+$questions = function (array $answers): array {
+    $existing = ($answers['existing'] ?? '') === 'yes';
+    $legacy   = fn (string $what) => $existing
+        ? "  ⓘ  {$what}: legacy, for existing apps only; not covered by the end-to-end tests\n"
+        : '';
 
-    'questions' => fn (array $answers) => [
+    return [
         'php' => [
             'label'   => 'PHP version',
             'invalid' => 'PHP version',
             'summary' => 'PHP',
-            'options' => ['8.3', '8.4'],
+            'options' => $existing ? ['8.4', '8.3', '8.2', '8.1', '8.0', '7.4'] : ['8.3', '8.4'],
             'default' => '8.3',
+            'note'    => fn (?array $current) => $legacy('8.2 and older'),
         ],
         'database' => [
             'label'   => 'Database',
             'invalid' => 'database',
             'summary' => 'Database',
-            'options' => ['postgres:16', 'mysql:8.0', 'mariadb:11.4'],
+            'options' => $existing
+                ? ['postgres:16', 'mysql:8.0', 'mariadb:11.4', 'mysql:5.7', 'mariadb:10.6']
+                : ['postgres:16', 'mysql:8.0', 'mariadb:11.4'],
             'default' => 'postgres:16',
+            'note'    => fn (?array $current) => $legacy('mysql:5.7 and mariadb:10.6'),
         ],
         'db-tool' => db_tool_question($answers['database'] ?? 'postgres:16'),
         'webserver' => [
@@ -80,8 +88,27 @@ return [
             'options' => array_map('strval', range(5173, 5182)),
             'default' => '5173',
         ],
+        // Node for the front end build, installed in the PHP container.
+        'node' => [
+            'label'   => 'Node version',
+            'invalid' => 'Node version',
+            'summary' => 'Node',
+            'options' => $existing ? ['24', '22', '20', '18'] : ['24'],
+            'default' => '24',
+            'note'    => fn (?array $current) => $legacy('22, 20 and 18'),
+        ],
         'xdebug' => php_xdebug_question(),
-    ],
+    ];
+};
+
+return [
+    'name'  => 'laravel',
+    'label' => 'Laravel PHP',
+
+    // An existing app (lenv new --existing) may need older versions than a new app: the legacy
+    // options. They are offered only there, and the end-to-end tests do not cover them (a new
+    // app cannot run on them); each one was checked by hand.
+    'questions' => fn (array $answers) => $questions($answers),
 
     'template' => fn (array $v) => $templates . '/.lando.yml',
 
@@ -129,6 +156,7 @@ return [
             '__REDIS__'         => $v['redis'],
             '__REVERB__'        => $v['reverb'],
             '__VITE_PORT__'     => $v['vite-port'],
+            '__NODE_VERSION__'  => $v['node'],
         ]);
     },
 
@@ -136,6 +164,8 @@ return [
         'lando' => array_merge(
             [
                 ['dest' => '.lando/laravel-install.sh', 'template' => $templates . '/.lando/laravel-install.sh'],
+                ['dest' => '.lando/laravel-setup.sh', 'template' => $templates . '/.lando/laravel-setup.sh'],
+                ['dest' => '.lando/laravel-env.sh', 'template' => $templates . '/.lando/laravel-env.sh'],
                 ['dest' => '.lando/compose.vite.yml', 'template' => $templates . '/.lando/compose.vite.yml'],
             ],
             $uiFiles(),
@@ -156,6 +186,16 @@ return [
     ] + ($v['reverb'] === 'yes' ? ['Reverb' => "wss://reverb.{$v['name']}.lndo.site"] : []),
 
     'next_steps' => ['lando laravel-install      # asks how the app draws its screens; or: --ui=inertia-react --pest --npm'],
+
+    // lenv new --existing: Lenv's files added to an app that already exists.
+    'existing' => [
+        'check'      => fn (string $dir) => laravel_existing_check($dir),
+        'suggest'    => fn (string $dir) => laravel_existing_suggest(
+            $dir,
+            array_map(fn ($q) => $q['options'], array_intersect_key($questions(['existing' => 'yes']), array_flip(['php', 'database', 'webserver', 'node'])))
+        ),
+        'next_steps' => ['lando laravel-setup        # dependencies, .env pointed at Lando, app key, front end build, migrations'],
+    ],
 
     'update_warnings' => function (array $old, array $new): string {
         if ($new['database'] === $old['database']) {

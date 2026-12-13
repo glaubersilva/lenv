@@ -107,7 +107,9 @@ other options go to the Laravel installer: `lando laravel-install --ui=inertia-r
 See
 [environments/laravel/README.md](environments/laravel/README.md#screens-how-the-app-draws-them).
 
-To run a Laravel app that already exists (a repository you cloned), see
+To run a Laravel app that already exists (a repository you cloned, old versions included),
+`lenv new --type=laravel --existing --folder=<repo> --name=<name>` adds Lenv to it with the
+versions the app asks for, and `lando laravel-setup` prepares it. See
 [environments/laravel/README.md](environments/laravel/README.md#an-existing-laravel-app).
 
 Every question can be answered as an option, for scripts and AI agents:
@@ -149,7 +151,7 @@ lenv status mysite.lndo.site # from the parent directory
 
 | Command | What it does |
 |---|---|
-| `lenv new` | Create an environment: the type, the name, the folder and the environment's settings |
+| `lenv new` | Create an environment: the type, the name, the folder and the environment's settings. With `--existing`, add Lenv to an app that already exists (Laravel) |
 | `lenv status [folder]` | Show the type, the addresses, the settings and the runtime Xdebug state |
 | `lenv update [folder]` | Change the settings of a project (not its type); then `lando rebuild -y` |
 | `lenv rebuild [folder]` | Rewrite `.lando.yml` and `.lando/` from the current templates, keeping the settings; then `lando rebuild -y` |

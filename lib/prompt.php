@@ -94,10 +94,11 @@ function ask_confirm(array $cli, string $question, string $default = 'y'): bool
  * Ask every question an environment declares, in order, and return the answers.
  *
  * $current holds the project's values when updating (they become the defaults), or null when
- * creating a project. Rules run as soon as every value they need is known, so an invalid
- * combination stops at the same point it would on the terminal.
+ * creating a project. $suggested holds defaults for a new project that differ from the
+ * environment's (what an existing app asks for). Rules run as soon as every value they need is
+ * known, so an invalid combination stops at the same point it would on the terminal.
  */
-function ask_environment_questions(array $env, array $cli, ?array $current, array $answers = []): array
+function ask_environment_questions(array $env, array $cli, ?array $current, array $answers = [], array $suggested = []): array
 {
     $hint  = $current === null ? 'Press Enter to use default' : 'Press Enter to keep current';
     $first = true;
@@ -106,7 +107,7 @@ function ask_environment_questions(array $env, array $cli, ?array $current, arra
         // Asked again on every step: an option list may depend on an earlier answer.
         $question = environment_questions($env, $answers)[$key];
         $options  = $question['options'];
-        $default = $current[$key] ?? $question['default'];
+        $default = $current[$key] ?? $suggested[$key] ?? $question['default'];
 
         // An answer the environment no longer offers (e.g. after another answer changed) is not a default.
         if (!in_array($default, $options, true)) {

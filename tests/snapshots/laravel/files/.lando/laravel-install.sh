@@ -98,36 +98,12 @@ for item in "$TMP"/* "$TMP"/.[!.]* "$TMP"/..?*; do
 done
 rmdir "$TMP"
 
-# Set KEY=value in .env, replacing the line (commented or not) or adding it.
-set_env() {
-  if grep -qE "^#? *$1=" .env; then
-    sed -i -E "s|^#? *$1=.*|$1=$2|" .env
-  else
-    printf '%s=%s\n' "$1" "$2" >> .env
-  fi
-}
+# set_env and point_env_at_lando, shared with laravel-setup.sh.
+. /app/.lando/laravel-env.sh
 
 echo "[lenv] Pointing .env at Lando..."
 set_env APP_NAME '"fx-laravel"'
-set_env APP_URL "https://fx-laravel.lndo.site"
-set_env DB_CONNECTION pgsql
-set_env DB_HOST database
-set_env DB_PORT 5432
-set_env DB_DATABASE laravel
-set_env DB_USERNAME postgres
-set_env DB_PASSWORD ""
-set_env MAIL_MAILER smtp
-set_env MAIL_HOST mail
-set_env MAIL_PORT 1025
-
-# Redis, when the environment has it (lenv new / lenv update): the recipe's `cache` service.
-# The session stays in the database.
-LENV_REDIS="no"
-if [ "$LENV_REDIS" = "yes" ]; then
-  set_env REDIS_HOST cache
-  set_env CACHE_STORE redis
-  set_env QUEUE_CONNECTION redis
-fi
+point_env_at_lando
 
 # Reverb, when the environment has it: install broadcasting in the app. The browser connects to
 # wss://reverb.<name>.lndo.site (the Lando proxy, port 443); the app talks to Reverb inside the

@@ -97,13 +97,46 @@ except `.lando.yml` and `.lando/` and run it again.
 ## An existing Laravel app
 
 `lando laravel-install` creates a new app. For an app that already exists (a repository you
-cloned), the repository is the project: the Lando files go in its root, next to `artisan`, and
+cloned), the repository is the project: Lenv's files go in its root, next to `artisan`, and
 `public/` is a folder of the repository. Do not clone it into `public/`.
 
-**1. Read what the app asks for.** The Laravel version is `laravel/framework` in `composer.lock`;
-the PHP version is `require.php` (and `config.platform.php`) in `composer.json`, and the CI's PHP.
-The database is `DB_CONNECTION` in `.env.example`. Each Laravel version supports these PHP
-versions ([support policy](https://laravel.com/docs/13.x/releases#support-policy)):
+```bash
+git clone <repository> myapp
+lenv new --type=laravel --existing --folder=myapp --name=myapp --yes
+cd myapp
+printf '.lando.yml\n.lando/\n' >> .git/info/exclude   # keeps Lenv's files out of git status
+lando start
+lando laravel-setup
+```
+
+**What the app asks for.** With `--existing`, Lenv reads the app and suggests each setting, saying
+where it came from:
+
+| Setting | Read from, in this order |
+|---|---|
+| PHP | The app's own `.lando.yml`, `config.platform.php` in `composer.json`, the lowest version `require.php` allows. Lenv also names the Laravel version in `composer.lock` and the PHP it runs on |
+| Database | The app's own `.lando.yml`, `DB_CONNECTION` in `.env.example` |
+| Webserver | The app's own `.lando.yml` |
+| Node | `.nvmrc` or `.node-version`, `engines.node` in `package.json` |
+| Redis | `CACHE_STORE`, `CACHE_DRIVER`, `QUEUE_CONNECTION` or `SESSION_DRIVER` set to `redis` in `.env.example` |
+| Reverb | `laravel/reverb` in `composer.json` |
+
+An option given on the command line wins over the suggestion. When the app asks for a version Lenv
+does not offer, Lenv says so and uses the closest one. Check the database version against what
+production runs: `.env.example` names the engine, not the version.
+
+**Legacy versions.** An existing app may need older versions than a new one. Lenv offers these
+for existing apps only; the end-to-end tests do not cover them, because a new Laravel app cannot
+run on them:
+
+| Setting | New app | Existing app, also |
+|---|---|---|
+| PHP | `8.3`, `8.4` | `8.2`, `8.1`, `8.0`, `7.4` |
+| Database | `postgres:16`, `mysql:8.0`, `mariadb:11.4` | `mysql:5.7`, `mariadb:10.6` |
+| Node | `24` | `22`, `20`, `18` |
+
+Each Laravel version runs on these PHP versions
+([support policy](https://laravel.com/docs/13.x/releases#support-policy)):
 
 | Laravel | PHP |
 |---|---|
@@ -114,61 +147,49 @@ versions ([support policy](https://laravel.com/docs/13.x/releases#support-policy
 | 12 | 8.2 to 8.5 |
 | 13 | 8.3 to 8.6 |
 
-**2. Pick the environment.**
+**An app with its own `.lando.yml`.** It is the team's setup. You can use it as it is
+(`lando start`), with your own changes in a `.lando.local.yml`, which
+[Lando reads after the `.lando.yml`](https://docs.lando.dev/landofile/). To use Lenv instead, add
+`--replace-lando-file`: Lenv reads the team's settings as suggestions, replaces the file and
+keeps a copy in `.lando/original.lando.yml`. The file is tracked by git: do not commit Lenv's,
+and `git restore .lando.yml` brings the team's back.
 
-| The repository has | Use |
-|---|---|
-| A `.lando.yml` | The team's. Put your own changes (another address, say) in a `.lando.local.yml`, which [Lando reads after the `.lando.yml`](https://docs.lando.dev/landofile/), and keep it out of git with `.git/info/exclude`. Do not use Lenv there: `lenv rebuild` would rewrite the team's `.lando.yml` |
-| Nothing, and the app runs on PHP 8.3 or 8.4 | Lenv, below |
-| Nothing, and the app needs an older PHP | A `.lando.yml` written by hand with Lando's `laravel` recipe and the right `php:`. Lenv offers PHP 8.3 and 8.4 only |
+**`lando laravel-setup`**, in this order:
 
-**3. With Lenv.** Write the Lenv files in a scratch folder, copy them into the clone, and rebuild
-there so they point at the right folder:
+1. `composer install`;
+2. `.env` from `.env.example` when there is none, pointed at Lando (the database, Mailpit and
+   `APP_URL`, and Redis when the environment has it; the other lines stay);
+3. the app key, when it is empty;
+4. the migrations;
+5. the front end: `npm ci` (or `npm install`), then `npm run build`, or `npm run production` for
+   Laravel Mix. A Mix build runs with `NODE_OPTIONS=--openssl-legacy-provider`: Mix 6 locks may pin
+   a webpack older than 5.61, which Node 17 and newer refuse (`ERR_OSSL_EVP_UNSUPPORTED`). A
+   failed build does not stop the rest; the script ends with an error and suggests an older Node;
+6. a list of the variables the app's own config files read with no default and `.env` does not
+   set: the API keys of third-party services, whose values come from the team. Laravel's stock
+   config files are left out.
 
-```bash
-git clone <repository> myapp
-lenv new --type=laravel --name=myapp --folder=myapp-lenv --php=8.3 --database=postgres:16 --yes
-cp -r myapp-lenv/.lando.yml myapp-lenv/.lando myapp/
-rm -rf myapp-lenv
-cd myapp
-lenv rebuild --yes
-printf '.lando.yml\n.lando/\n' >> .git/info/exclude   # keeps Lenv's files out of git status
-lando start
-lando composer install
-lando npm ci && lando npm run build                  # when the app has a package.json
-cp .env.example .env                                 # then set the values below
-lando artisan key:generate
-lando artisan migrate                                # --seed if the app has development seeders
-```
+Run it again after a `git pull` that changes dependencies or migrations. For later Mix builds,
+`lando ssh -c "NODE_OPTIONS=--openssl-legacy-provider npm run dev"` if `lando npm run dev` gives
+`ERR_OSSL_EVP_UNSUPPORTED`. `lando laravel-install` refuses a folder that has `artisan`.
 
-Use the database the app runs in production. In `.env`, point the app at Lando with the values of
-the [`.env` table](#who-decides-what) (the database, `MAIL_HOST=mail`, `APP_URL`); in a recent
-`.env.example` the `DB_*` lines are commented out and `DB_CONNECTION` is `sqlite`. Values the code
-reads that `.env.example` does not list (API keys of third-party services) come from the team:
-
-```bash
-grep -rhoE "env\('[A-Z0-9_]+'" config | sed -E "s/env\('//; s/'$//" | sort -u > /tmp/read
-grep -oE "^[A-Z0-9_]+" .env.example | sort -u > /tmp/listed
-comm -23 /tmp/read /tmp/listed
-```
-
-`lando laravel-install` refuses a folder that has `artisan`.
-
-Both paths were checked by hand on 2026-12-13: a Laravel 8 app with its own `.lando.yml` (PHP 8.0,
-MySQL) through a `.lando.local.yml`, and a Laravel 13 app without Lando files through Lenv. Site,
-migrations and the app's tests passed in both.
+Checked by hand on 2026-12-13: the GiveWP gateway server, a Laravel 8 app with its own
+`.lando.yml` (PHP 8.0, MySQL 8.0, Nginx, Laravel Mix 6 with webpack 5.38), through
+`--existing --replace-lando-file` and `lando laravel-setup` (the Mix build on Node 24, the
+migrations, the site and its 65 tests passed), and a Laravel 13 app without Lando files.
 
 ## Options
 
 | Setting | Options | Default |
 |---|---|---|
-| PHP | `8.3`, `8.4` | `8.3` |
-| Database | `postgres:16`, `mysql:8.0`, `mariadb:11.4` | `postgres:16` |
+| PHP | `8.3`, `8.4` (an existing app, also `8.2` to `7.4`) | `8.3` |
+| Database | `postgres:16`, `mysql:8.0`, `mariadb:11.4` (an existing app, also `mysql:5.7` and `mariadb:10.6`) | `postgres:16` |
 | Database tool | PostgreSQL: `adminer`, `pgadmin`, `none`. MySQL and MariaDB: `adminer`, `phpmyadmin`, `none` | `adminer` |
 | Webserver | `apache`, `nginx` | `apache` |
 | Redis | `no`, `yes` — the recipe's `cache` service (port 6379); the app's cache and queue use it | `no` |
 | Reverb | `no`, `yes` — WebSockets on `wss://reverb.<name>.lndo.site`; `lando reverb` starts the server | `no` |
 | Vite port | `5173` to `5182` — published on the host; each Laravel project running at the same time needs its own | `5173` |
+| Node | `24` (an existing app, also `22`, `20` and `18`) — installed in the PHP container for the front end build | `24` |
 | Xdebug | `off`, `debug` | `off` |
 
 Screens checked end to end through `lando laravel-install`: every `--ui` choice (the Inertia
@@ -176,7 +197,7 @@ kits for React, Vue and Svelte, Livewire, Blade, php-react and spa), with PHPUni
 Laravel Boost installs too (see Known limits).
 
 A setting with a single option is not asked. Each option was added only after it passed the
-end-to-end tests (`tests/e2e.php`).
+end-to-end tests (`tests/e2e.php`), except the legacy versions for existing apps (above).
 
 ## Addresses
 
@@ -220,9 +241,12 @@ end-to-end tests (`tests/e2e.php`).
 | File | What it is |
 |---|---|
 | `environment.php` | The definition: questions, template, files, URLs |
+| `existing.php` | What an existing app asks for (`lenv new --existing`) |
 | `e2e.php` | The end-to-end checks run by `tests/e2e.php` |
 | `templates/.lando.yml` | The Landofile template |
 | `templates/.lando/laravel-install.sh` | `lando laravel-install` |
+| `templates/.lando/laravel-setup.sh` | `lando laravel-setup`, for an existing app |
+| `templates/.lando/laravel-env.sh` | Points `.env` at Lando; shared by the two scripts |
 | `templates/.lando/ui/` | The screen choices: the menu text (`choices.txt`), `apply.php` and the `php-react` and `spa` examples |
 | `templates/.lando/compose.vite.yml` | Publishes the Vite port from the PHP container |
 | `templates/README.md` | The project's `.lando/README.md` |

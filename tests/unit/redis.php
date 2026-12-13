@@ -7,16 +7,16 @@ test('redis: a Laravel project has no Redis by default', function () {
 
     assert_contains("# lenv-redis: no\n", $lando);
     assert_not_contains('cache: redis', $lando);
-    assert_contains('LENV_REDIS="no"', file_get_contents($dir . '/.lando/laravel-install.sh'));
+    assert_contains('if [ "no" = "yes" ]; then', file_get_contents($dir . '/.lando/laravel-env.sh'));
 });
 
 test('redis: with --redis=yes the recipe gets cache: redis and laravel-install points cache and queue at it', function () {
     [, $dir] = new_laravel(['--redis=yes']);
     $lando   = file_get_contents($dir . '/.lando.yml');
-    $script  = file_get_contents($dir . '/.lando/laravel-install.sh');
+    $script  = file_get_contents($dir . '/.lando/laravel-env.sh');
 
     assert_contains("  database: postgres:16\n  cache: redis\n", $lando);
-    assert_contains('LENV_REDIS="yes"', $script);
+    assert_contains('if [ "yes" = "yes" ]; then', $script);
     assert_contains('set_env REDIS_HOST cache', $script);
     assert_contains('set_env CACHE_STORE redis', $script);
     assert_contains('set_env QUEUE_CONNECTION redis', $script);

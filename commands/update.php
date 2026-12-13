@@ -15,7 +15,8 @@ echo "Project: {$folder}  (app: {$project['name']})\n\n";
 echo "Current settings:\n\n";
 
 $values    = ['type' => $project['type'], 'name' => $project['name']];
-$values   += ask_environment_questions($env, $cli, $project);
+// An existing app (lenv new --existing) stays one: its environment may offer it more options.
+$values   += ask_environment_questions($env, $cli, $project, array_intersect_key($project, ['existing' => true]));
 $questions = environment_questions($env, $values);
 
 $changed = array_filter(array_keys($questions), fn ($key) => $values[$key] !== ($project[$key] ?? null));

@@ -1,13 +1,27 @@
 <?php
-// lenv new [--type=] [--name=] [--folder=] [--<question>=...] [--yes]
+// lenv new [--type=] [--name=] [--folder=] [--<question>=...] [--existing [--replace-lando-file]] [--yes]
+//
+// --existing adds Lenv's files to an app that already exists (a repository you cloned) instead
+// of creating a folder. The environment says whether it supports that, checks the folder and
+// suggests the settings the app asks for.
 
-$cli = parse_cli_args(array_slice($argv, 2), array_merge(['type', 'name', 'folder', 'yes'], all_question_keys()));
+$own = ['type', 'name', 'folder', 'yes', 'existing', 'replace-lando-file'];
+$cli = parse_cli_args(array_slice($argv, 2), array_merge($own, all_question_keys()));
+
+$existing = !empty($cli['options']['existing']);
 
 box('New Lando Environment');
 
 $env = choose_environment($cli);
-reject_foreign_options($env, $cli, ['type', 'name', 'folder', 'yes']);
+reject_foreign_options($env, $cli, $own);
 $typeCount = count(environment_names());
+
+if ($existing && !isset($env['existing'])) {
+    abort("--existing does not apply to {$env['label']} projects.");
+}
+if (!$existing && !empty($cli['options']['replace-lando-file'])) {
+    abort('--replace-lando-file only applies with --existing.');
+}
 
 echo "Project name (Lando app name and URL subdomain).\n";
 echo "  Example: mysite  →  https://mysite.lndo.site\n\n";
@@ -20,21 +34,55 @@ if (!validate_project_name($projectName)) {
     abort("Project name must be lowercase letters, numbers, hyphens and dots (no leading/trailing dot or hyphen).");
 }
 
-$defaultFolder = "{$projectName}.lndo.site";
+$defaultFolder = $existing ? $projectName : "{$projectName}.lndo.site";
 echo "
   ⓘ  Press Enter to use default
 ";
-$folderName = ask($cli, 'folder', "Folder name", $defaultFolder);
+$folderName = ask($cli, 'folder', $existing ? "Folder of the existing app" : "Folder name", $defaultFolder);
 if (!validate_folder_name($folderName)) {
     abort("Folder name must be lowercase letters, numbers, hyphens, dots and underscores only.");
 }
 $projectDir = get_project_dir($folderName);
 
-if (is_dir($projectDir)) {
-    abort("Folder already exists: {$folderName}");
+$answers   = [];
+$suggested = [];
+$teamFile  = null;
+
+if (!$existing && is_dir($projectDir)) {
+    abort("Folder already exists: {$folderName}\n"
+        . "  To add Lenv to an app that is already there (a repository you cloned), use --existing.");
 }
 
-$values = ['type' => $env['name'], 'name' => $projectName] + ask_environment_questions($env, $cli, null);
+if ($existing) {
+    if (!is_dir($projectDir)) {
+        abort("Folder not found: {$folderName}\n  --existing adds Lenv to an app that is already there; for a new app, leave it out.");
+    }
+    if (($error = $env['existing']['check']($projectDir)) !== null) {
+        abort($error);
+    }
+
+    // The app's own Lando file belongs to its team: replacing it is a choice, made explicit.
+    if (is_file($projectDir . '/.lando.yml')) {
+        if (empty($cli['options']['replace-lando-file'])) {
+            abort("{$folderName}/.lando.yml already exists: the app has its own Lando setup.\n"
+                . "  Use it (lando start), with your own changes in a .lando.local.yml, which Lando reads after it.\n"
+                . "  Or replace it with Lenv's: add --replace-lando-file (Lenv keeps a copy in .lando/original.lando.yml).");
+        }
+        $teamFile = file_get_contents($projectDir . '/.lando.yml');
+    }
+
+    $answers  = ['existing' => 'yes'];
+    $suggestion = $env['existing']['suggest']($projectDir);
+    $suggested  = $suggestion['values'];
+    if ($suggestion['notes'] !== []) {
+        echo "\n  ⓘ  What the app asks for (the defaults below; an option you give wins):\n";
+        foreach ($suggestion['notes'] as $note) {
+            echo "     • {$note}\n";
+        }
+    }
+}
+
+$values = ['type' => $env['name'], 'name' => $projectName] + ask_environment_questions($env, $cli, null, $answers, $suggested);
 
 echo "\n";
 echo "┌─────────────────────────────────────────────────────────\n";
@@ -44,7 +92,7 @@ if ($typeCount > 1) {
     echo "│  Type:       {$env['label']}\n";
 }
 echo "│  App name:   {$projectName}\n";
-echo "│  Folder:     {$folderName}/\n";
+echo "│  Folder:     {$folderName}/" . ($existing ? '  (existing app: its files stay as they are)' : '') . "\n";
 foreach (environment_questions($env, $values) as $key => $question) {
     echo '│  ' . str_pad($question['summary'] . ':', 12) . $values[$key] . "\n";
 }
@@ -55,22 +103,29 @@ foreach (project_urls($env, $values) as $label => $url) {
 }
 echo "└─────────────────────────────────────────────────────────\n\n";
 
-if (!ask_confirm($cli, "Create this environment?")) {
+if (!ask_confirm($cli, $existing ? "Add Lenv to this app?" : "Create this environment?")) {
     abort("Aborted.");
 }
 
-echo "\nCreating environment...\n";
+echo $existing ? "\nAdding Lenv's files...\n" : "\nCreating environment...\n";
 
-mkdir($projectDir, 0755, true);
+if (!$existing) {
+    mkdir($projectDir, 0755, true);
+}
 
 $isWsl = is_wsl();
 $extra = ['__PROJECT_IDE_PATH__' => ide_project_path($projectDir)];
 
-foreach (write_project_files($projectDir, $env, $values, ['lando', 'docs', 'extras'], $extra) as $label) {
+// An existing app gets what Lando needs and Lenv's docs; the extras are files for a new project.
+foreach (write_project_files($projectDir, $env, $values, $existing ? ['lando', 'docs'] : ['lando', 'docs', 'extras'], $extra) as $label) {
     echo "  ✔ {$label}\n";
 }
+if ($teamFile !== null) {
+    file_put_contents($projectDir . '/.lando/original.lando.yml', $teamFile);
+    echo "  ✔ .lando/original.lando.yml (the app's own Lando file, kept)\n";
+}
 
-box('Environment created successfully!');
+box($existing ? 'Lenv added to the app!' : 'Environment created successfully!');
 echo "URLs, credentials and day-to-day commands: {$folderName}/" . LENV_README . "\n\n";
 echo "Next steps:\n\n";
 echo "  cd {$folderName}\n";
@@ -79,10 +134,18 @@ if ($isWsl) {
 } else {
     echo "  lando start\n";
 }
-foreach ($env['next_steps'] as $step) {
+foreach ($existing ? $env['existing']['next_steps'] : $env['next_steps'] as $step) {
     echo "  {$step}\n";
 }
 echo "\n";
+if ($existing) {
+    echo "Lenv's files are yours, not the app's. To keep them out of git on this machine only:\n\n";
+    echo "  printf '.lando/\\n" . ($teamFile === null ? ".lando.yml\\n" : '') . "' >> .git/info/exclude\n\n";
+    if ($teamFile !== null) {
+        echo "⚠️  .lando.yml is the app's own file, now replaced by Lenv's: do not commit it.\n";
+        echo "   git restore .lando.yml brings the app's back (a copy is in .lando/original.lando.yml).\n\n";
+    }
+}
 if ($isWsl) {
     echo "If start fails, run `lenv doctor` then `lenv fix` — see .lando/docs/troubleshooting.md in the project.\n\n";
 }

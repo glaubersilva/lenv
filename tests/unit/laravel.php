@@ -39,7 +39,8 @@ test('laravel: the template is the tested recipe file: PHP 8.3, Apache, Postgres
 
 test('laravel: the install script carries the database values of the environment', function () {
     [, $dir] = new_laravel();
-    $script  = file_get_contents($dir . '/.lando/laravel-install.sh');
+    // The .env lines live in laravel-env.sh, which laravel-install.sh and laravel-setup.sh share.
+    $script  = file_get_contents($dir . '/.lando/laravel-install.sh') . file_get_contents($dir . '/.lando/laravel-env.sh');
 
     assert_contains('--database=pgsql "$@"', $script);
     assert_contains('set_env DB_PORT 5432', $script);
@@ -75,7 +76,7 @@ test('laravel: the database, PHP and webserver options', function () {
 foreach (['mysql:8.0' => 'mysql', 'mariadb:11.4' => 'mariadb'] as $database => $connection) {
     test("laravel: with {$database}, the install script uses the recipe's laravel/laravel credentials", function () use ($database, $connection) {
         [, $dir] = new_laravel(["--database={$database}"]);
-        $script  = file_get_contents($dir . '/.lando/laravel-install.sh');
+        $script  = file_get_contents($dir . '/.lando/laravel-install.sh') . file_get_contents($dir . '/.lando/laravel-env.sh');
 
         assert_contains("--database={$connection} \"\$@\"", $script);
         assert_contains('set_env DB_PORT 3306', $script);
