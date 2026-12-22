@@ -62,6 +62,7 @@ What Lenv and Lando add, beyond WordPress:
 | `uopz` for plugin test suites, and Git `safe.directory` | `.lando/ensure-dev-extensions.sh` | Lenv, run on start |
 | HTTPS behind Lando's proxy | `.lando/install-wp-config-https.php`, which edits `wp-config.php` | Lenv, run by `lando wp-install` |
 | The rewrite rules (and `.htaccess` with Apache) | `.lando/ensure-wp-rewrites.sh` | Lenv, run by `lando wp-install` |
+| With Redis: the object cache | The `cache` service of `.lando.yml`, and `.lando/redis-enable.sh` (`lando redis-enable`), which installs and enables the Redis Object Cache plugin | Lenv, run by `lando wp-install` |
 | PHP settings and the Xdebug toggles | `.lando/php.ini`, `xdebug-on.sh`, `xdebug-off.sh` | Lenv |
 | Adminer's password plugin | `.lando/adminer-password.php` | Lenv, with Adminer |
 | The project's README and guides | `.lando/README.md`, `.lando/docs/` | Lenv |
@@ -78,6 +79,7 @@ What Lenv and Lando add, beyond WordPress:
 | **Database** | `mysql:8.0` | `mysql:8.0`, `mysql:5.7`, `mariadb:11.4`, `mariadb:10.6` | Changing it in `lenv update` **destroys data** |
 | **Database tool** | `adminer` | `adminer`, `phpmyadmin`, `none` | Always at `http://db.{name}.lndo.site`. A project created before this option keeps phpMyAdmin |
 | **Webserver** | `apache` | `apache`, `nginx`, `litespeed`, `frankenphp` | See below |
+| **Redis** | `no` | `no`, `yes` | A `cache` service (host `cache`, port 6379) and `lando redis-enable`, which connects WordPress to it with the Redis Object Cache plugin. See below |
 | **Xdebug** | `off` | `off`, `debug` | `lenv xdebug on/off` at runtime without rebuild |
 
 ### Webservers
@@ -90,6 +92,18 @@ What Lenv and Lando add, beyond WordPress:
 | `frankenphp` | Custom `type: lando` appserver with `docker/frankenphp/` (Caddy + FrankenPHP) |
 
 Switching to or from **FrankenPHP** replaces `.lando.yml` and adds or removes `docker/`. Other webserver changes replace `.lando.yml` only.
+
+### Redis
+
+Lando's `wordpress` recipe ignores the `cache:` key (the Laravel recipe honors it), so Lenv adds a plain `cache` service of type `redis` to the Landofile, with every webserver. A service alone does nothing for WordPress: it also needs the Redis Object Cache plugin and its `object-cache.php` drop-in. `lando redis-enable` does that, and `lando wp-install` runs it at the end when Redis is on:
+
+1. `wp config set WP_REDIS_HOST cache` and `WP_REDIS_PORT 6379` in `wp-config.php`;
+2. installs and activates the `redis-cache` plugin from wordpress.org;
+3. `wp redis enable`, which writes the drop-in.
+
+It is safe to run again. When the download fails, it says so and exits 1: `lando wp-install` goes on and prints that Redis is not enabled yet, and `lando redis-enable` retries it.
+
+To add Redis to a site that already exists: `lenv update --redis=yes --yes`, then `lando rebuild -y` (it recreates the containers and keeps the database and the files), then `lando redis-enable`. `lenv update --redis=no` removes the service and `.lando/redis-enable.sh`; the plugin, the drop-in and the two `wp-config.php` constants stay in the site until you remove them (`lando wp plugin deactivate redis-cache`, then `lando wp redis disable`).
 
 After `lenv update`, run `lando rebuild -y` inside the project. Use `lenv rebuild` first if you need the latest templates from this repo.
 
@@ -165,7 +179,7 @@ The project is not broken. Wait 10 to 30 seconds and refresh: the site loads. If
 | `e2e.php` | The end-to-end checks run by `tests/e2e.php` |
 | `templates/.lando.yml` | The recipe template (Apache, Nginx, LiteSpeed) |
 | `templates/.lando.frankenphp.yml`, `templates/docker/` | The FrankenPHP appserver |
-| `templates/.lando/` | WordPress scripts: `wp-config.php` HTTPS, database credentials, `uopz`, rewrites |
+| `templates/.lando/` | WordPress scripts: `wp-config.php` HTTPS, database credentials, `uopz`, rewrites, and (with Redis) `redis-enable.sh` |
 | `templates/README.md`, `templates/docs/` | The project's `.lando/README.md`, `.lando/docs/environment.md` and `.lando/docs/troubleshooting-wordpress.md` |
 | `templates/php.ini` | WordPress's lines of the project's `.lando/php.ini` (`uopz.exit`) |
 

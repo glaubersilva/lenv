@@ -20,6 +20,8 @@ Database tool [adminer]:
   ⓘ  Press Enter to use default. Options: apache, nginx, litespeed, frankenphp
   ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
 Webserver [apache]: 
+  ⓘ  Press Enter to use default. Options: no, yes
+Redis (object cache) [no]: 
   ⓘ  Press Enter to use default. Options: off, debug
 Xdebug [off]: 
 ┌─────────────────────────────────────────────────────────
@@ -32,6 +34,7 @@ Xdebug [off]:
 │  Database:   mariadb:10.6
 │  DB tool:    adminer
 │  Webserver:  frankenphp
+│  Redis:      no
 │  Xdebug:     debug
 ├─────────────────────────────────────────────────────────
 │  URLs

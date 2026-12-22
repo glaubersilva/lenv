@@ -161,7 +161,7 @@ function render_project_lando_file(string $projectDir, array $env, array $values
 /**
  * The files an environment writes for $values, from the groups asked for, in order.
  * Each entry has a `dest` and one of: `lando` (Lenv's Landofile), `copy` (a file or folder),
- * `template` (a file filled by apply_template), `content` (a string) or `remove` (a folder).
+ * `template` (a file filled by apply_template), `content` (a string) or `remove` (a file or a folder).
  */
 function project_files(array $env, array $values, array $groups): array
 {
@@ -259,7 +259,7 @@ function write_project_files(string $projectDir, array $env, array $values, arra
         $target = $projectDir . '/' . $entry['dest'];
 
         if (!empty($entry['remove'])) {
-            remove_tree($target);
+            is_file($target) ? @unlink($target) : remove_tree($target);
             continue;
         }
 

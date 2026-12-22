@@ -28,6 +28,8 @@ Webserver [apache]:
    works on your Lando version.
 
 Continue with LiteSpeed anyway? [y/n] [n]: 
+  ⓘ  Press Enter to use default. Options: no, yes
+Redis (object cache) [no]: 
   ⓘ  Press Enter to use default. Options: off, debug
 Xdebug [off]: 
 ┌─────────────────────────────────────────────────────────
@@ -40,6 +42,7 @@ Xdebug [off]:
 │  Database:   mysql:5.7
 │  DB tool:    none
 │  Webserver:  litespeed
+│  Redis:      no
 │  Xdebug:     off
 ├─────────────────────────────────────────────────────────
 │  URLs

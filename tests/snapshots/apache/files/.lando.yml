@@ -4,6 +4,7 @@ name: fx-apache
 # lenv-database: mysql:8.0
 # lenv-db-tool: adminer
 # lenv-webserver: apache
+# lenv-redis: no
 # lenv-xdebug: off
 recipe: wordpress
 

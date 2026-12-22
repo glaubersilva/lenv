@@ -7,7 +7,7 @@ lenv update              # from inside the project folder
 lenv update mysite.lndo.site   # from the parent directory
 ```
 
-It asks again for the PHP version, database, database tool, webserver and Xdebug, with the current
+It asks again for the PHP version, database, database tool, webserver, Redis and Xdebug, with the current
 answers as defaults. On a terminal, each question is a list: move with the arrow keys, choose with
 Enter. Then it updates `.lando.yml` and tells you to run `lando rebuild -y`.
 
@@ -15,8 +15,8 @@ Other host-side commands:
 
 | Command | Purpose |
 |---|---|
-| `lenv status [folder]` | Show current PHP, database, database tool, webserver, and Xdebug settings |
-| `lenv update [folder]` | Change PHP, database, database tool, webserver, or Xdebug setting |
+| `lenv status [folder]` | Show current PHP, database, database tool, webserver, Redis, and Xdebug settings |
+| `lenv update [folder]` | Change PHP, database, database tool, webserver, Redis, or Xdebug setting |
 | `lenv rebuild [folder]` | Re-apply Lenv templates; then run `lando rebuild -y` |
 | `lenv remove [folder]` | Destroy the Lando app and delete the project folder |
 | `lenv doctor [folder]` | Check Docker/Lando/WSL readiness before start |
@@ -39,6 +39,7 @@ name: mysite
 # lenv-database: mysql:8.0
 # lenv-db-tool: adminer
 # lenv-webserver: apache
+# lenv-redis: no
 # lenv-xdebug: off
 ```
 
@@ -187,6 +188,30 @@ Set the persistent default with `lenv update`, then `lando rebuild -y`.
 
 **Startup timing:** right after `lando start`, FrankenPHP may answer **404** for 10 to 30 seconds.
 Wait and refresh. During the same seconds, `lando start` may list the appserver as `[404]`.
+
+---
+
+## Redis
+
+Redis is off by default. With `lenv update --redis=yes` the project gets a `cache` service (a Redis
+server, host `cache`, port 6379) and a `lando redis-enable` command. `lando wp-install` runs it at
+the end; on a site that is already installed, run it yourself after `lando rebuild -y`:
+
+```bash
+lenv update --redis=yes --yes
+lando rebuild -y        # recreates the containers; the database and your files stay
+lando redis-enable
+lando wp redis status   # Status: Connected
+```
+
+`lando redis-enable` sets `WP_REDIS_HOST` and `WP_REDIS_PORT` in `wp-config.php`, installs and
+activates the Redis Object Cache plugin and enables its `object-cache.php` drop-in. Run it again
+whenever you like: it checks each step. If the plugin could not be downloaded, it tells you and
+you run it again.
+
+`lenv update --redis=no` removes the service and the script. The plugin, the drop-in and the two
+constants stay until you remove them: `lando wp plugin deactivate redis-cache`, then `lando wp
+redis disable`.
 
 ---
 

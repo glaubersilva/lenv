@@ -10,26 +10,26 @@ function fixture_cases(): array
             'name'   => 'fx-apache',
             'folder' => 'fx-apache.lndo.site',
             // One answer per prompt, in order: the project type first. '' accepts the default.
-            'stdin'  => ['', 'fx-apache', '', '8.3', 'mysql:8.0', '', 'apache', 'off', 'y'],
-            'values' => ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'adminer', 'webserver' => 'apache', 'xdebug' => 'off'],
+            'stdin'  => ['', 'fx-apache', '', '8.3', 'mysql:8.0', '', 'apache', '', 'off', 'y'],
+            'values' => ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'adminer', 'webserver' => 'apache', 'redis' => 'no', 'xdebug' => 'off'],
         ],
         'nginx' => [
             'name'   => 'local.fx-nginx',
             'folder' => 'nginx_site',
-            'stdin'  => ['', 'local.fx-nginx', 'nginx_site', '8.2', 'mariadb:11.4', 'phpmyadmin', 'nginx', 'debug', 'y'],
-            'values' => ['php' => '8.2', 'database' => 'mariadb:11.4', 'db-tool' => 'phpmyadmin', 'webserver' => 'nginx', 'xdebug' => 'debug'],
+            'stdin'  => ['', 'local.fx-nginx', 'nginx_site', '8.2', 'mariadb:11.4', 'phpmyadmin', 'nginx', 'no', 'debug', 'y'],
+            'values' => ['php' => '8.2', 'database' => 'mariadb:11.4', 'db-tool' => 'phpmyadmin', 'webserver' => 'nginx', 'redis' => 'no', 'xdebug' => 'debug'],
         ],
         'litespeed' => [
             'name'   => 'fx-litespeed',
             'folder' => 'fx-litespeed.lndo.site',
-            'stdin'  => ['', 'fx-litespeed', '', '8.1', 'mysql:5.7', 'none', 'litespeed', 'y', 'off', 'y'],
-            'values' => ['php' => '8.1', 'database' => 'mysql:5.7', 'db-tool' => 'none', 'webserver' => 'litespeed', 'xdebug' => 'off'],
+            'stdin'  => ['', 'fx-litespeed', '', '8.1', 'mysql:5.7', 'none', 'litespeed', 'y', '', 'off', 'y'],
+            'values' => ['php' => '8.1', 'database' => 'mysql:5.7', 'db-tool' => 'none', 'webserver' => 'litespeed', 'redis' => 'no', 'xdebug' => 'off'],
         ],
         'frankenphp' => [
             'name'   => 'fx-frankenphp',
             'folder' => 'fx-frankenphp.lndo.site',
-            'stdin'  => ['', 'fx-frankenphp', '', '8.2', 'mariadb:10.6', '', 'frankenphp', 'debug', 'y'],
-            'values' => ['php' => '8.2', 'database' => 'mariadb:10.6', 'db-tool' => 'adminer', 'webserver' => 'frankenphp', 'xdebug' => 'debug'],
+            'stdin'  => ['', 'fx-frankenphp', '', '8.2', 'mariadb:10.6', '', 'frankenphp', '', 'debug', 'y'],
+            'values' => ['php' => '8.2', 'database' => 'mariadb:10.6', 'db-tool' => 'adminer', 'webserver' => 'frankenphp', 'redis' => 'no', 'xdebug' => 'debug'],
         ],
     ];
 }

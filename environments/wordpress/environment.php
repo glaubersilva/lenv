@@ -18,6 +18,28 @@ $printLitespeedWarning = function (): void {
     echo "   works on your Lando version.\n\n";
 };
 
+// Lando's wordpress recipe ignores the `cache:` key (Laravel's honors it), so Redis is a plain
+// `cache` service in both Landofiles. `lando redis-enable` connects WordPress to it, and
+// `lando wp-install` runs that last, as best effort: a failed download must not cost the install.
+$redisLandofile = function (string $content): string {
+    $content = preg_replace('/^(  database:\n(?:    .*\n)+)/m', "\$1\n  cache:\n    type: redis\n", $content, 1);
+    $content = preg_replace(
+        '/^(      - \/bin\/sh \/app\/\.lando\/ensure-wp-rewrites\.sh\n)/m',
+        "\$1      - /bin/sh /app/.lando/redis-enable.sh || echo \"[lenv] Redis is not enabled yet. Run lando redis-enable\"\n",
+        $content,
+        1
+    );
+
+    return preg_replace(
+        '/^(  xdebug-on:\n)/m',
+        "  # Connect WordPress to the Redis service (the Redis Object Cache plugin and its drop-in)\n"
+        . "  redis-enable:\n    service: appserver\n    description: Connect WordPress to Redis (object cache)\n"
+        . "    cmd: /bin/sh /app/.lando/redis-enable.sh\n\n\$1",
+        $content,
+        1
+    );
+};
+
 return [
     'name'    => 'wordpress',
     'label'   => 'WordPress',
@@ -56,6 +78,13 @@ return [
                 'default'  => 'n',
             ],
         ],
+        'redis' => [
+            'label'   => 'Redis (object cache)',
+            'invalid' => 'Redis value',
+            'summary' => 'Redis',
+            'options' => ['no', 'yes'],
+            'default' => 'no',
+        ],
         'xdebug' => php_xdebug_question(),
     ],
 
@@ -74,12 +103,13 @@ return [
 
     // The edits to the Landofile template for these answers: the recipe's config keys, or the
     // FrankenPHP build argument and services.
-    'landofile' => function (string $content, array $v): string {
+    'landofile' => function (string $content, array $v) use ($redisLandofile): string {
         if ($v['webserver'] === 'frankenphp') {
             $content = preg_replace('/^        LENV_XDEBUG: .+$/m', "        LENV_XDEBUG: {$v['xdebug']}", $content);
             $content = preg_replace("/PHP_VERSION:\s*'.+'/", "PHP_VERSION: '{$v['php']}'", $content);
+            $content = preg_replace('/^    type: (?:mysql|mariadb):[0-9.]+/m', "    type: {$v['database']}", $content);
 
-            return preg_replace('/^    type: (?:mysql|mariadb):[0-9.]+/m', "    type: {$v['database']}", $content);
+            return $v['redis'] === 'yes' ? $redisLandofile($content) : $content;
         }
 
         $content = preg_replace("/php: '[0-9.]+'/", "php: '{$v['php']}'", $content);
@@ -88,8 +118,9 @@ return [
         $content = preg_replace('/^  xdebug: .+$/m', "  xdebug: {$v['xdebug']}", $content);
         // With nginx the recipe serves HTTP from appserver_nginx; appserver only runs PHP-FPM.
         $proxyService = $v['webserver'] === 'nginx' ? 'appserver_nginx' : 'appserver';
+        $content      = preg_replace('/^proxy:\n  appserver(?:_nginx)?:$/m', "proxy:\n  {$proxyService}:", $content);
 
-        return preg_replace('/^proxy:\n  appserver(?:_nginx)?:$/m', "proxy:\n  {$proxyService}:", $content);
+        return $v['redis'] === 'yes' ? $redisLandofile($content) : $content;
     },
 
     'files' => fn (array $v) => [
@@ -101,6 +132,9 @@ return [
                 fn (string $script) => ['dest' => ".lando/{$script}", 'copy' => "{$templates}/.lando/{$script}"],
                 ['install-wp-config-https.php', 'ensure-db-creds.sh', 'ensure-dev-extensions.sh', 'ensure-wp-rewrites.sh']
             ),
+            [$v['redis'] === 'yes'
+                ? ['dest' => '.lando/redis-enable.sh', 'copy' => "{$templates}/.lando/redis-enable.sh"]
+                : ['dest' => '.lando/redis-enable.sh', 'remove' => true]],
             php_lando_files($v, file_get_contents($templates . '/php.ini'))
         ),
         // Lenv's own README and guides live in .lando/, so the project root stays the project's.

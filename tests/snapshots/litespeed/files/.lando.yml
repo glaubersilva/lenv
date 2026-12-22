@@ -4,6 +4,7 @@ name: fx-litespeed
 # lenv-database: mysql:5.7
 # lenv-db-tool: none
 # lenv-webserver: litespeed
+# lenv-redis: no
 # lenv-xdebug: off
 recipe: wordpress
 

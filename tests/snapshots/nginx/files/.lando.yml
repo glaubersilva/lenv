@@ -4,6 +4,7 @@ name: local.fx-nginx
 # lenv-database: mariadb:11.4
 # lenv-db-tool: phpmyadmin
 # lenv-webserver: nginx
+# lenv-redis: no
 # lenv-xdebug: debug
 recipe: wordpress
 

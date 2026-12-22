@@ -28,7 +28,7 @@ test('options: lenv new --yes fills every unanswered question with its default',
 
     assert_same(0, $result['exit'], $result['output']);
     $values = read_project_values(file_get_contents($cwd . '/defaults.lndo.site/.lando.yml'));
-    assert_same(['type' => 'wordpress', 'name' => 'defaults', 'php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'adminer', 'webserver' => 'apache', 'xdebug' => 'off'], $values);
+    assert_same(['type' => 'wordpress', 'name' => 'defaults', 'php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'adminer', 'webserver' => 'apache', 'redis' => 'no', 'xdebug' => 'off'], $values);
 });
 
 test('options: lenv new --yes without a name stops, because the name has no default', function () {
@@ -61,8 +61,8 @@ test('options: lenv new rejects an unknown project type', function () {
 
 test('options: an answer given as an option is not asked again', function () {
     $cwd = scratch_dir();
-    // Only the folder, the database tool, the Xdebug question and the confirmation are left to the terminal.
-    $result = run_lenv(['new', '--type=wordpress', '--name=mixed', '--php=8.1', '--database=mariadb:10.6', '--webserver=nginx'], $cwd, "\n\n\ny\n");
+    // Only the folder, the database tool, Redis, the Xdebug question and the confirmation are left to the terminal.
+    $result = run_lenv(['new', '--type=wordpress', '--name=mixed', '--php=8.1', '--database=mariadb:10.6', '--webserver=nginx'], $cwd, "\n\n\n\ny\n");
 
     assert_same(0, $result['exit'], $result['output']);
     assert_not_contains('PHP version [8.3]:', $result['output']);
@@ -88,7 +88,7 @@ test('options: lenv update with options changes only what was asked', function (
 
     assert_same(0, $result['exit'], $result['output']);
     $values = read_project_values(file_get_contents($dir . '/.lando.yml'));
-    assert_same(['type' => 'wordpress', 'name' => 'proj', 'php' => '8.2', 'database' => 'mysql:8.0', 'db-tool' => 'adminer', 'webserver' => 'nginx', 'xdebug' => 'off'], $values);
+    assert_same(['type' => 'wordpress', 'name' => 'proj', 'php' => '8.2', 'database' => 'mysql:8.0', 'db-tool' => 'adminer', 'webserver' => 'nginx', 'redis' => 'no', 'xdebug' => 'off'], $values);
 });
 
 test('options: lenv update --yes with no changes says so and keeps the file', function () {

@@ -11,9 +11,10 @@ return [
     'fixed' => ['xdebug'],
 
     'smoke' => [
-        ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'adminer', 'webserver' => 'apache'],
-        ['php' => '8.3', 'database' => 'mariadb:11.4', 'db-tool' => 'phpmyadmin', 'webserver' => 'nginx'],
-        ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'none', 'webserver' => 'frankenphp'],
+        ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'adminer', 'webserver' => 'apache', 'redis' => 'no'],
+        ['php' => '8.3', 'database' => 'mariadb:11.4', 'db-tool' => 'phpmyadmin', 'webserver' => 'nginx', 'redis' => 'no'],
+        ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'none', 'webserver' => 'frankenphp', 'redis' => 'no'],
+        ['php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'adminer', 'webserver' => 'apache', 'redis' => 'yes'],
     ],
 
     // A project written by Lenv before Mailpit and the database tool choice (tests/fixtures/apache):
@@ -67,6 +68,36 @@ return [
         function (E2eContext $ctx): void {
             e2e_lando($ctx, 'wp eval ' . escapeshellarg('retrieve_password("admin");'), 180);
             e2e_wait(60, fn () => e2e_mail_has($ctx, 'Password Reset'), 'the password reset email in the mail catcher');
+        },
+    ],
+
+    // With Redis, `lando wp-install` has already run redis-enable: the object cache drop-in is
+    // connected, and a value cached by one wp-cli process is read by the next (only a persistent
+    // cache does that) and is in Redis.
+    'extra_steps' => [
+        'redis' => function (E2eContext $ctx): ?bool {
+            if (($ctx->case['redis'] ?? 'no') !== 'yes') {
+                return false;
+            }
+            $status = e2e_lando($ctx, 'wp redis status', 180);
+            if (!str_contains($status, 'Connected')) {
+                throw new E2eFailure("the Redis object cache is not connected:\n{$status}");
+            }
+
+            e2e_lando($ctx, 'wp cache set lenv-e2e-key cached', 180);
+            $value = e2e_lando($ctx, 'wp cache get lenv-e2e-key', 180);
+            if (!str_contains($value, 'cached')) {
+                throw new E2eFailure("a value cached by one wp-cli process is not there for the next:\n{$value}");
+            }
+
+            // lando ssh runs the command on this service without a shell, and parses quotes
+            // itself: wrap it in sh -c, with double quotes inside.
+            $keys = e2e_lando($ctx, 'ssh -s cache -c "sh -c \'redis-cli --scan --pattern \\"*lenv-e2e-key*\\"\'"', 120);
+            if (!str_contains($keys, 'lenv-e2e-key')) {
+                throw new E2eFailure("the cached value is not in Redis:\n{$keys}");
+            }
+
+            return null;
         },
     ],
 

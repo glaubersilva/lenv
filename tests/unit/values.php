@@ -20,7 +20,7 @@ test('values: a .lando.yml without Lenv settings falls back to the defaults', fu
     $values = read_project_values("name: bare\nrecipe: wordpress\n");
 
     // No phpMyAdmin service in the file: no database tool.
-    assert_same(['type' => 'wordpress', 'name' => 'bare', 'php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'none', 'webserver' => 'apache', 'xdebug' => 'off'], $values);
+    assert_same(['type' => 'wordpress', 'name' => 'bare', 'php' => '8.3', 'database' => 'mysql:8.0', 'db-tool' => 'none', 'webserver' => 'apache', 'redis' => 'no', 'xdebug' => 'off'], $values);
 });
 
 test('values: project names allow lowercase letters, digits, dots and hyphens', function () {
