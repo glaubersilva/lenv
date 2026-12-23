@@ -165,7 +165,8 @@ function fake_bin_calls(string $bin): string
  *
  * It never reaches the machine's Docker, Lando or ~/.lando: the PATH starts with fake commands
  * and has no `lando`, and HOME is an empty folder. $host changes that for one run: `bin` (a
- * fake_bin() folder), `home` (a folder to use as HOME) and `lenv` (another Lenv executable).
+ * fake_bin() folder), `home` (a folder to use as HOME), `lenv` (another Lenv executable) and `env`
+ * (more environment variables).
  */
 function run_lenv(array $args, string $cwd, string $stdin = '', array $host = []): array
 {
@@ -175,7 +176,7 @@ function run_lenv(array $args, string $cwd, string $stdin = '', array $host = []
     $env = [
         'PATH' => ($host['bin'] ?? ($defaultBin ??= fake_bin())) . PATH_SEPARATOR . path_without_lando(),
         'HOME' => $host['home'] ?? ($defaultHome ??= scratch_dir()),
-    ];
+    ] + ($host['env'] ?? []);
 
     $process = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $cwd, $env);
     fwrite($pipes[0], $stdin);

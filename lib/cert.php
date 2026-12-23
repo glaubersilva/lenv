@@ -58,11 +58,44 @@ function get_nssdb_path(): ?string
     return is_dir($db) ? $db : null;
 }
 
-function is_ca_in_nss(string $db, string $nickname): bool
+/**
+ * The certificate of a PEM text with every space and line break taken out, to compare two copies.
+ */
+function certificate_body(string $pem): string
 {
-    $result = run_host_command('certutil -d sql:' . escapeshellarg($db) . ' -L -n ' . escapeshellarg($nickname));
+    if (preg_match('/-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----/s', $pem, $m)) {
+        $pem = $m[1];
+    }
 
-    return $result['exit'] === 0;
+    return (string) preg_replace('/\s+/', '', $pem);
+}
+
+/**
+ * Whether the two files hold the same certificate. Lando makes a new CA when ~/.lando/certs is
+ * lost or Lando is reinstalled, and the old one stays in the trust store under the same name.
+ */
+function same_certificate(string $fileA, string $fileB): bool
+{
+    $a = certificate_body((string) @file_get_contents($fileA));
+
+    return $a !== '' && $a === certificate_body((string) @file_get_contents($fileB));
+}
+
+/**
+ * Whether the browser NSS database holds this CA: the nickname alone could be an older CA.
+ */
+function is_ca_in_nss(string $db, string $nickname, ?string $caPath = null): bool
+{
+    $result = run_host_command('certutil -d sql:' . escapeshellarg($db) . ' -L -a -n ' . escapeshellarg($nickname));
+    if ($result['exit'] !== 0) {
+        return false;
+    }
+    if ($caPath === null) {
+        return true;
+    }
+    $current = certificate_body((string) @file_get_contents($caPath));
+
+    return $current !== '' && $current === certificate_body($result['output']);
 }
 
 function get_cert_install_plan(): ?array
@@ -107,8 +140,12 @@ function get_cert_install_plan(): ?array
         return $plan;
     }
 
-    $plan['dest']      = $linux['dest'];
-    $plan['status_ok'] = is_file($plan['dest']);
+    // LENV_CA_ANCHOR points the check at another file. The tests use it: the real path is the
+    // machine's own trust store.
+    $plan['dest']      = getenv('LENV_CA_ANCHOR') ?: $linux['dest'];
+    // A file is not enough: it must hold the certificate Lando uses now.
+    $plan['stale']     = is_file($plan['dest']) && !same_certificate($caPath, $plan['dest']);
+    $plan['status_ok'] = is_file($plan['dest']) && !$plan['stale'];
     $plan['commands'][] = [
         'label' => 'Copy the Lando CA into the system anchors',
         'cmd'   => 'sudo cp ' . escapeshellarg($caPath) . ' ' . $plan['dest'],
@@ -122,7 +159,7 @@ function get_cert_install_plan(): ?array
 
     $nssDb = get_nssdb_path();
     if ($nssDb !== null) {
-        $nssInstalled = is_ca_in_nss($nssDb, 'Lando Development CA');
+        $nssInstalled = is_ca_in_nss($nssDb, 'Lando Development CA', $caPath);
         $plan['nss'] = [
             'db'        => $nssDb,
             'installed' => $nssInstalled,

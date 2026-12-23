@@ -45,7 +45,7 @@ if ($action === 'status') {
     }
 
     echo "Trust status: ✗ not fully installed yet.\n";
-    echo "  System trust store:       " . ($plan['status_ok'] ? 'installed' : 'not installed') . "\n";
+    echo "  System trust store:       " . ($plan['status_ok'] ? 'installed' : (!empty($plan['stale']) ? 'another certificate (Lando made a new CA since)' : 'not installed')) . "\n";
     if ($hasNss) {
         echo "  Browser NSS (Chromium/Edge): " . ($nss['installed'] ? 'installed' : 'not installed') . "\n";
     }
