@@ -7,9 +7,9 @@
  * Run `lenv cert status` for a home folder whose Lando CA is $ca, with $anchor as the content of
  * the system anchor file (null: no file). $nss is what the browser database holds under Lando's
  * nickname: a PEM text, '' for no such nickname, null for a machine without that database.
- * Returns ['exit' => int, 'output' => string].
+ * $anchorMode is the file mode of the anchor. Returns ['exit' => int, 'output' => string].
  */
-function cert_status(string $ca, ?string $anchor, ?string $nss = null): array
+function cert_status(string $ca, ?string $anchor, ?string $nss = null, int $anchorMode = 0644): array
 {
     $home = scratch_dir();
     mkdir($home . '/.lando/certs', 0755, true);
@@ -17,6 +17,7 @@ function cert_status(string $ca, ?string $anchor, ?string $nss = null): array
     $anchorFile = scratch_dir() . '/lndo-site-ca.crt';
     if ($anchor !== null) {
         file_put_contents($anchorFile, $anchor);
+        chmod($anchorFile, $anchorMode);
     }
     $host = ['home' => $home, 'env' => ['LENV_CA_ANCHOR' => $anchorFile]];
     if ($nss !== null) {
@@ -63,6 +64,17 @@ if (PHP_OS_FAMILY === 'Linux' && !getenv('WSL_DISTRO_NAME')) {
         assert_same(1, $result['exit'], $result['output']);
         assert_contains('not installed', $result['output']);
     });
+
+    // `sudo cp` with a umask of 077 leaves the anchor readable by root only. A file Lenv cannot
+    // read is not "another certificate": `lenv cert` would copy over it for ever and change nothing.
+    if (function_exists('posix_getuid') && posix_getuid() !== 0) {
+        test('cert: an anchor the user cannot read counts as installed: unreadable is not another certificate', function () {
+            $result = cert_status(fake_pem('current CA'), fake_pem('current CA'), null, 0000);
+
+            assert_same(0, $result['exit'], $result['output']);
+            assert_not_contains('another certificate', $result['output']);
+        });
+    }
 
     // Chromium and Edge read their own database. The nickname there is the same for every Lando
     // CA, so a certificate under it is not enough either.

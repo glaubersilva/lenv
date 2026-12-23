@@ -140,8 +140,9 @@ function get_cert_install_plan(): ?array
     // LENV_CA_ANCHOR points the check at another file. The tests use it: the real path is the
     // machine's own trust store.
     $plan['dest']      = getenv('LENV_CA_ANCHOR') ?: $linux['dest'];
-    // A file is not enough: it must hold the certificate Lando uses now.
-    $plan['stale']     = is_file($plan['dest']) && !same_certificate($caPath, $plan['dest']);
+    // A file is not enough: it must hold the certificate Lando uses now. A file this user cannot
+    // read (root's, mode 0600) cannot be compared, and counts as the file it is.
+    $plan['stale']     = is_readable($plan['dest']) && !same_certificate($caPath, $plan['dest']);
     $plan['status_ok'] = is_file($plan['dest']) && !$plan['stale'];
     $plan['commands'][] = [
         'label' => 'Copy the Lando CA into the system anchors',
