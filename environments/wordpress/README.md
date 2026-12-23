@@ -108,6 +108,8 @@ To add Redis to a site that already exists: `lenv update --redis=yes --yes`, the
 
 `lenv update --redis=no` removes the service and `.lando/redis-enable.sh`. The drop-in stays in the site, and it stops WordPress when it cannot connect. So `lenv update` says to run `lando wp plugin deactivate redis-cache` before the `lando rebuild -y`: deactivating the plugin deletes the drop-in. After the rebuild no `lando wp` command runs, and the way out is to delete `wp-content/object-cache.php`. The plugin and the two `wp-config.php` constants can stay.
 
+`lando wp-install` writes the two constants right after it creates `wp-config.php`, and `lando redis-enable` writes them before it loads WordPress. A second `lando wp-install` rewrites `wp-config.php` while the drop-in of the first one is still there, and without the constants the drop-in tries `127.0.0.1`. The project's `troubleshooting-wordpress.md` has the entry for "Error establishing a Redis connection".
+
 After `lenv update`, run `lando rebuild -y` inside the project. Use `lenv rebuild` first if you need the latest templates from this repo.
 
 ## Addresses and credentials (example: `mysite`)

@@ -129,6 +129,33 @@ sudo chown -R "$USER": path/to/plugin/vendor
 
 ---
 
+## Every page says `Error establishing a Redis connection`
+
+Symptom: the site answers 500 with that message, and so does every `lando wp ...` command.
+
+**Cause:** The Redis Object Cache drop-in (`wp-content/object-cache.php`) stops WordPress when it cannot connect. It is in the site, and one of these is true:
+
+- Redis was turned off (`lenv update --redis=no`, then `lando rebuild -y`) with the drop-in still there.
+- `wp-config.php` lost `WP_REDIS_HOST` and `WP_REDIS_PORT`, so the drop-in tries `127.0.0.1`.
+- The `cache` service is not running.
+
+**Fix:** With Redis on in `lenv status`, run:
+
+```bash
+lando start
+lando redis-enable
+```
+
+`lando redis-enable` writes the two constants again before it loads WordPress.
+
+With Redis off, delete the drop-in. The site then runs without an object cache:
+
+```bash
+rm wp-content/object-cache.php
+```
+
+---
+
 ## Admin fatal: `call_user_func(): function "die" not found`
 
 Symptom: a WordPress **admin** page fatals after installing plugin dependencies or enabling `uopz`:
