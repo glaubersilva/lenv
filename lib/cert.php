@@ -84,14 +84,11 @@ function same_certificate(string $fileA, string $fileB): bool
 /**
  * Whether the browser NSS database holds this CA: the nickname alone could be an older CA.
  */
-function is_ca_in_nss(string $db, string $nickname, ?string $caPath = null): bool
+function is_ca_in_nss(string $db, string $nickname, string $caPath): bool
 {
     $result = run_host_command('certutil -d sql:' . escapeshellarg($db) . ' -L -a -n ' . escapeshellarg($nickname));
     if ($result['exit'] !== 0) {
         return false;
-    }
-    if ($caPath === null) {
-        return true;
     }
     $current = certificate_body((string) @file_get_contents($caPath));
 
