@@ -270,3 +270,6 @@ environment, the definitions, the fragments, how to add an environment) and
 - **A message that looks like a failure but is not** gets an entry in
   `shared/templates/docs/troubleshooting.md`, which every project gets as
   `.lando/docs/troubleshooting.md`.
+- **No AI attribution.** A commit, a pull request, an issue or a comment never credits an AI
+  tool or model: no `Co-Authored-By` trailer, no "Generated with ..." line. Check the message
+  with `git log -1 --format=%B` after each commit.
