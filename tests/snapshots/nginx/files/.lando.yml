@@ -37,7 +37,7 @@ services:
       # WP-CLI and Composer are not always provisioned by the wordpress recipe — download on first start
       - test -x /usr/local/bin/wp || (echo "[lenv] Downloading WP-CLI..." && curl -fsSL --proto '=https' --tlsv1.2 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /usr/local/bin/wp && chmod +x /usr/local/bin/wp)
       - test -x /usr/local/bin/composer || (echo "[lenv] Downloading Composer..." && curl -fsSL --proto '=https' --tlsv1.2 https://getcomposer.org/download/latest-stable/composer.phar -o /usr/local/bin/composer && chmod +x /usr/local/bin/composer)
-      - test -x /usr/local/bin/composer && composer config -g github-oauth.github.com "$GITHUB_TOKEN" || true
+      - /bin/sh /app/.lando/ensure-composer-auth.sh || true
       - /bin/sh /app/.lando/ensure-db-creds.sh
     overrides:
       environment:
@@ -61,11 +61,11 @@ services:
       - database
 
 tooling:
-  # lando composer <command> — runs inside the container (correct PHP + extensions)
+  # lando composer <command> — runs inside the container (correct PHP + extensions), as the app
+  # user, so the files it writes in the project belong to you and not to root
   composer:
     service: appserver
     cmd: /bin/sh -c 'test -x /usr/local/bin/composer || (echo "[lenv] Downloading Composer..." && curl -fsSL --proto "=https" --tlsv1.2 https://getcomposer.org/download/latest-stable/composer.phar -o /usr/local/bin/composer && chmod +x /usr/local/bin/composer); exec /usr/local/bin/composer "$@"' _
-    user: root
     env:
       XDEBUG_MODE: "off"
 

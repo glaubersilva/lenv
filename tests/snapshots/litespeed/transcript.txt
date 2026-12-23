@@ -55,6 +55,7 @@ Create this environment? [y/n] [y]:
 Creating environment...
   ✔ .lando.yml
   ✔ .lando/install-wp-config-https.php
+  ✔ .lando/ensure-composer-auth.sh
   ✔ .lando/ensure-db-creds.sh
   ✔ .lando/ensure-dev-extensions.sh
   ✔ .lando/ensure-wp-rewrites.sh

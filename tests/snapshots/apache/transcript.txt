@@ -49,6 +49,7 @@ Creating environment...
   ✔ .lando.yml
   ✔ .lando/adminer-password.php
   ✔ .lando/install-wp-config-https.php
+  ✔ .lando/ensure-composer-auth.sh
   ✔ .lando/ensure-db-creds.sh
   ✔ .lando/ensure-dev-extensions.sh
   ✔ .lando/ensure-wp-rewrites.sh

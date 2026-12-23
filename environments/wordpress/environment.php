@@ -130,7 +130,7 @@ return [
                 : ['dest' => 'docker', 'remove' => true]],
             array_map(
                 fn (string $script) => ['dest' => ".lando/{$script}", 'copy' => "{$templates}/.lando/{$script}"],
-                ['install-wp-config-https.php', 'ensure-db-creds.sh', 'ensure-dev-extensions.sh', 'ensure-wp-rewrites.sh']
+                ['install-wp-config-https.php', 'ensure-composer-auth.sh', 'ensure-db-creds.sh', 'ensure-dev-extensions.sh', 'ensure-wp-rewrites.sh']
             ),
             [$v['redis'] === 'yes'
                 ? ['dest' => '.lando/redis-enable.sh', 'copy' => "{$templates}/.lando/redis-enable.sh"]

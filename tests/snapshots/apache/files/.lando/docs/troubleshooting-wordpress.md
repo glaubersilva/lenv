@@ -100,6 +100,35 @@ If the script is missing from an older project, `lenv rebuild` copies `.lando/en
 
 ---
 
+## `lando composer` says `Bad credentials`, or leaves files owned by root
+
+Symptom: `lando composer install` fails on every download from GitHub with:
+
+```
+Could not authenticate against github.com ... Bad credentials
+```
+
+or it works, and the `vendor/` folder it wrote belongs to `root`, so your editor, `git` and `rm` cannot change it.
+
+**Cause:** A project made by an older Lenv ran `lando composer` as `root` and stored an empty `GITHUB_TOKEN` as Composer's GitHub credential. The container's home is kept across rebuilds, so the empty credential stayed.
+
+**Fix:**
+
+```bash
+lenv rebuild
+lando rebuild -y
+```
+
+`lando composer` now runs as the app user, and every start runs `.lando/ensure-composer-auth.sh`: it stores `GITHUB_TOKEN` when it is set and removes any stored credential when it is not. FrankenPHP is the exception: its container runs as root, so `lando composer` there still writes as root.
+
+Files that are already owned by root stay that way. Take them back once:
+
+```bash
+sudo chown -R "$USER": path/to/plugin/vendor
+```
+
+---
+
 ## Admin fatal: `call_user_func(): function "die" not found`
 
 Symptom: a WordPress **admin** page fatals after installing plugin dependencies or enabling `uopz`:

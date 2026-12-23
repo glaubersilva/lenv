@@ -60,6 +60,7 @@ What Lenv and Lando add, beyond WordPress:
 | `lando wp-install`, `lando wp` and `lando composer` | The `tooling` of `.lando.yml` | Lenv |
 | The database user `admin` / `admin` and the `wordpress_tests` database | `.lando/ensure-db-creds.sh` | Lenv, run on start and by `lando wp-install` |
 | `uopz` for plugin test suites, and Git `safe.directory` | `.lando/ensure-dev-extensions.sh` | Lenv, run on start |
+| Composer's GitHub credential: `GITHUB_TOKEN` when set, none when not | `.lando/ensure-composer-auth.sh` | Lenv, run on start |
 | HTTPS behind Lando's proxy | `.lando/install-wp-config-https.php`, which edits `wp-config.php` | Lenv, run by `lando wp-install` |
 | The rewrite rules (and `.htaccess` with Apache) | `.lando/ensure-wp-rewrites.sh` | Lenv, run by `lando wp-install` |
 | With Redis: the object cache | The `cache` service of `.lando.yml`, and `.lando/redis-enable.sh` (`lando redis-enable`), which installs and enables the Redis Object Cache plugin | Lenv, run by `lando wp-install` |
@@ -160,6 +161,10 @@ TypeError: Cannot read properties of undefined (reading 'version')
 ```
 
 `lenv new` and `lenv update` show a warning and ask for confirmation before applying LiteSpeed (default: no). Prefer **apache**, **nginx**, or **frankenphp** unless you have verified LiteSpeed works on your Lando version.
+
+### `lando composer` runs as the app user, except with FrankenPHP
+
+With Apache and Nginx, `lando composer` runs as the app user, so the files it writes in the project belong to you. A project made before that change ran it as `root`: `lenv rebuild` and `lando rebuild -y` fix it (see `troubleshooting-wordpress.md`, "`lando composer` says `Bad credentials`"). The FrankenPHP container runs as `root`, so there `lando composer` still writes `root`-owned files. The end-to-end test checks the owner of what Composer wrote, for every webserver but FrankenPHP.
 
 ### FrankenPHP: 404 right after `lando start`
 

@@ -75,6 +75,28 @@ return [
     // connected, and a value cached by one wp-cli process is read by the next (only a persistent
     // cache does that) and is in Redis.
     'extra_steps' => [
+        // `lando composer` runs as the app user: what it writes in the project belongs to the host
+        // user, and an empty GITHUB_TOKEN does not make a download from GitHub fail with "Bad
+        // credentials". FrankenPHP's appserver runs as root, so it is left out.
+        'composer' => function (E2eContext $ctx): ?bool {
+            if ($ctx->case['webserver'] === 'frankenphp') {
+                return false;
+            }
+            $dir = $ctx->dir . '/composer-probe';
+            mkdir($dir);
+            file_put_contents($dir . '/composer.json', json_encode(['require' => ['psr/log' => '^3.0']]));
+            try {
+                e2e_lando($ctx, 'composer install --no-interaction --working-dir=composer-probe', 300);
+                $owner = fileowner($dir . '/vendor');
+                if ($owner !== getmyuid()) {
+                    throw new E2eFailure('lando composer wrote vendor/ as uid ' . var_export($owner, true) . ', not as the host user (uid ' . getmyuid() . ')');
+                }
+            } finally {
+                exec('rm -rf ' . escapeshellarg($dir));
+            }
+
+            return null;
+        },
         'redis' => function (E2eContext $ctx): ?bool {
             if (($ctx->case['redis'] ?? 'no') !== 'yes') {
                 return false;
