@@ -209,9 +209,18 @@ activates the Redis Object Cache plugin and enables its `object-cache.php` drop-
 whenever you like: it checks each step. If the plugin could not be downloaded, it tells you and
 you run it again.
 
-`lenv update --redis=no` removes the service and the script. The plugin, the drop-in and the two
-constants stay until you remove them: `lando wp plugin deactivate redis-cache`, then `lando wp
-redis disable`.
+`lenv update --redis=no` removes the service and the script. The drop-in stays, and it stops
+WordPress when it cannot connect. Deactivate the plugin **before** the rebuild, which deletes the
+drop-in:
+
+```bash
+lenv update --redis=no --yes
+lando wp plugin deactivate redis-cache   # deletes wp-content/object-cache.php
+lando rebuild -y
+```
+
+The plugin and the two constants can stay. If the rebuild already ran, the site answers "Error
+establishing a Redis connection": see [troubleshooting-wordpress.md](troubleshooting-wordpress.md).
 
 ---
 

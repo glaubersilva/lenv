@@ -87,6 +87,25 @@ test('redis: lenv update turns Redis on and off again in a WordPress project, an
     assert_true(!file_exists($dir . '/.lando/redis-enable.sh'), 'the script is removed when Redis is turned off');
 });
 
+// The drop-in stops WordPress when it cannot connect. Once the rebuild has removed the `cache`
+// service, every page and every `lando wp` command fails, the documented clean-up included.
+test('redis: lenv update says to take the drop-in away before the rebuild when Redis is turned off', function () {
+    [$cwd] = new_wordpress(['--redis=yes']);
+
+    $off = run_lenv(['update', 'wpr.lndo.site', '--redis=no', '--yes'], $cwd);
+    assert_same(0, $off['exit'], $off['output']);
+    assert_contains('lando wp plugin deactivate redis-cache', $off['output']);
+    assert_contains('Before lando rebuild -y', $off['output']);
+    assert_contains('wp-content/object-cache.php', $off['output']);
+
+    $on = run_lenv(['update', 'wpr.lndo.site', '--redis=yes', '--yes'], $cwd);
+    assert_not_contains('deactivate redis-cache', $on['output'], 'turning Redis on needs no warning');
+
+    [$cwd] = new_wordpress([], 'wpr-plain');
+    $other = run_lenv(['update', 'wpr-plain.lndo.site', '--db-tool=phpmyadmin', '--yes'], $cwd);
+    assert_not_contains('deactivate redis-cache', $other['output'], 'a project without Redis needs no warning');
+});
+
 test('redis: a WordPress project saved before Redis existed reads as no Redis and updates cleanly', function () {
     [$cwd, $dir] = new_wordpress();
     file_put_contents($dir . '/.lando.yml', preg_replace('/^# lenv-redis:.*\n/m', '', file_get_contents($dir . '/.lando.yml')));

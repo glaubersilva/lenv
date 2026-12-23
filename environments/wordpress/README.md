@@ -104,7 +104,9 @@ Lando's `wordpress` recipe ignores the `cache:` key (the Laravel recipe honors i
 
 It is safe to run again. When the download fails, it says so and exits 1: `lando wp-install` goes on and prints that Redis is not enabled yet, and `lando redis-enable` retries it.
 
-To add Redis to a site that already exists: `lenv update --redis=yes --yes`, then `lando rebuild -y` (it recreates the containers and keeps the database and the files), then `lando redis-enable`. `lenv update --redis=no` removes the service and `.lando/redis-enable.sh`; the plugin, the drop-in and the two `wp-config.php` constants stay in the site until you remove them (`lando wp plugin deactivate redis-cache`, then `lando wp redis disable`).
+To add Redis to a site that already exists: `lenv update --redis=yes --yes`, then `lando rebuild -y` (it recreates the containers and keeps the database and the files), then `lando redis-enable`.
+
+`lenv update --redis=no` removes the service and `.lando/redis-enable.sh`. The drop-in stays in the site, and it stops WordPress when it cannot connect. So `lenv update` says to run `lando wp plugin deactivate redis-cache` before the `lando rebuild -y`: deactivating the plugin deletes the drop-in. After the rebuild no `lando wp` command runs, and the way out is to delete `wp-content/object-cache.php`. The plugin and the two `wp-config.php` constants can stay.
 
 After `lenv update`, run `lando rebuild -y` inside the project. Use `lenv rebuild` first if you need the latest templates from this repo.
 

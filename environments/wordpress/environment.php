@@ -180,6 +180,14 @@ return [
             $docker = $new['webserver'] === 'frankenphp' || $old['webserver'] === 'frankenphp';
             $out .= '⚠️  Changing the webserver replaces .lando.yml' . ($docker ? ' and docker/ files' : '') . ".\n\n";
         }
+        // The object cache drop-in stops WordPress when it cannot connect. After the rebuild the
+        // `cache` service is gone, and no `lando wp` command runs any more.
+        if (($old['redis'] ?? 'no') === 'yes' && $new['redis'] === 'no') {
+            $out .= "⚠️  Turning Redis off removes the cache service, and the object cache drop-in stops\n";
+            $out .= "   WordPress when it cannot connect. Before lando rebuild -y, run:\n";
+            $out .= "     lando wp plugin deactivate redis-cache\n";
+            $out .= "   If the rebuild already ran, delete wp-content/object-cache.php instead.\n\n";
+        }
 
         return $out;
     },
