@@ -258,7 +258,8 @@ test('existing: lando laravel-setup keeps the .env and the key that are already 
 
     assert_same(0, $exit, $output);
     assert_not_contains('key:generate', $calls);
-    assert_contains('npm install', $calls);
+    // The app has no lock file, and setup must not add one to the app's repository.
+    assert_contains('npm install --no-package-lock', $calls);
     // A Mix lock may pin a webpack older than 5.61, which Node 17 and newer refuse without this.
     assert_contains('npm run production (NODE_OPTIONS=--openssl-legacy-provider)', $calls);
     $env = file_get_contents($app . '/.env');

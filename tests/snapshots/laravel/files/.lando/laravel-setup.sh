@@ -46,7 +46,9 @@ front_end() {
   if [ -f package-lock.json ]; then
     npm ci || return 1
   else
-    npm install || return 1
+    # The app versions no lock file, so setup does not create one: a new file would show up in
+    # git status, and a worktree with one is not clean.
+    npm install --no-package-lock || return 1
   fi
   # Vite apps build with "build"; Laravel Mix apps with "production".
   if grep -q '"build"' package.json; then
