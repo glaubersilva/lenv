@@ -120,6 +120,14 @@ return [
                 throw new E2eFailure("the cached value is not in Redis:\n{$keys}");
             }
 
+            // A second `lando wp-install` rewrites wp-config.php while the drop-in is in place.
+            // WordPress must still load, with Redis connected.
+            e2e_lando($ctx, 'wp-install', 600);
+            $status = e2e_lando($ctx, 'wp redis status', 180);
+            if (!str_contains($status, 'Connected')) {
+                throw new E2eFailure("after a second lando wp-install the Redis object cache is not connected:\n{$status}");
+            }
+
             return null;
         },
     ],
