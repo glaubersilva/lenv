@@ -81,7 +81,8 @@ headless and look for the data React put there; without Chrome they skip that pa
 | db-tool | `db.<name>` logs in and shows the app tables (Adminer, phpMyAdmin); with "none" the address answers 404 | Same, plus pgAdmin opens with the server registered |
 | screens | | `--ui=php-react`: `/example` is the React page with its built bundle, `/api/example` answers, Chrome shows the API data on the page, and `/api/example/private` answers an API key with `example:read` (200), refuses one without it (403) and refuses nothing at all (401); the session door is the app's own `tests/Feature/ExampleApiTest.php`, which must pass its 4 tests. `--ui=spa`: `/api/example` answers another origin (CORS), `POST /api/login` gives a token, `/api/user` answers with it and 401 without it, and `frontend/dist/` was built |
 | vite | | `lando npm run dev`: `http://localhost:5173` answers and the page loads its scripts from it. With `--ui=spa`, the frontend's dev server answers there and Chrome shows the API data |
-| redis | | With Redis: a cached value is in Redis, and a queued job (`cache:clear`) runs |
+| composer | `lando composer install` in a probe folder works with no GitHub token, and `vendor/` belongs to the host user. Skipped with FrankenPHP, whose container runs as root | |
+| redis | With Redis: `wp redis status` says Connected, a value cached by one WP-CLI process is there for the next, and it is in Redis | With Redis: a cached value is in Redis, and a queued job (`cache:clear`) runs |
 | reverb | | With Reverb: `lando reverb` starts the server, and a WebSocket handshake through the proxy (`wss://reverb.<name>.lndo.site`, TLS verified) gets Reverb's `connection_established` |
 | status | `lenv status` shows the choices | Same |
 | xdebug | `lenv xdebug on` and `off` change the runtime state. Once per webserver of each environment | Same |

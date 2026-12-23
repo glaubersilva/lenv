@@ -194,7 +194,7 @@ Run these **on the host** to change the project's configuration (see [docs/envir
 | Command              | Description                                           |
 |----------------------|-------------------------------------------------------|
 | `lenv status`        | Show current project configuration                    |
-| `lenv update`        | Change PHP, database, database tool, webserver, or Xdebug |
+| `lenv update`        | Change PHP, database, database tool, webserver, Redis, or Xdebug |
 | `lenv rebuild`       | Re-apply Lenv templates; then run `lando rebuild -y`  |
 | `lenv remove`        | Destroy the Lando app and delete this project folder  |
 | `lenv doctor`        | Check Docker/Lando/WSL readiness before start         |

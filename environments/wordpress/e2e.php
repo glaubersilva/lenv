@@ -71,9 +71,6 @@ return [
         },
     ],
 
-    // With Redis, `lando wp-install` has already run redis-enable: the object cache drop-in is
-    // connected, and a value cached by one wp-cli process is read by the next (only a persistent
-    // cache does that) and is in Redis.
     'extra_steps' => [
         // `lando composer` runs as the app user: what it writes in the project belongs to the host
         // user, and an empty GITHUB_TOKEN does not make a download from GitHub fail with "Bad
@@ -98,6 +95,9 @@ return [
 
             return null;
         },
+        // With Redis, `lando wp-install` has already run redis-enable: the object cache drop-in is
+        // connected, and a value cached by one wp-cli process is read by the next (only a
+        // persistent cache does that) and is in Redis.
         'redis' => function (E2eContext $ctx): ?bool {
             if (($ctx->case['redis'] ?? 'no') !== 'yes') {
                 return false;

@@ -47,7 +47,7 @@ lenv cert
 
 This installs the CA into your system trust store (prompts for the `sudo` password) so the browser validates `https://*.lndo.site`. Check with `lenv cert status`, then **restart your browser**.
 
-`lenv cert status` compares the certificate the system trusts with the one Lando uses now. Lando makes a new CA when `~/.lando/certs` is lost or Lando is reinstalled. The old one then stays in the trust store, the browser warns again, and `lenv cert status` says "another certificate": run `lenv cert` once more.
+On Linux, `lenv cert status` compares the certificate the system trusts with the one Lando uses now. Lando makes a new CA when `~/.lando/certs` is lost or Lando is reinstalled. The old one then stays in the trust store, the browser warns again, and `lenv cert status` says "another certificate": run `lenv cert` once more.
 
 - **Debian / Ubuntu / Mint:** `lenv cert` uses `update-ca-certificates`. It also detects **Arch / Manjaro**, **Fedora / RHEL** and **openSUSE**, and runs their commands. On Linux, Chromium and Edge read the browser NSS database (`~/.pki/nssdb`), which `lenv cert` updates too. Then **restart the browser**.
 - **Firefox** uses its own certificate store. Import `LandoCA.crt` manually under Settings → Privacy & Security → Certificates → View Certificates → Authorities.
