@@ -21,8 +21,17 @@ $printLitespeedWarning = function (): void {
 // Lando's wordpress recipe ignores the `cache:` key (Laravel's honors it), so Redis is a plain
 // `cache` service in both Landofiles. `lando redis-enable` connects WordPress to it, and
 // `lando wp-install` runs that last, as best effort: a failed download must not cost the install.
+// It writes the two constants right after wp-config.php: on a second run the drop-in is already
+// there, and without them it stops WordPress before `wp core install` gets anywhere.
 $redisLandofile = function (string $content): string {
     $content = preg_replace('/^(  database:\n(?:    .*\n)+)/m', "\$1\n  cache:\n    type: redis\n", $content, 1);
+    $content = preg_replace(
+        '/^(      - \/usr\/local\/bin\/wp config create .*\n)/m',
+        "\$1      - /usr/local/bin/wp config set WP_REDIS_HOST cache --allow-root --path=/app\n"
+        . "      - /usr/local/bin/wp config set WP_REDIS_PORT 6379 --raw --allow-root --path=/app\n",
+        $content,
+        1
+    );
     $content = preg_replace(
         '/^(      - \/bin\/sh \/app\/\.lando\/ensure-wp-rewrites\.sh\n)/m',
         "\$1      - /bin/sh /app/.lando/redis-enable.sh || echo \"[lenv] Redis is not enabled yet. Run lando redis-enable\"\n",

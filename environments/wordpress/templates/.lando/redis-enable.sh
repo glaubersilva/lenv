@@ -11,14 +11,26 @@ wp() {
   "${LENV_WP:-/usr/local/bin/wp}" --allow-root --path=/app "$@"
 }
 
-if ! wp core is-installed 2>/dev/null; then
-  echo "! WordPress is not installed yet. Run: lando wp-install" >&2
-  exit 1
+# The two constants come first, and writing them loads no WordPress. The drop-in stops WordPress
+# when it cannot connect, and without the constants it tries 127.0.0.1. That is the state a second
+# `lando wp-install` leaves: `wp config create --force` rewrites wp-config.php, the drop-in stays.
+if wp config path >/dev/null 2>&1; then
+  echo "[lenv] Pointing WordPress at Redis (host cache, port 6379)..."
+  wp config set WP_REDIS_HOST cache
+  wp config set WP_REDIS_PORT 6379 --raw
 fi
 
-echo "[lenv] Pointing WordPress at Redis (host cache, port 6379)..."
-wp config set WP_REDIS_HOST cache
-wp config set WP_REDIS_PORT 6379 --raw
+# `wp core is-installed` prints nothing when WordPress is not installed, and the error when
+# WordPress could not load.
+if ! reason="$(wp core is-installed 2>&1)"; then
+  if [ -n "$reason" ]; then
+    echo "! WordPress did not load:" >&2
+    echo "$reason" >&2
+  else
+    echo "! WordPress is not installed yet. Run: lando wp-install" >&2
+  fi
+  exit 1
+fi
 
 if ! wp plugin is-installed redis-cache 2>/dev/null; then
   echo "[lenv] Installing the Redis Object Cache plugin..."
