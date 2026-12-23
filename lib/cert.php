@@ -137,8 +137,8 @@ function get_cert_install_plan(): ?array
         return $plan;
     }
 
-    // LENV_CA_ANCHOR points the check at another file. The tests use it: the real path is the
-    // machine's own trust store.
+    // LENV_CA_ANCHOR points the check, and the copy of `lenv cert`, at another file. The tests use
+    // it: the real path is the machine's own trust store.
     $plan['dest']      = getenv('LENV_CA_ANCHOR') ?: $linux['dest'];
     // A file is not enough: it must hold the certificate Lando uses now. A file this user cannot
     // read (root's, mode 0600) cannot be compared, and counts as the file it is.
@@ -146,7 +146,7 @@ function get_cert_install_plan(): ?array
     $plan['status_ok'] = is_file($plan['dest']) && !$plan['stale'];
     $plan['commands'][] = [
         'label' => 'Copy the Lando CA into the system anchors',
-        'cmd'   => 'sudo cp ' . escapeshellarg($caPath) . ' ' . $plan['dest'],
+        'cmd'   => 'sudo cp ' . escapeshellarg($caPath) . ' ' . escapeshellarg($plan['dest']),
         'skip'  => $plan['status_ok'],
     ];
     $plan['commands'][] = [
