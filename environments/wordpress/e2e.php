@@ -84,7 +84,8 @@ return [
             }
             $dir = $ctx->dir . '/composer-probe';
             mkdir($dir);
-            file_put_contents($dir . '/composer.json', json_encode(['require' => ['psr/log' => '^3.0']]));
+            // psr/log 1 installs on every PHP the environment offers. Versions 2 and 3 need PHP 8.
+            file_put_contents($dir . '/composer.json', json_encode(['require' => ['psr/log' => '^1.1']]));
             try {
                 e2e_lando($ctx, 'composer install --no-interaction --working-dir=composer-probe', 300);
                 $owner = fileowner($dir . '/vendor');
