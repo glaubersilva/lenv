@@ -60,7 +60,7 @@ What Lenv and Lando add, beyond WordPress:
 | `lando wp-install`, `lando wp` and `lando composer` | The `tooling` of `.lando.yml` | Lenv |
 | The database user `admin` / `admin` and the `wordpress_tests` database | `.lando/ensure-db-creds.sh` | Lenv, run on start and by `lando wp-install` |
 | `uopz` for plugin test suites, and Git `safe.directory` | `.lando/ensure-dev-extensions.sh` | Lenv, run on start |
-| Composer's GitHub credential: `GITHUB_TOKEN` when set, none when not | `.lando/ensure-composer-auth.sh` | Lenv, run on start |
+| Composer's GitHub credential: `GITHUB_TOKEN` when set, none when not | `.lando/ensure-composer-auth.sh` | Lenv, run on the first start and on `lando rebuild -y` (FrankenPHP: on every start) |
 | HTTPS behind Lando's proxy | `.lando/install-wp-config-https.php`, which edits `wp-config.php` | Lenv, run by `lando wp-install` |
 | The rewrite rules (and `.htaccess` with Apache) | `.lando/ensure-wp-rewrites.sh` | Lenv, run by `lando wp-install` |
 | With Redis: the object cache | The `cache` service of `.lando.yml`, and `.lando/redis-enable.sh` (`lando redis-enable`), which installs and enables the Redis Object Cache plugin | Lenv, run by `lando wp-install` |

@@ -119,7 +119,9 @@ lenv rebuild
 lando rebuild -y
 ```
 
-`lando composer` now runs as the app user, and every start runs `.lando/ensure-composer-auth.sh`: it stores `GITHUB_TOKEN` when it is set and removes any stored credential when it is not. FrankenPHP is the exception: its container runs as root, so `lando composer` there still writes as root.
+`lando composer` now runs as the app user. `.lando/ensure-composer-auth.sh` stores `GITHUB_TOKEN` when it is set and removes any stored credential when it is not. It runs on the first start and on every `lando rebuild -y`, so run `lando rebuild -y` after you set or change the token. With FrankenPHP it runs on every start.
+
+FrankenPHP is the exception for the owner of the files: its container runs as root, so `lando composer` there still writes as root.
 
 Files that are already owned by root stay that way. Take them back once:
 

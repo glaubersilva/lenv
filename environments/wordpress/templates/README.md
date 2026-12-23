@@ -166,7 +166,7 @@ npm runs on the host and reads it from your shell, for a plugin whose `.npmrc` r
 
 Add to `~/.zshrc`: `export GITHUB_TOKEN=ghp_xxxxxxxxxxxx`
 
-Then run `lando rebuild -y`. On start, the container gives the token to Composer (`composer config -g github-oauth.github.com`).
+Then run `lando rebuild -y`: the rebuild gives the token to Composer (`composer config -g github-oauth.github.com`). A `lando restart` does that only with FrankenPHP.
 
 > Both tokens can be the same if it has both `repo` and `read:packages` scopes.
 
