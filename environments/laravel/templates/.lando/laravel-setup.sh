@@ -43,7 +43,8 @@ copy_diagnostic_pages
 # The front end comes last: the app runs without its build, and a failure here is reported at the
 # end without stopping the rest.
 front_end() {
-  if [ -f package-lock.json ]; then
+  # npm reads either lock file with `npm ci`. With --no-package-lock it reads neither.
+  if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
     npm ci || return 1
   else
     # The app versions no lock file, so setup does not create one: a new file would show up in

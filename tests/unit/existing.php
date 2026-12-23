@@ -271,6 +271,25 @@ test('existing: lando laravel-setup keeps the .env and the key that are already 
     assert_not_contains('CACHE_STORE', $env);
 });
 
+// npm-shrinkwrap.json is a lock file too, and --no-package-lock makes npm ignore it: the app would
+// get the newest versions its package.json allows, not the ones it pins.
+test('existing: lando laravel-setup installs from an npm-shrinkwrap.json as it does from a package-lock.json', function () {
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd, 'app', [
+        'package.json'        => json_encode(['scripts' => ['build' => 'vite build']]),
+        'npm-shrinkwrap.json' => '{}',
+    ]);
+    new_existing($cwd);
+    $app = scratch_dir();
+    shell_exec('cp -r ' . escapeshellarg($dir) . '/. ' . escapeshellarg($app));
+
+    [$exit, $output, $calls] = run_laravel_setup($dir, $app);
+
+    assert_same(0, $exit, $output);
+    assert_contains('npm ci', $calls);
+    assert_not_contains('npm install', $calls);
+});
+
 test('existing: lando laravel-setup refuses a folder without an app', function () {
     [, $dir] = new_laravel();
     $app     = scratch_dir();
