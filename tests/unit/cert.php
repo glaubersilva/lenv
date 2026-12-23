@@ -35,7 +35,13 @@ function fake_pem(string $body): string
     return "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($body), 64, "\n") . "-----END CERTIFICATE-----\n";
 }
 
-if (PHP_OS_FAMILY === 'Linux' && !getenv('WSL_DISTRO_NAME')) {
+// The tests below need the path of `lenv cert status` that reads the anchor file. macOS asks the
+// keychain. On WSL, and on a distribution Lenv does not recognize, the status is "unknown for this
+// platform". Lenv decides which path it takes, so the tests ask it, once.
+$certStatusReadsTheAnchor = PHP_OS_FAMILY === 'Linux'
+    && !str_contains(cert_status(fake_pem('probe'), fake_pem('probe'))['output'], 'unknown for this platform');
+
+if ($certStatusReadsTheAnchor) {
     test('cert: the CA is trusted when the system anchor holds the certificate Lando uses now', function () {
         $result = cert_status(fake_pem('current CA'), fake_pem('current CA'));
 
