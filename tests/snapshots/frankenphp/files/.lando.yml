@@ -4,6 +4,7 @@ name: fx-frankenphp
 # lenv-database: mariadb:10.6
 # lenv-db-tool: adminer
 # lenv-webserver: frankenphp
+# lenv-redis: no
 # lenv-xdebug: debug
 
 services:

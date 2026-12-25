@@ -35,7 +35,7 @@ lenv/
         .lando.yml            <- recipe template (apache, nginx, litespeed)
         .lando.frankenphp.yml <- FrankenPHP custom appserver template
         docker/               <- FrankenPHP Dockerfile, Caddyfile, entrypoint
-        .lando/               <- WordPress scripts (wp-config HTTPS, DB creds, uopz, rewrites)
+        .lando/               <- WordPress scripts (wp-config HTTPS, DB creds, Composer's GitHub credential, uopz, rewrites, and redis-enable.sh with Redis)
         php.ini               <- WordPress's lines of the project's .lando/php.ini (uopz)
         README.md             <- the project's .lando/README.md
         docs/                 <- the project's .lando/docs/environment.md and troubleshooting-wordpress.md

@@ -24,7 +24,7 @@ test('structure: lenv new saves the type and every answer as # lenv- comments af
     $lando = file_get_contents($cwd . '/saved.lndo.site/.lando.yml');
 
     assert_contains(
-        "name: saved\n# lenv-type: wordpress\n# lenv-php: 8.1\n# lenv-database: mysql:8.0\n# lenv-db-tool: adminer\n# lenv-webserver: nginx\n# lenv-xdebug: debug\n",
+        "name: saved\n# lenv-type: wordpress\n# lenv-php: 8.1\n# lenv-database: mysql:8.0\n# lenv-db-tool: adminer\n# lenv-webserver: nginx\n# lenv-redis: no\n# lenv-xdebug: debug\n",
         $lando
     );
 });
@@ -33,7 +33,7 @@ test('structure: the saved comments win over the recipe config when reading a pr
     $lando  = "name: x\n# lenv-type: wordpress\n# lenv-php: 8.0\n# lenv-database: mariadb:10.6\n# lenv-db-tool: adminer\n# lenv-webserver: nginx\n# lenv-xdebug: off\nconfig:\n  php: '8.3'\n  via: apache\n";
     $values = read_project_values($lando);
 
-    assert_same(['type' => 'wordpress', 'name' => 'x', 'php' => '8.0', 'database' => 'mariadb:10.6', 'db-tool' => 'adminer', 'webserver' => 'nginx', 'xdebug' => 'off'], $values);
+    assert_same(['type' => 'wordpress', 'name' => 'x', 'php' => '8.0', 'database' => 'mariadb:10.6', 'db-tool' => 'adminer', 'webserver' => 'nginx', 'redis' => 'no', 'xdebug' => 'off'], $values);
 });
 
 /**
@@ -74,7 +74,7 @@ test('structure: lenv update on a project in the old format keeps its choices an
 
     assert_same(0, $result['exit'], $result['output']);
     $values = read_project_values(file_get_contents($dir . '/.lando.yml'));
-    assert_same(['type' => 'wordpress', 'name' => 'fx-frankenphp', 'php' => '8.3', 'database' => 'mariadb:10.6', 'db-tool' => 'phpmyadmin', 'webserver' => 'frankenphp', 'xdebug' => 'debug'], $values);
+    assert_same(['type' => 'wordpress', 'name' => 'fx-frankenphp', 'php' => '8.3', 'database' => 'mariadb:10.6', 'db-tool' => 'phpmyadmin', 'webserver' => 'frankenphp', 'redis' => 'no', 'xdebug' => 'debug'], $values);
     assert_contains('# lenv-type: wordpress', file_get_contents($dir . '/.lando.yml'));
 });
 

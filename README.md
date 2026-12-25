@@ -23,7 +23,7 @@ in parallel, and remove it afterwards. [AGENTS.md](AGENTS.md) explains how.
 
 | Environment | What you get | Install the app with | Docs |
 |---|---|---|---|
-| **WordPress** | Lando's `wordpress` recipe with Apache, Nginx or LiteSpeed, or a FrankenPHP appserver; MySQL or MariaDB | `lando wp-install` | [environments/wordpress/README.md](environments/wordpress/README.md) |
+| **WordPress** | Lando's `wordpress` recipe with Apache, Nginx or LiteSpeed, or a FrankenPHP appserver; MySQL or MariaDB; optional Redis object cache | `lando wp-install` | [environments/wordpress/README.md](environments/wordpress/README.md) |
 | **Laravel PHP** | Lando's `laravel` recipe with Apache or Nginx, Node for Vite, PostgreSQL, MySQL or MariaDB, optional Redis and Reverb | `lando laravel-install` (`--ui` picks the screens; the other options go to the Laravel installer) | [environments/laravel/README.md](environments/laravel/README.md) |
 
 `lenv new` asks the type first (WordPress by default). Each environment is a folder in

@@ -100,6 +100,64 @@ If the script is missing from an older project, `lenv rebuild` copies `.lando/en
 
 ---
 
+## `lando composer` says `Bad credentials`, or leaves files owned by root
+
+Symptom: `lando composer install` fails on every download from GitHub with:
+
+```
+Could not authenticate against github.com ... Bad credentials
+```
+
+or it works, and the `vendor/` folder it wrote belongs to `root`, so your editor, `git` and `rm` cannot change it.
+
+**Cause:** A project made by an older Lenv ran `lando composer` as `root` and stored an empty `GITHUB_TOKEN` as Composer's GitHub credential. The container's home is kept across rebuilds, so the empty credential stayed.
+
+**Fix:**
+
+```bash
+lenv rebuild
+lando rebuild -y
+```
+
+`lando composer` now runs as the app user. `.lando/ensure-composer-auth.sh` stores `GITHUB_TOKEN` when it is set and removes any stored credential when it is not. It runs on the first start and on every `lando rebuild -y`, so run `lando rebuild -y` after you set or change the token. With FrankenPHP it runs on every start.
+
+FrankenPHP is the exception for the owner of the files: its container runs as root, so `lando composer` there still writes as root.
+
+Files that are already owned by root stay that way. Take them back once:
+
+```bash
+sudo chown -R "$USER": path/to/plugin/vendor
+```
+
+---
+
+## Every page says `Error establishing a Redis connection`
+
+Symptom: the site answers 500 with that message, and so does every `lando wp ...` command.
+
+**Cause:** The Redis Object Cache drop-in (`wp-content/object-cache.php`) stops WordPress when it cannot connect. It is in the site, and one of these is true:
+
+- Redis was turned off (`lenv update --redis=no`, then `lando rebuild -y`) with the drop-in still there.
+- `wp-config.php` lost `WP_REDIS_HOST` and `WP_REDIS_PORT`, so the drop-in tries `127.0.0.1`.
+- The `cache` service is not running.
+
+**Fix:** With Redis on in `lenv status`, run:
+
+```bash
+lando start
+lando redis-enable
+```
+
+`lando redis-enable` writes the two constants again before it loads WordPress.
+
+With Redis off, delete the drop-in. The site then runs without an object cache:
+
+```bash
+rm wp-content/object-cache.php
+```
+
+---
+
 ## Admin fatal: `call_user_func(): function "die" not found`
 
 Symptom: a WordPress **admin** page fatals after installing plugin dependencies or enabling `uopz`:

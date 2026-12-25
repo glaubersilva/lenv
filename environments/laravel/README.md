@@ -392,7 +392,9 @@ Each Laravel version runs on these PHP versions
    connection;
 3. the app key, when it is empty;
 4. the migrations, and the diagnostic pages copied into `public/`;
-5. the front end: `npm ci` (or `npm install`), then `npm run build`, or `npm run production` for
+5. the front end: `npm ci` when the app has a `package-lock.json` or an `npm-shrinkwrap.json`, or
+   `npm install --no-package-lock` when it versions no lock file (setup adds no file to the app's
+   repository), then `npm run build`, or `npm run production` for
    Laravel Mix. A Mix build runs with `NODE_OPTIONS=--openssl-legacy-provider`: Mix 6 locks may pin
    a webpack older than 5.61, which Node 17 and newer refuse (`ERR_OSSL_EVP_UNSUPPORTED`). A
    failed build does not stop the rest; the script ends with an error and suggests an older Node;

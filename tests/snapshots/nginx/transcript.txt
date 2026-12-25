@@ -20,6 +20,8 @@ Database tool [adminer]:
   ⓘ  Press Enter to use default. Options: apache, nginx, litespeed, frankenphp
   ⚠  litespeed may fail on Lando 3.26.x — you will be warned before proceeding
 Webserver [apache]: 
+  ⓘ  Press Enter to use default. Options: no, yes
+Redis (object cache) [no]: 
   ⓘ  Press Enter to use default. Options: off, debug
 Xdebug [off]: 
 ┌─────────────────────────────────────────────────────────
@@ -32,6 +34,7 @@ Xdebug [off]:
 │  Database:   mariadb:11.4
 │  DB tool:    phpmyadmin
 │  Webserver:  nginx
+│  Redis:      no
 │  Xdebug:     debug
 ├─────────────────────────────────────────────────────────
 │  URLs
@@ -45,6 +48,7 @@ Create this environment? [y/n] [y]:
 Creating environment...
   ✔ .lando.yml
   ✔ .lando/install-wp-config-https.php
+  ✔ .lando/ensure-composer-auth.sh
   ✔ .lando/ensure-db-creds.sh
   ✔ .lando/ensure-dev-extensions.sh
   ✔ .lando/ensure-wp-rewrites.sh

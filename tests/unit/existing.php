@@ -258,7 +258,8 @@ test('existing: lando laravel-setup keeps the .env and the key that are already 
 
     assert_same(0, $exit, $output);
     assert_not_contains('key:generate', $calls);
-    assert_contains('npm install', $calls);
+    // The app has no lock file, and setup must not add one to the app's repository.
+    assert_contains('npm install --no-package-lock', $calls);
     // A Mix lock may pin a webpack older than 5.61, which Node 17 and newer refuse without this.
     assert_contains('npm run production (NODE_OPTIONS=--openssl-legacy-provider)', $calls);
     $env = file_get_contents($app . '/.env');
@@ -268,6 +269,25 @@ test('existing: lando laravel-setup keeps the .env and the key that are already 
     // An older app keeps its cache key name.
     assert_contains("CACHE_DRIVER=redis\n", $env);
     assert_not_contains('CACHE_STORE', $env);
+});
+
+// npm-shrinkwrap.json is a lock file too, and --no-package-lock makes npm ignore it: the app would
+// get the newest versions its package.json allows, not the ones it pins.
+test('existing: lando laravel-setup installs from an npm-shrinkwrap.json as it does from a package-lock.json', function () {
+    $cwd = scratch_dir();
+    $dir = existing_laravel_app($cwd, 'app', [
+        'package.json'        => json_encode(['scripts' => ['build' => 'vite build']]),
+        'npm-shrinkwrap.json' => '{}',
+    ]);
+    new_existing($cwd);
+    $app = scratch_dir();
+    shell_exec('cp -r ' . escapeshellarg($dir) . '/. ' . escapeshellarg($app));
+
+    [$exit, $output, $calls] = run_laravel_setup($dir, $app);
+
+    assert_same(0, $exit, $output);
+    assert_contains('npm ci', $calls);
+    assert_not_contains('npm install', $calls);
 });
 
 test('existing: lando laravel-setup refuses a folder without an app', function () {
